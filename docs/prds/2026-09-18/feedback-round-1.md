@@ -2,7 +2,7 @@
 title: Feedback round 1 — first hands-on pass
 created: 2026-09-18 10:50 CDT
 source: ~1 hour recorded walkthrough of the first build (crafts → research → tiers → variant → batch → sell)
-status: ready to implement
+status: implemented 2026-09-18 (see Implementation notes)
 builds-on: docs/prds/2026-09-17/craft-profitability-tracker.md
 ---
 
@@ -311,3 +311,41 @@ Each group is independently shippable; order is by value ÷ size.
 Run the pre-flight check from `AGENTS.md` before each group; several of these
 touch the same primitives (`Autocomplete`, `ListRow`, `LinksBar`,
 `MoneyInput`) and should extend them rather than fork them.
+
+---
+
+## Implementation notes (2026-09-18)
+
+Shipped in seven commits, one per group above (order 1, 2, 3, 4, 6, 5, 7 —
+grading v2 went before the table QoL so the columns settled first).
+Decisions taken where the document left room:
+
+- **§E thresholds → replaced, not kept.** The displayed grade is derived:
+  *good-mod count* (desired modifiers landed at T1/T2) plus the key flag,
+  rendered as `3 good ★`. `GradeThreshold` and `Craft.thresholds` are gone;
+  the inventory grade filter and the summary's grade→price buckets group by
+  this label. The numeric score remains for outcome-tier suggestion
+  (`score ≥ N` on a tier). `GradeExplain` recovers the key multiplier from
+  the grade itself so an old grade still explains correctly after the
+  craft's multiplier changes.
+- **§A2 default denomination.** Every rate row in the editor starts in
+  divines, even when a rate exists; the unit is switched explicitly
+  (d / e / c). The alternative — pre-filling in whatever `formatDivine`
+  would show — reintroduced the "0.1 meant 0.1 ex" surprise in testing.
+  Only rates the user touched are committed; pre-fills never rewrite the
+  snapshot.
+- **§C variant links.** `Variant.links` was replaced by `Variant.baseLinks`
+  (a variant has no other link kind). `LinksBar` takes a `kind` and edits
+  that slice of a mixed list.
+- **§G2 catalogue.** EE2 already files essences, catalysts, liquid emotions
+  and abyssal bones under `Currency`; `SoulCore` (runes, soul cores, idols)
+  and `MapFragment` were added. `poeNinja.test.ts` asserts one
+  representative of each family is both selectable and priced.
+- **§I2 schema.** Dexie version 2 with unchanged indexes; schema-1 backups
+  are refused on import rather than migrated.
+- **§F1 unnamed tiers.** Cancelling or committing an empty name drops the
+  new tier.
+
+Verified end to end in a headless browser (paste → price → start crafting
+→ omen priced from poe.ninja → manual rate as money → result graded
+`3 good ★` → three-column sale → clean search), plus `npm run check`.
