@@ -428,6 +428,16 @@ function CraftingStage({
   );
   usePageItemPaste(onPaste);
 
+  useEffect(() => {
+    if (armedId === undefined) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setArmedId(undefined);
+    };
+    // Capture phase: row action wrappers stop propagation of bubbling key events.
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [armedId]);
+
   const refreshCraftRates = async () => {
     setBusy(true);
     try {
@@ -730,9 +740,23 @@ function CraftRowDetail({ item }: { item: Item }) {
   return (
     <div className="grid-2">
       <div>
-        <div className="label mb">
-          Base as bought{" "}
-          {item.basePrice && <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />}
+        <div className="row row--between mb">
+          <span className="label">
+            Base as bought{" "}
+            {item.basePrice && (
+              <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />
+            )}
+          </span>
+          {!item.sale && (
+            <ConfirmButton
+              className="btn btn--ghost btn--sm btn--danger"
+              title="Remove this item from the batch"
+              confirmText="Remove item?"
+              onConfirm={() => deleteItem(item.id)}
+            >
+              <IconTrash /> Remove
+            </ConfirmButton>
+          )}
         </div>
         <ItemDetail item={item.base} />
       </div>

@@ -4,8 +4,7 @@ import { BatchPage } from "@/features/batches/BatchPage";
 import { CraftPage } from "@/features/crafts/CraftPage";
 import { CraftsPage } from "@/features/crafts/CraftsPage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
-import { priceSource, refreshMarketSnapshot } from "@/features/prices/market";
-import { latestSnapshot } from "@/features/prices/snapshot.repo";
+import { priceSource, refreshIfStale } from "@/features/prices/market";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { getSetting, SETTING_KEYS, setSetting } from "@/features/settings/settings.repo";
 import { SummaryPage } from "@/features/summary/SummaryPage";
@@ -100,9 +99,10 @@ function Rail({ route }: { route: Route }) {
 }
 
 /**
- * First-run setup: pick the current league from the price source and take an
- * initial market snapshot so money can be normalized from the first paste.
- * Failures are silent here — the price strip surfaces them on demand.
+ * Startup: pick the current league from the price source on first run, and
+ * make sure a reasonably fresh market snapshot exists so money can be
+ * normalized from the first paste. Failures are silent here — the price
+ * strip surfaces them on demand.
  */
 function useBootstrap(): void {
   const ran = useRef(false);
@@ -122,13 +122,7 @@ function useBootstrap(): void {
         }
         if (league) await setSetting(SETTING_KEYS.league, league);
       }
-      if (league && !(await latestSnapshot())) {
-        try {
-          await refreshMarketSnapshot(league);
-        } catch {
-          /* shown in the price strip */
-        }
-      }
+      if (league) await refreshIfStale(league);
     })();
   }, []);
 }

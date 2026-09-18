@@ -23,6 +23,22 @@ export async function refreshMarketSnapshot(league: string): Promise<PriceSnapsh
   });
 }
 
+/**
+ * Refreshes from the market when the latest snapshot is older than `maxAgeMs`.
+ * Used before high-frequency price-sensitive work (sales) so the pre-filled
+ * sale-time snapshot is current without the user thinking about it.
+ */
+export async function refreshIfStale(league: string, maxAgeMs = 30 * 60 * 1000): Promise<void> {
+  const latest = await latestSnapshot();
+  const age = latest ? Date.now() - new Date(latest.takenAt).getTime() : Number.POSITIVE_INFINITY;
+  if (age < maxAgeMs) return;
+  try {
+    await refreshMarketSnapshot(league);
+  } catch {
+    /* the price strip shows staleness; a failed background refresh is not an error */
+  }
+}
+
 /** Stores user-edited rates on top of `base` (default: the latest snapshot). */
 export async function commitManualRates(
   overrides: Rates,

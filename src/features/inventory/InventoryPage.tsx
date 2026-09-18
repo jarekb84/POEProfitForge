@@ -10,8 +10,10 @@ import { GradeExplain, GradePill } from "@/features/grading/GradeView";
 import { ItemDetail, ItemTitle } from "@/features/items/ItemView";
 import { recordSale, undoSale, useAllItems } from "@/features/items/item.repo";
 import { matchExactItem, textMatches } from "@/features/items/match";
+import { refreshIfStale } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { useLeague } from "@/features/settings/settings.repo";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { IconSearch } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
@@ -31,7 +33,16 @@ export function InventoryPage() {
   const [tab, setTab] = useState<Tab>("unsold");
   const [q, setQ] = useState("");
   const [craftFilter, setCraftFilter] = useState("");
+  const [variantFilter, setVariantFilter] = useState("");
+  const [batchFilter, setBatchFilter] = useState("");
+  const [gradeFilter, setGradeFilter] = useState("");
   const [highlight, setHighlight] = useState<string>();
+  const league = useLeague();
+
+  // Sales freeze against the latest snapshot; make sure it is not stale.
+  useEffect(() => {
+    refreshIfStale(league);
+  }, [league]);
 
   const craftName = useMemo(() => new Map((crafts ?? []).map((c) => [c.id, c.name])), [crafts]);
   const variantName = useMemo(
@@ -65,13 +76,21 @@ export function InventoryPage() {
     const list = (items ?? []).filter((i) => (tab === "sold" ? !!i.sale : !i.sale));
     return list
       .filter((i) => !craftFilter || i.craftId === craftFilter)
+      .filter((i) => !variantFilter || i.variantId === variantFilter)
+      .filter((i) => !batchFilter || i.batchId === batchFilter)
+      .filter((i) => !gradeFilter || (i.grade?.threshold ?? "ungraded") === gradeFilter)
       .filter((i) => textMatches(q, i))
       .sort((a, b) =>
         tab === "sold"
           ? (b.sale?.soldAt ?? "").localeCompare(a.sale?.soldAt ?? "")
           : b.updatedAt.localeCompare(a.updatedAt),
       );
-  }, [items, tab, craftFilter, q]);
+  }, [items, tab, craftFilter, variantFilter, batchFilter, gradeFilter, q]);
+
+  const gradeOptions = useMemo(
+    () => [...new Set((items ?? []).map((i) => i.grade?.threshold ?? "ungraded"))].sort(),
+    [items],
+  );
 
   const unsoldCount = (items ?? []).filter((i) => !i.sale).length;
   const soldCount = (items ?? []).length - unsoldCount;
@@ -97,12 +116,61 @@ export function InventoryPage() {
           <select
             className="input"
             value={craftFilter}
-            onChange={(e) => setCraftFilter(e.target.value)}
+            onChange={(e) => {
+              setCraftFilter(e.target.value);
+              setVariantFilter("");
+              setBatchFilter("");
+            }}
           >
             <option value="">All crafts</option>
             {(crafts ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
+              </option>
+            ))}
+          </select>
+          {craftFilter && (
+            <select
+              className="input"
+              value={variantFilter}
+              onChange={(e) => setVariantFilter(e.target.value)}
+            >
+              <option value="">All variants</option>
+              {(variants ?? [])
+                .filter((v) => v.craftId === craftFilter)
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+            </select>
+          )}
+          {craftFilter && (
+            <select
+              className="input"
+              value={batchFilter}
+              onChange={(e) => setBatchFilter(e.target.value)}
+            >
+              <option value="">All batches</option>
+              {(batches ?? [])
+                .filter((b) => b.craftId === craftFilter)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    #{b.number}
+                    {b.label ? ` ${b.label}` : ""}
+                  </option>
+                ))}
+            </select>
+          )}
+          <select
+            className="input"
+            value={gradeFilter}
+            onChange={(e) => setGradeFilter(e.target.value)}
+          >
+            <option value="">Any grade</option>
+            {gradeOptions.map((g) => (
+              <option key={g} value={g}>
+                {g}
               </option>
             ))}
           </select>
