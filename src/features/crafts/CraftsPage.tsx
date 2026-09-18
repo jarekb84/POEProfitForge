@@ -5,10 +5,11 @@ import { useAllItems } from "@/features/items/item.repo";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { groupBy } from "@/features/summary/profit";
 import { useAllVariants } from "@/features/variants/variant.repo";
-import { IconPlus } from "@/ui/icons";
+import { IconPlus, IconTrash } from "@/ui/icons";
+import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
 import { Empty, ListRow, PageTitle, Panel, Pill } from "@/ui/primitives";
-import { createCraft, useCrafts } from "./craft.repo";
+import { createCraft, deleteCraft, useCrafts } from "./craft.repo";
 
 export function CraftsPage() {
   const crafts = useCrafts();
@@ -65,12 +66,17 @@ export function CraftsPage() {
             return (
               <ListRow
                 key={c.id}
+                onActivate={() => navigate({ view: "craft", craftId: c.id })}
                 actions={
-                  <a className="btn btn--sm" href={href({ view: "craft", craftId: c.id })}>
-                    Open
-                  </a>
+                  <ConfirmButton
+                    className="btn btn--ghost btn--sm btn--icon btn--danger"
+                    title="Delete this craft and everything in it"
+                    confirmText="!"
+                    onConfirm={() => deleteCraft(c.id)}
+                  >
+                    <IconTrash />
+                  </ConfirmButton>
                 }
-                alwaysShowActions
               >
                 <a
                   className="lrow__title"

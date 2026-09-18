@@ -74,12 +74,22 @@ export function validateBackup(file: unknown): BackupFile {
 /**
  * Brings an older backup up to the current schema. Mirrors the `upgrade`
  * callbacks in schema.ts; add a step here whenever a version is added there.
+ * Schema 1 predates any data worth keeping and is refused rather than migrated.
  */
 export function migrateBackup(backup: BackupFile): BackupFile {
+  if (backup.schemaVersion < 2) {
+    throw new Error("Backup is from schema 1 (pre-release test data) and cannot be imported.");
+  }
   const out = { ...backup, tables: { ...backup.tables } };
-  // if (out.schemaVersion < 2) { ...; out.schemaVersion = 2; }
   out.schemaVersion = CURRENT_SCHEMA_VERSION;
   return out;
+}
+
+/** Wipes every table. Two-step confirmed in the UI; there is no undo but a prior export. */
+export async function resetAllData(db: ForgeDB): Promise<void> {
+  await db.transaction("rw", db.tables, async () => {
+    for (const name of TABLE_NAMES) await db.table(name).clear();
+  });
 }
 
 export function backupFileName(now = new Date()): string {

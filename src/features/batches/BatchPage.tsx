@@ -31,8 +31,17 @@ import { IconArrowRight, IconRefresh, IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
-import { CurrencyIcon, Empty, ListRow, Panel, Pill, useKnowledge } from "@/ui/primitives";
+import {
+  CurrencyIcon,
+  Empty,
+  ListRow,
+  Panel,
+  Pill,
+  relativeTime,
+  useKnowledge,
+} from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
+import { BatchTimes, VariantLabel } from "./BatchMeta";
 import { deleteBatch, setBatchStage, updateBatch, useBatch } from "./batch.repo";
 
 export function BatchPage({ batchId }: { batchId: string }) {
@@ -86,7 +95,8 @@ function Header({
           className="subtle"
         />
         <Pill tone={stageTone}>{batch.stage}</Pill>
-        <span className="lrow__meta">{variant.name}</span>
+        <VariantLabel name={variant.name} />
+        <BatchTimes batch={batch} />
       </div>
       <div className="row" style={{ gap: 14 }}>
         <span className="subtle">
@@ -272,6 +282,9 @@ function BaseRow({
             no tiers
           </Pill>
         )}
+      <span className="lrow__meta" title={`Pasted ${new Date(item.acquiredAt).toLocaleString()}`}>
+        {relativeTime(item.acquiredAt)}
+      </span>
       <span
         style={{ marginLeft: "auto" }}
         onClick={(e) => e.stopPropagation()}

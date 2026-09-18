@@ -496,6 +496,25 @@ select.input {
   border-color: rgba(217, 164, 255, 0.35);
   background: rgba(217, 164, 255, 0.08);
 }
+.pill--xs {
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  border-radius: 4px;
+}
+
+.affix-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  flex: none;
+}
+.affix-tag .tier {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
 
 .num {
   font-variant-numeric: tabular-nums;
@@ -961,11 +980,6 @@ select.input {
   gap: 8px;
   align-items: baseline;
   padding: 1px 0;
-}
-.mod-list .tier {
-  font-size: 10.5px;
-  color: var(--text-dim);
-  min-width: 22px;
 }
 .mod-list .implicit {
   color: var(--text-muted);

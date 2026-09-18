@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Variant } from "@/domain/entities";
-import { createBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
+import { BatchTimes, VariantLabel } from "@/features/batches/BatchMeta";
+import { createBatch, deleteBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
 import { ResearchTab } from "@/features/grading/ResearchTab";
 import { useItemsForCraft } from "@/features/items/item.repo";
 import { PriceStrip } from "@/features/prices/PriceStrip";
@@ -12,7 +13,7 @@ import { createVariant, useVariants } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
-import { Empty, ListRow, Panel, Pill, relativeTime, Tabs } from "@/ui/primitives";
+import { Empty, ListRow, Panel, Pill, Tabs } from "@/ui/primitives";
 import { deleteCraft, updateCraft, useCraft } from "./craft.repo";
 import { LinksBar } from "./LinksBar";
 
@@ -167,12 +168,17 @@ function BatchList({
         return (
           <ListRow
             key={b.id}
+            onActivate={() => navigate({ view: "batch", batchId: b.id })}
             actions={
-              <a className="btn btn--sm" href={href({ view: "batch", batchId: b.id })}>
-                Open
-              </a>
+              <ConfirmButton
+                className="btn btn--ghost btn--sm btn--icon btn--danger"
+                title="Delete this batch and its items"
+                confirmText="!"
+                onConfirm={() => deleteBatch(b.id)}
+              >
+                <IconTrash />
+              </ConfirmButton>
             }
-            alwaysShowActions
           >
             <a
               className="lrow__title"
@@ -183,10 +189,9 @@ function BatchList({
               {b.label ? ` — ${b.label}` : ""}
             </a>
             <Pill tone={stageTone}>{b.stage}</Pill>
-            <span className="lrow__meta">{variantById.get(b.variantId)?.name ?? "?"}</span>
-            <span className="lrow__meta">
-              {p ? `${p.items} items · ${p.sold} sold` : "empty"} · {relativeTime(b.createdAt)}
-            </span>
+            <VariantLabel name={variantById.get(b.variantId)?.name} />
+            <span className="lrow__meta">{p ? `${p.items} items · ${p.sold} sold` : "empty"}</span>
+            <BatchTimes batch={b} />
             {p && p.cost > 0 && (
               <span className="lrow__meta">
                 cost <MoneyText divine={p.cost} />

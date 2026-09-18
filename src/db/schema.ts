@@ -11,7 +11,7 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
 export const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export class ForgeDB extends Dexie {
   crafts!: EntityTable<Craft, "id">;
@@ -41,7 +41,18 @@ export function applySchema(db: Dexie): void {
     snapshots: "id, takenAt",
     settings: "key",
   });
-  // v2+: db.version(2).stores({...}).upgrade(async (tx) => { ... });
+  // v2 (feedback round 1): record shapes changed — links carry a kind,
+  // variants have baseLinks, desired modifiers lost weight/minTier and gained
+  // `key`, crafts lost thresholds. Indexes are unchanged. No upgrade: v1 data
+  // was throwaway and is reset from Settings rather than migrated.
+  db.version(2).stores({
+    crafts: "id, name, archived, updatedAt",
+    variants: "id, craftId, archived, updatedAt",
+    batches: "id, craftId, variantId, stage, number, createdAt",
+    items: "id, batchId, variantId, craftId, status, updatedAt",
+    snapshots: "id, takenAt",
+    settings: "key",
+  });
 }
 
 export const TABLE_NAMES = [

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { backupFileName, exportBackup, importBackup } from "@/db/backup";
+import { backupFileName, exportBackup, importBackup, resetAllData } from "@/db/backup";
 import { db } from "@/db/schema";
 import { priceSource } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import VERSION from "@/knowledge/vendor/ee2/VERSION.json";
-import { IconDownload, IconUpload } from "@/ui/icons";
+import { IconDownload, IconTrash, IconUpload } from "@/ui/icons";
+import { ConfirmButton } from "@/ui/inputs";
 import { PageTitle, Panel } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { DEFAULT_LEAGUE, SETTING_KEYS, setSetting, useLeague } from "./settings.repo";
@@ -86,6 +87,22 @@ export function SettingsPage() {
               <button type="button" className="btn btn--primary" onClick={doExport}>
                 <IconDownload /> Export backup
               </button>
+            </div>
+            <div className="row row--wrap">
+              <ConfirmButton
+                className="btn btn--danger"
+                confirmText="Wipe everything? Click again."
+                title="Delete every craft, variant, batch, item and price snapshot in this browser"
+                onConfirm={async () => {
+                  await resetAllData(db);
+                  toast.notify("All data wiped.");
+                }}
+              >
+                <IconTrash /> Reset all data
+              </ConfirmButton>
+              <span className="dim" style={{ fontSize: 12 }}>
+                Export first — there is no undo.
+              </span>
             </div>
             <div className="row row--wrap">
               <label className="btn">

@@ -130,23 +130,49 @@ export function Pill({
   tone = "default",
   children,
   title,
+  size,
 }: {
   tone?: "default" | "gain" | "loss" | "gold" | "warn" | "muted" | "prefix" | "suffix";
   children: ReactNode;
   title?: string;
+  size?: "xs";
 }) {
   return (
-    <span className={`pill ${tone !== "default" ? `pill--${tone}` : ""}`} title={title}>
+    <span
+      className={`pill ${tone !== "default" ? `pill--${tone}` : ""} ${size ? `pill--${size}` : ""}`}
+      title={title}
+    >
       {children}
+    </span>
+  );
+}
+
+/** "P" / "S" badge in the affix colour, followed by "T2" with a space. */
+export function AffixTag({ affix, tier }: { affix?: "prefix" | "suffix"; tier?: number }) {
+  return (
+    <span className="affix-tag">
+      {affix && (
+        <Pill tone={affix} size="xs">
+          {affix === "prefix" ? "P" : "S"}
+        </Pill>
+      )}
+      {tier !== undefined && <span className="tier">T{tier}</span>}
     </span>
   );
 }
 
 /* ------------------------------ list rows ------------------------------ */
 
+/**
+ * One row of a list. `onToggle` makes it expandable (chevron + `detail`);
+ * `onActivate` makes the whole row a click target without a chevron (used
+ * where the row *is* the link, e.g. the crafts list). Actions on the right
+ * never trigger either.
+ */
 export function ListRow({
   open,
   onToggle,
+  onActivate,
   children,
   detail,
   actions,
@@ -154,29 +180,31 @@ export function ListRow({
 }: {
   open?: boolean;
   onToggle?: () => void;
+  onActivate?: () => void;
   children: ReactNode;
   detail?: ReactNode;
   actions?: ReactNode;
   alwaysShowActions?: boolean;
 }) {
   const expandable = onToggle !== undefined;
+  const click = onToggle ?? onActivate;
   return (
     <div className={`lrow ${open ? "lrow--open" : ""}`}>
       <div
-        className={`lrow__main ${expandable ? "lrow__main--clickable" : ""}`}
-        onClick={expandable ? onToggle : undefined}
+        className={`lrow__main ${click ? "lrow__main--clickable" : ""}`}
+        onClick={click}
         onKeyDown={
-          expandable
+          click
             ? (e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  onToggle();
+                  click();
                 }
               }
             : undefined
         }
-        role={expandable ? "button" : undefined}
-        tabIndex={expandable ? 0 : undefined}
+        role={click ? "button" : undefined}
+        tabIndex={click ? 0 : undefined}
       >
         {expandable && <IconChevron className="lrow__chev" />}
         {children}

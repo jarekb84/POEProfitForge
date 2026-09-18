@@ -6,7 +6,7 @@ import {
   prefixCount,
   suffixCount,
 } from "@/domain/item-text/types";
-import { Pill } from "@/ui/primitives";
+import { AffixTag, Pill } from "@/ui/primitives";
 
 export function rarityClass(p: ParsedItem): string {
   switch (p.rarity) {
@@ -41,34 +41,47 @@ export function ItemTitle({ item, showBase = true }: { item: ParsedItem; showBas
   );
 }
 
-/** Compact affix summary: "2P 1S" pills. */
-export function AffixPills({ item }: { item: ParsedItem }) {
+/** "T1×1 T3×2" — how many modifiers landed at each tier, best first. */
+export function tierSummary(item: ParsedItem): string {
+  const counts = new Map<number, number>();
+  for (const m of item.modifiers)
+    if (m.tier !== undefined) counts.set(m.tier, (counts.get(m.tier) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([t, n]) => `T${t}×${n}`)
+    .join(" ");
+}
+
+/** Compact affix summary: "2P 1S · T1×1 T3×2". */
+export function AffixPills({ item, tiers = true }: { item: ParsedItem; tiers?: boolean }) {
   if (!item.hasAdvancedInfo)
     return item.modifiers.length > 0 ? (
       <Pill tone="muted">{item.modifiers.length} mods</Pill>
     ) : null;
   const p = prefixCount(item);
   const s = suffixCount(item);
+  const t = tiers ? tierSummary(item) : "";
   return (
     <span className="row" style={{ gap: 3 }}>
       {p > 0 && <Pill tone="prefix">{p}P</Pill>}
       {s > 0 && <Pill tone="suffix">{s}S</Pill>}
+      {t && (
+        <span className="dim" style={{ fontSize: 11.5, marginLeft: 3 }} title="Tiers landed">
+          {t}
+        </span>
+      )}
     </span>
   );
 }
 
 function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit" }) {
-  const tier = m.tier !== undefined ? `T${m.tier}` : "";
-  const affix = m.affix === "prefix" ? "P" : m.affix === "suffix" ? "S" : "";
-  const tag = [affix, tier].filter(Boolean).join("");
   const extra = m.kind !== "explicit" && m.kind !== "implicit" ? ` (${m.kind})` : "";
   return (
     <li>
       <span
-        className="tier"
         title={m.name ? `${m.name}${m.tags.length ? ` — ${m.tags.join(", ")}` : ""}` : undefined}
       >
-        {tag}
+        <AffixTag affix={m.affix} tier={m.tier} />
       </span>
       <span className={kind === "implicit" ? "implicit" : "mod"}>
         {m.lines.map((l) => l.text).join(" / ")}

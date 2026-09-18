@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { backupFileName, exportBackup, importBackup, validateBackup } from "./backup";
+import {
+  backupFileName,
+  exportBackup,
+  importBackup,
+  migrateBackup,
+  resetAllData,
+  validateBackup,
+} from "./backup";
 import { ForgeDB } from "./schema";
 
 function freshDb() {
@@ -57,6 +64,14 @@ describe("backup round trip", () => {
   it("rejects files that are not backups or are from the future", () => {
     expect(() => validateBackup({})).toThrow();
     expect(() =>
+      migrateBackup({
+        app: "poe-profit-forge",
+        schemaVersion: 1,
+        exportedAt: "",
+        tables: {} as never,
+      }),
+    ).toThrow(/schema 1/);
+    expect(() =>
       validateBackup({ app: "poe-profit-forge", schemaVersion: 999, tables: {} }),
     ).toThrow(/newer/);
   });
@@ -65,5 +80,21 @@ describe("backup round trip", () => {
     expect(backupFileName(new Date("2026-09-17T21:05:00Z"))).toBe(
       "profit-forge-backup-2026-09-17-21-05.json",
     );
+  });
+});
+
+describe("resetAllData", () => {
+  it("empties every table", async () => {
+    const d = freshDb();
+    await d.settings.put({ key: "league", value: "Standard" });
+    await d.snapshots.add({
+      id: "s",
+      takenAt: "2026-09-18T00:00:00Z",
+      rates: {},
+      source: "manual",
+    });
+    await resetAllData(d);
+    expect(await d.settings.count()).toBe(0);
+    expect(await d.snapshots.count()).toBe(0);
   });
 });
