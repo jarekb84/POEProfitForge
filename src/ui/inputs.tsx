@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { IconEdit } from "./icons";
 
 /** Click-to-edit text. Enter commits, Escape reverts, blur commits. */
 export function InlineText({
@@ -53,14 +54,15 @@ export function InlineText({
   const Tag = as;
   return (
     <Tag
-      className={className}
+      className={`inline-edit ${className ?? ""}`}
       onClick={() => setEditing(true)}
       onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
-      title="Click to rename"
+      title="Click to edit"
       style={{ cursor: "text" }}
       tabIndex={0}
     >
       {value || <span className="dim">{placeholder}</span>}
+      <IconEdit className="inline-edit__pen" />
     </Tag>
   );
 }

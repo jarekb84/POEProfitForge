@@ -15,7 +15,8 @@ import { IconRefresh, IconX } from "@/ui/icons";
 import { MoneyInput, SALE_CURRENCIES } from "@/ui/money";
 import { CurrencyIcon, relativeTime } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { commitManualRates, useMarketRefresh } from "./market";
+import { commitManualRates, revertManualRate, useMarketRefresh } from "./market";
+import { isOverridden } from "./overrides";
 import { useLatestSnapshot } from "./snapshot.repo";
 
 /** Compact "1 div = …" readout with a refresh button. Lives in page headers. */
@@ -42,7 +43,7 @@ export function PriceStrip({ extra = [] }: { extra?: CurrencyName[] }) {
         1 <CurrencyIcon currency={DIVINE} size={16} /> =
       </span>
       {shown.map((c) => (
-        <RateChip key={c} currency={c} rates={snap?.rates} onClick={() => setEditing(true)} />
+        <RateChip key={c} currency={c} snapshot={snap} onClick={() => setEditing(true)} />
       ))}
       <span
         className={`kbd-hint ${snap ? "" : "warn"}`}
@@ -66,22 +67,27 @@ export function PriceStrip({ extra = [] }: { extra?: CurrencyName[] }) {
   );
 }
 
-function RateChip({
+export function RateChip({
   currency,
-  rates,
+  snapshot,
   onClick,
 }: {
   currency: CurrencyName;
-  rates: Rates | undefined;
+  snapshot: PriceSnapshot | undefined;
   onClick: () => void;
 }) {
-  const r = rates ? rateOf(rates, currency) : undefined;
+  const r = snapshot ? rateOf(snapshot.rates, currency) : undefined;
+  const overridden = isOverridden(snapshot, currency);
+  const market = snapshot?.market ? rateOf(snapshot.market, currency) : undefined;
+  const title = overridden
+    ? `${currency}: manual override${market ? ` (market: ${perDivText(market)} / div)` : ""} — click to edit`
+    : `${currency}: ${snapshot?.market ? "market" : "manual"} rate — click to edit`;
   return (
     <button
       type="button"
-      className="pill"
+      className={`pill ${overridden ? "pill--override" : ""}`}
       onClick={onClick}
-      title={`Edit ${currency} rate`}
+      title={title}
       style={{ cursor: "pointer" }}
     >
       <span className={r ? "" : "warn"}>{r ? perDivText(r) : "?"}</span>
@@ -169,6 +175,8 @@ export function RateEditor({
     >
       {currencies.map((c) => {
         const r = touched.has(c) ? resolved.rates[c] : rateOf(base, c);
+        const overridden = isOverridden(snapshot, c);
+        const market = snapshot?.market ? rateOf(snapshot.market, c) : undefined;
         return (
           <span key={c} className="row" style={{ gap: 4 }} title={c}>
             1 <CurrencyIcon currency={c} size={18} /> =
@@ -183,9 +191,24 @@ export function RateEditor({
               onSubmit={commit}
               placeholder="?"
             />
-            <span className="dim" style={{ fontSize: 11, minWidth: 54 }}>
-              {r ? `(${perDivText(r)})` : ""}
+            <span className="dim" style={{ fontSize: 11, minWidth: 64 }}>
+              {r && r < 1 ? `${perDivText(r)} / div` : ""}
             </span>
+            {overridden && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                style={{ padding: "1px 6px", fontSize: 11 }}
+                title={`Manual override — revert to the market rate${market ? ` (${perDivText(market)} / div)` : ""}`}
+                onClick={async () => {
+                  const s = await revertManualRate(c, league, snapshot);
+                  onCommitted?.(s);
+                  onClose();
+                }}
+              >
+                <IconRefresh /> market
+              </button>
+            )}
           </span>
         );
       })}

@@ -14,7 +14,7 @@ import {
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { GradeExplain, GradePill } from "@/features/grading/GradeView";
-import { ItemDetail, ItemTitle } from "@/features/items/ItemView";
+import { ItemDetail, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { recordSale, undoSale, useAllItems } from "@/features/items/item.repo";
 import { matchExactItem, textMatches } from "@/features/items/match";
 import { refreshIfStale } from "@/features/prices/market";
@@ -299,6 +299,7 @@ function InventoryRow({
       >
         <ItemTitle item={shown} />
         <GradePill grade={item.grade} />
+        {item.result && <TierQualityPill item={item.result} />}
         {!item.result && <Pill tone="muted">base only</Pill>}
         <span className="lrow__meta">{context}</span>
         <span className="lrow__meta" title="Total cost, frozen">

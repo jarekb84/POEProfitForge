@@ -2,7 +2,8 @@
  * Matching pasted text to tracked items. Two situations:
  *
  * 1. A crafted result pasted in the crafting stage: the name changed, but the
- *    base type, item level and implicit roll did not. Those identify the base.
+ *    base type, item level, implicit roll and any surviving modifier lines
+ *    (with their rolls) did not. The best-scoring base wins; ties are reported.
  * 2. A sold item pasted from the game's sales history: it is the result
  *    verbatim, so name + base + modifier text identify it.
  */
@@ -31,10 +32,45 @@ export function resultFingerprint(p: ParsedItem): string {
   );
 }
 
-/** Items in `pool` whose base could have become `result`. */
+/**
+ * How plausibly `base` became `result`, or -1 when it cannot have. Base type,
+ * item level and the implicit roll never change through crafting, so a known
+ * mismatch disqualifies. Every base modifier line still present — template
+ * *and* values, so two bases with "#% increased Cast Speed" at 23 and 24 are
+ * told apart by the roll — adds a point on top of the invariants that matched.
+ */
+export function baseMatchScore(base: ParsedItem, result: ParsedItem): number {
+  if ((base.baseType ?? "") !== (result.baseType ?? "")) return -1;
+  let score = 0;
+  if (base.itemLevel !== undefined && result.itemLevel !== undefined) {
+    if (base.itemLevel !== result.itemLevel) return -1;
+    score++;
+  }
+  if (base.implicits.length > 0 && result.implicits.length > 0) {
+    if (implicitKey(base) !== implicitKey(result)) return -1;
+    score++;
+  }
+  const resultMods = new Set(result.modifiers.map(modKey));
+  for (const m of base.modifiers) if (resultMods.has(modKey(m))) score++;
+  return score;
+}
+
+/**
+ * Items in `pool` whose base could have become `result`: the best-scoring
+ * candidates. One item → a confident match; several → they tie and the caller
+ * asks; none → nothing shares the base type or the score is too low.
+ */
 export function matchResultToBases(result: ParsedItem, pool: Item[]): Item[] {
-  const key = baseFingerprint(result);
-  return pool.filter((it) => baseFingerprint(it.base) === key);
+  let best = 0;
+  let out: Item[] = [];
+  for (const it of pool) {
+    const s = baseMatchScore(it.base, result);
+    if (s > best) {
+      best = s;
+      out = [it];
+    } else if (s === best && s > 0) out.push(it);
+  }
+  return out;
 }
 
 /** Items whose captured result (or base, if not yet crafted) is exactly this item. */

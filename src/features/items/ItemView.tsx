@@ -52,6 +52,40 @@ export function tierSummary(item: ParsedItem): string {
     .join(" ");
 }
 
+/**
+ * Items that are notable on tiers alone — every modifier T1/T2, or several
+ * T1s — regardless of what this craft is chasing. The grade only knows the
+ * wish list; this stops a six-T1 ring going out the door for 75 ex.
+ */
+export function tierQuality(item: ParsedItem): { label: string; title: string } | undefined {
+  const tiers = item.modifiers.map((m) => m.tier).filter((t): t is number => t !== undefined);
+  if (tiers.length < 3) return undefined;
+  const top = tiers.filter((t) => t <= 2).length;
+  const t1 = tiers.filter((t) => t === 1).length;
+  if (top === tiers.length)
+    return {
+      label: `${tiers.length}× T1/T2`,
+      title:
+        "Every modifier is T1 or T2 — check the market before pricing, whatever this craft was after",
+    };
+  if (t1 >= 3)
+    return {
+      label: `${t1}× T1`,
+      title: `${t1} tier-1 modifiers — worth a market check even if they are not this craft's targets`,
+    };
+  return undefined;
+}
+
+export function TierQualityPill({ item }: { item: ParsedItem }) {
+  const q = tierQuality(item);
+  if (!q) return null;
+  return (
+    <Pill tone="gold" title={q.title}>
+      ✦ {q.label}
+    </Pill>
+  );
+}
+
 /** Compact affix summary: "2P 1S · T1×1 T3×2". */
 export function AffixPills({ item, tiers = true }: { item: ParsedItem; tiers?: boolean }) {
   if (!item.hasAdvancedInfo)

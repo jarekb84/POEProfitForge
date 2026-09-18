@@ -1079,23 +1079,6 @@ select.input {
 .th-sort:hover {
   color: var(--gold);
 }
-.table td.notes {
-  position: relative;
-}
-.table td.notes .notes__pen {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 13px;
-  height: 13px;
-  color: var(--text-dim);
-  opacity: 0;
-  pointer-events: none;
-}
-.table td.notes:hover .notes__pen {
-  opacity: 1;
-}
 .table td.notes .dim {
   font-style: italic;
 }
@@ -1111,4 +1094,33 @@ select.input {
   display: inline-grid;
   place-items: center;
   flex: none;
+}
+
+/* A rate the user set by hand, as opposed to the market's. */
+.pill--override {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(201, 165, 90, 0.35);
+}
+
+/* Click-to-edit text: a pencil appears on hover so renaming is discoverable. */
+.inline-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 4px;
+}
+.inline-edit:hover {
+  color: var(--text-strong);
+}
+.inline-edit__pen {
+  width: 12px;
+  height: 12px;
+  color: var(--text-dim);
+  opacity: 0;
+  flex: none;
+  transition: opacity 0.12s;
+}
+.inline-edit:hover .inline-edit__pen,
+.inline-edit:focus-visible .inline-edit__pen {
+  opacity: 1;
 }

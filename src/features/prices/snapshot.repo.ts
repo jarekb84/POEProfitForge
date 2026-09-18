@@ -18,22 +18,31 @@ export async function getSnapshot(id: string): Promise<PriceSnapshot | undefined
 
 export interface CommitSnapshotInput {
   rates: Rates;
+  market?: Rates;
+  overrides?: Rates;
   source: SnapshotSource;
   league?: string;
   marketFetchedAt?: string;
 }
 
 /**
- * Persists a snapshot. If the latest snapshot already has exactly these rates,
- * it is reused instead of creating a duplicate row.
+ * Persists a snapshot. If the latest snapshot already has exactly these
+ * effective rates and overrides, it is reused instead of creating a duplicate.
  */
 export async function commitSnapshot(input: CommitSnapshotInput): Promise<PriceSnapshot> {
   const latest = await latestSnapshot();
-  if (latest && sameRates(latest.rates, input.rates)) return latest;
+  if (
+    latest &&
+    sameRates(latest.rates, input.rates) &&
+    sameRates(latest.overrides ?? {}, input.overrides ?? {})
+  )
+    return latest;
   const snap: PriceSnapshot = {
     id: newId(),
     takenAt: now(),
     rates: { ...input.rates },
+    market: input.market,
+    overrides: input.overrides,
     source: input.source,
     league: input.league,
     marketFetchedAt: input.marketFetchedAt,

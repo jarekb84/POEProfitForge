@@ -7,7 +7,7 @@ import { updateCraft } from "@/features/crafts/craft.repo";
 import { LinksBar } from "@/features/crafts/LinksBar";
 import { setGrade } from "@/features/items/item.repo";
 import { knowledge } from "@/knowledge";
-import { IconEdit, IconRefresh, IconStar, IconX } from "@/ui/icons";
+import { IconRefresh, IconStar, IconX } from "@/ui/icons";
 import { Autocomplete, InlineText, moveFocusInColumn, NumberField } from "@/ui/inputs";
 import { PasteBox } from "@/ui/paste";
 import { Empty, InfoTip, Panel, Pill, useKnowledge } from "@/ui/primitives";
@@ -343,7 +343,6 @@ function DesiredModsTable({
                 className="subtle"
                 onCommit={(notes) => onPatch(m.id, { notes })}
               />
-              <IconEdit className="notes__pen" />
             </td>
             <td>
               <button

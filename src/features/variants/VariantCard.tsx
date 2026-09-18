@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Variant } from "@/domain/entities";
 import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
+import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
 import { IconCopy, IconPlus, IconTrash, IconX } from "@/ui/icons";
@@ -95,6 +96,10 @@ function VariantDetail({ variant }: { variant: Variant }) {
   const rates = useRates();
   const cost = useMemo(() => projectVariantCost(variant, rates), [variant, rates]);
   const [showShares, setShowShares] = useState(false);
+  const materials = useMemo(
+    () => [...new Set([...variant.standard.map((s) => s.currency), ...variant.situational])],
+    [variant.standard, variant.situational],
+  );
 
   return (
     <div className="stack">
@@ -128,6 +133,11 @@ function VariantDetail({ variant }: { variant: Variant }) {
             onChange={(situational) => updateVariant(variant.id, { situational })}
           />
         </div>
+      </div>
+
+      <div className="row row--wrap" style={{ gap: 10 }}>
+        <span className="label">Material prices</span>
+        <PriceStrip extra={materials} />
       </div>
 
       <div className="row row--wrap" style={{ gap: 14 }}>

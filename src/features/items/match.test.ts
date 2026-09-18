@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { matchExactItem, matchResultToBases, textMatches } from "./match";
+import { baseMatchScore, matchExactItem, matchResultToBases, textMatches } from "./match";
 
 const base = (implicit: number, ilvl = 79) =>
   parseItemText(`Item Class: Rings
@@ -61,6 +61,57 @@ describe("matchResultToBases", () => {
   it("returns all candidates when bases are indistinguishable", () => {
     const pool = [item("a", base(25)), item("b", base(25))];
     expect(matchResultToBases(result(25), pool)).toHaveLength(2);
+  });
+
+  it("tells twin bases apart by a modifier's roll, not just its text", () => {
+    const twin = (cast: number) =>
+      parseItemText(`Item Class: Rings
+Rarity: Magic
+Prismatic Ring of Legerdemain
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Resistance }
++8(7-10)% to all Elemental Resistances (implicit)
+--------
+{ Prefix Modifier "Volcanic" (Tier: 2) — Damage, Elemental, Fire }
+26(23-26)% increased Fire Damage
+{ Suffix Modifier "of Legerdemain" (Tier: 1) — Caster, Speed }
+${cast}(22-24)% increased Cast Speed
+`);
+    const crafted = parseItemText(`Item Class: Rings
+Rarity: Rare
+Hate Hold
+Prismatic Ring
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Resistance }
++8(7-10)% to all Elemental Resistances (implicit)
+--------
+{ Prefix Modifier "Volcanic" (Tier: 2) — Damage, Elemental, Fire }
+26(23-26)% increased Fire Damage
+{ Prefix Modifier "Phased" (Tier: 4) — Evasion }
++121(108-141) to Evasion Rating
+{ Suffix Modifier "of Legerdemain" (Tier: 1) — Caster, Speed }
+23(22-24)% increased Cast Speed
+{ Suffix Modifier "of the Virtuoso" (Tier: 1) — Attribute }
++31(31-33) to Intelligence
+`);
+    const pool = [item("a", twin(24)), item("b", twin(23))];
+    expect(matchResultToBases(crafted, pool).map((i) => i.id)).toEqual(["b"]);
+    expect(baseMatchScore(twin(23), crafted)).toBe(4); // ilvl, implicit, both base mods
+    expect(baseMatchScore(twin(24), crafted)).toBe(3);
+  });
+
+  it("prefers the most complete match but never crosses base types", () => {
+    const amulet = parseItemText(
+      "Item Class: Amulets\nRarity: Magic\nSolar Amulet of the Yeti\n--------\nItem Level: 79\n--------\n+31% to Cold Resistance\n",
+    );
+    const pool = [item("a", base(25)), item("b", amulet)];
+    // The amulet shares the modifier but not the base type; ilvl mismatch would also disqualify.
+    expect(matchResultToBases(result(25), pool).map((i) => i.id)).toEqual(["a"]);
+    expect(matchResultToBases(result(25), [item("c", base(25, 80))])).toEqual([]);
   });
 });
 

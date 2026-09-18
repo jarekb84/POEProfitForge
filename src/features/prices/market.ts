@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { PriceSnapshot } from "@/domain/entities";
-import type { Rates } from "@/domain/money";
+import type { CurrencyName, Rates } from "@/domain/money";
+import { withMarket, withOverrides, withoutOverride } from "./overrides";
 import { poeNinjaSource } from "./poeNinja";
 import { commitSnapshot, latestSnapshot } from "./snapshot.repo";
 import type { PriceSource } from "./source";
@@ -10,14 +11,14 @@ export const priceSource: PriceSource = poeNinjaSource;
 
 /**
  * Pulls current market rates and stores them as a new snapshot. Manual
- * overrides in the previous snapshot are *not* carried forward — a refresh
- * means "start again from the market".
+ * overrides in the latest snapshot are carried forward — a refresh updates
+ * the market, it does not undo what the user said a currency is worth.
  */
 export async function refreshMarketSnapshot(league: string): Promise<PriceSnapshot> {
   const market = await priceSource.fetchRates(league);
+  const latest = await latestSnapshot();
   return commitSnapshot({
-    rates: market.rates,
-    source: "market",
+    ...withMarket(latest, market.rates),
     league,
     marketFetchedAt: market.fetchedAt,
   });
@@ -41,14 +42,30 @@ export async function refreshIfStale(league: string, maxAgeMs = 30 * 60 * 1000):
 
 /** Stores user-edited rates on top of `base` (default: the latest snapshot). */
 export async function commitManualRates(
-  overrides: Rates,
+  typed: Rates,
   league: string,
   base?: PriceSnapshot,
 ): Promise<PriceSnapshot> {
   const from = base ?? (await latestSnapshot());
-  const rates: Rates = { ...(from?.rates ?? {}), ...overrides };
-  const source = from?.source === "market" || from?.source === "mixed" ? "mixed" : "manual";
-  return commitSnapshot({ rates, source, league, marketFetchedAt: from?.marketFetchedAt });
+  return commitSnapshot({
+    ...withOverrides(from, typed),
+    league,
+    marketFetchedAt: from?.marketFetchedAt,
+  });
+}
+
+/** Drops a manual override; the currency goes back to its market rate. */
+export async function revertManualRate(
+  currency: CurrencyName,
+  league: string,
+  base?: PriceSnapshot,
+): Promise<PriceSnapshot> {
+  const from = base ?? (await latestSnapshot());
+  return commitSnapshot({
+    ...withoutOverride(from, currency),
+    league,
+    marketFetchedAt: from?.marketFetchedAt,
+  });
 }
 
 export function useMarketRefresh(league: string): {

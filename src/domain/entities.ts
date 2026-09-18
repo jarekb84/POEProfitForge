@@ -192,7 +192,12 @@ export type SnapshotSource = "market" | "manual" | "mixed";
 export interface PriceSnapshot {
   id: Id;
   takenAt: Timestamp;
+  /** Effective rates: `market` with `overrides` on top. What everything freezes against. */
   rates: Rates;
+  /** Rates as fetched, before any manual override. Absent for purely manual snapshots. */
+  market?: Rates;
+  /** Manually entered rates by currency. Carried forward across market refreshes. */
+  overrides?: Rates;
   source: SnapshotSource;
   league?: string;
   /** When the market figures underlying this snapshot were fetched. */

@@ -9,7 +9,7 @@ import { useCraft } from "@/features/crafts/craft.repo";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { GradePill } from "@/features/grading/GradeView";
 import { gradeItem } from "@/features/grading/grade";
-import { AffixPills, ItemDetail, ItemTitle } from "@/features/items/ItemView";
+import { AffixPills, ItemDetail, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import {
   addBaseItem,
   applyMaterial,
@@ -22,7 +22,7 @@ import {
 } from "@/features/items/item.repo";
 import { matchResultToBases } from "@/features/items/match";
 import { refreshMarketSnapshot } from "@/features/prices/market";
-import { PriceStrip, perDivText, RateEditor } from "@/features/prices/PriceStrip";
+import { PriceStrip, RateChip, RateEditor } from "@/features/prices/PriceStrip";
 import { latestSnapshot, useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { useLeague } from "@/features/settings/settings.repo";
 import { summarize } from "@/features/summary/profit";
@@ -30,7 +30,7 @@ import { useVariant } from "@/features/variants/variant.repo";
 import { knowledge } from "@/knowledge";
 import { IconArrowRight, IconRefresh, IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText } from "@/ui/inputs";
-import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
+import { MoneyInput, MoneyText } from "@/ui/money";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
 import {
   CurrencyIcon,
@@ -523,15 +523,14 @@ function CraftingStage({
           <span className="subtle" style={{ fontSize: 12 }}>
             1 <CurrencyIcon currency="Divine Orb" size={16} /> =
           </span>
-          {[EXALTED, ...materials.filter((m) => m !== EXALTED)].map((c) => {
-            const r = snapshot?.rates[c];
-            return (
-              <span key={c} className="pill" title={c}>
-                <span className={r ? "" : "warn"}>{r ? perDivText(r) : "?"}</span>
-                <CurrencyIcon currency={c} size={16} />
-              </span>
-            );
-          })}
+          {[EXALTED, ...materials.filter((m) => m !== EXALTED)].map((c) => (
+            <RateChip
+              key={c}
+              currency={c}
+              snapshot={snapshot}
+              onClick={() => setEditingRates(true)}
+            />
+          ))}
         </div>
         {editingRates && (
           <div className="mt">
@@ -599,8 +598,8 @@ function CraftingStage({
               </span>
             ) : (
               <span>
-                Paste a crafted result anywhere — it is matched to its base by implicit roll and
-                item level.
+                Paste a crafted result anywhere — it is matched to its base by base type, item
+                level, implicit roll and the modifiers (with their rolls) it kept.
               </span>
             )}
           </PasteBox>
@@ -628,6 +627,8 @@ function CraftingStage({
     </>
   );
 }
+
+const noop = () => {};
 
 function itemLabel(item: Item | undefined): string {
   if (!item) return "?";
@@ -693,6 +694,7 @@ function CraftRow({
     >
       <ItemTitle item={shown} />
       {item.result ? <GradePill grade={item.grade} /> : <AffixPills item={item.base} />}
+      {item.result && <TierQualityPill item={item.result} />}
       {item.sale && <Pill tone="gain">sold</Pill>}
 
       <span className="mat-icons" style={{ marginLeft: 8 }}>
@@ -758,15 +760,15 @@ function CraftRow({
 }
 
 function CraftRowDetail({ item }: { item: Item }) {
+  // Purchase price edits freeze against the current snapshot, as they do in acquisition.
+  const latest = useLatestSnapshot();
   return (
     <div className="grid-2">
       <div>
         <div className="row row--between mb">
-          <span className="label">
-            Base as bought{" "}
-            {item.basePrice && (
-              <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />
-            )}
+          <span className="label row" style={{ gap: 8 }}>
+            Base as bought
+            <PriceCell item={item} snapshot={latest} autoFocus={false} onFocused={noop} />
           </span>
           {!item.sale && (
             <ConfirmButton
