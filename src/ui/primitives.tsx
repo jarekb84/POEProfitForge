@@ -186,6 +186,7 @@ export function ListRow({
   detail,
   actions,
   alwaysShowActions,
+  id,
 }: {
   open?: boolean;
   onToggle?: () => void;
@@ -194,11 +195,12 @@ export function ListRow({
   detail?: ReactNode;
   actions?: ReactNode;
   alwaysShowActions?: boolean;
+  id?: string;
 }) {
   const expandable = onToggle !== undefined;
   const click = onToggle ?? onActivate;
   return (
-    <div className={`lrow ${open ? "lrow--open" : ""}`}>
+    <div className={`lrow ${open ? "lrow--open" : ""}`} id={id}>
       <div
         className={`lrow__main ${click ? "lrow__main--clickable" : ""}`}
         onClick={click}

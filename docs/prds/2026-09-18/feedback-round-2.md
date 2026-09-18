@@ -69,3 +69,19 @@ three are T1, with a hover explaining why it deserves a market check.
 The "Base as bought" line in a crafting row's detail is the same `PriceCell`
 as in acquisition; a forgotten or wrong purchase price can be fixed without
 reopening the batch. It freezes against the current snapshot.
+
+## G. Same-day follow-ups: one item view everywhere
+
+- **`ItemDossier`** (`src/features/items/ItemDossier.tsx`) is the single
+  expanded view of an item: cost line (base + materials = total, sale and
+  profit when sold), base as bought with its price and paste time, the
+  result with every modifier, materials applied with frozen costs and times,
+  and "What the grade matched". Read-only everywhere except in `crafting`
+  mode (batch page), where the purchase price is editable and a material
+  application can be removed. Used by the batch crafting rows, the
+  inventory rows and the summary's item table.
+- **Crafting rows show the sale price** ("sold 2 ex") when the item is sold.
+- **Summary item table** gains a **Total** column between Craft and Sold
+  for; rows expand (one at a time) into the dossier.
+- **After pasting a result**, the matched row is the only one expanded and
+  is scrolled into view, so what just landed is read immediately.

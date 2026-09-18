@@ -1,14 +1,16 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { GradePill } from "@/features/grading/GradeView";
-import { ItemTitle } from "@/features/items/ItemView";
+import { ItemDossier } from "@/features/items/ItemDossier";
+import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { useAllItems } from "@/features/items/item.repo";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useAllVariants } from "@/features/variants/variant.repo";
+import { IconChevron } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, ListRow, PageTitle, Panel, Pill, Tabs } from "@/ui/primitives";
 import { costComposition, gradeBuckets, saleVsTier, sellThrough } from "./analytics";
@@ -335,14 +337,18 @@ function GroupDetail({
 }
 
 function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string, Craft> }) {
+  // One row expanded at a time: the table is for scanning, the dossier for one item.
+  const [openId, setOpenId] = useState<string>();
   return (
-    <table className="table table--compact">
+    <table className="table table--compact items">
       <thead>
         <tr>
+          <th style={{ width: 22 }} />
           <th>Item</th>
           <th>Grade</th>
           <th className="r">Base</th>
           <th className="r">Craft</th>
+          <th className="r">Total</th>
           <th className="r">Sold for</th>
           <th className="r">Profit</th>
           <th
@@ -356,43 +362,67 @@ function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string,
       </thead>
       <tbody>
         {items.map((it) => {
-          const cost = itemBaseCost(it) + itemCraftCost(it);
+          const cost = itemTotalCost(it);
           const profit = it.sale ? it.sale.price.divine - cost : undefined;
           const days = daysToSell(it);
           const vsTier = saleVsTier(it, craftById.get(it.craftId));
+          const open = openId === it.id;
           return (
-            <tr key={it.id}>
-              <td>
-                <ItemTitle item={it.result ?? it.base} />
-              </td>
-              <td>
-                <GradePill grade={it.grade} />
-              </td>
-              <td className="r">
-                <MoneyText divine={itemBaseCost(it)} />
-              </td>
-              <td className="r">
-                <MoneyText divine={itemCraftCost(it)} />
-              </td>
-              <td className="r">
-                {it.sale ? (
-                  <MoneyAsPaid money={it.sale.price} divine={it.sale.price.divine} />
-                ) : (
-                  <span className="dim">unsold</span>
-                )}
-              </td>
-              <td className="r">
-                {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
-              </td>
-              <td className="r">
-                {vsTier !== undefined ? (
-                  <span className={vsTier >= 1 ? "gain" : "loss"}>{vsTier.toFixed(2)}×</span>
-                ) : (
-                  <span className="dim">—</span>
-                )}
-              </td>
-              <td className="r">{days !== undefined ? days.toFixed(1) : "—"}</td>
-            </tr>
+            <Fragment key={it.id}>
+              <tr
+                className={`items__row ${open ? "items__row--open" : ""}`}
+                onClick={() => setOpenId(open ? undefined : it.id)}
+              >
+                <td>
+                  <IconChevron className="lrow__chev" />
+                </td>
+                <td>
+                  <span className="row" style={{ gap: 6 }}>
+                    <ItemTitle item={it.result ?? it.base} />
+                    {it.result && <TierQualityPill item={it.result} />}
+                  </span>
+                </td>
+                <td>
+                  <GradePill grade={it.grade} />
+                </td>
+                <td className="r">
+                  <MoneyText divine={itemBaseCost(it)} />
+                </td>
+                <td className="r">
+                  <MoneyText divine={itemCraftCost(it)} />
+                </td>
+                <td className="r">
+                  <b>
+                    <MoneyText divine={cost} />
+                  </b>
+                </td>
+                <td className="r">
+                  {it.sale ? (
+                    <MoneyAsPaid money={it.sale.price} divine={it.sale.price.divine} />
+                  ) : (
+                    <span className="dim">unsold</span>
+                  )}
+                </td>
+                <td className="r">
+                  {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
+                </td>
+                <td className="r">
+                  {vsTier !== undefined ? (
+                    <span className={vsTier >= 1 ? "gain" : "loss"}>{vsTier.toFixed(2)}×</span>
+                  ) : (
+                    <span className="dim">—</span>
+                  )}
+                </td>
+                <td className="r">{days !== undefined ? days.toFixed(1) : "—"}</td>
+              </tr>
+              {open && (
+                <tr className="items__detail">
+                  <td colSpan={10}>
+                    <ItemDossier item={it} />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
           );
         })}
       </tbody>

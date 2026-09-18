@@ -1124,3 +1124,26 @@ select.input {
 .inline-edit:focus-visible .inline-edit__pen {
   opacity: 1;
 }
+
+/* Summary item table: rows expand into the item dossier. */
+.items__row {
+  cursor: pointer;
+}
+.items__row .lrow__chev {
+  width: 16px;
+  height: 16px;
+}
+.items__row--open td {
+  background: rgba(201, 165, 90, 0.05);
+}
+.items__row--open .lrow__chev {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+.items__detail > td {
+  padding: 10px 12px 14px 30px;
+  background: var(--bg-1);
+}
+.table tr.items__detail:hover td {
+  background: var(--bg-1);
+}

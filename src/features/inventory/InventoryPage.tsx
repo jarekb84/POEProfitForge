@@ -13,8 +13,9 @@ import {
 } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useCrafts } from "@/features/crafts/craft.repo";
-import { GradeExplain, GradePill } from "@/features/grading/GradeView";
-import { ItemDetail, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
+import { GradePill } from "@/features/grading/GradeView";
+import { ItemDossier } from "@/features/items/ItemDossier";
+import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { recordSale, undoSale, useAllItems } from "@/features/items/item.repo";
 import { matchExactItem, textMatches } from "@/features/items/match";
 import { refreshIfStale } from "@/features/prices/market";
@@ -253,32 +254,18 @@ function InventoryRow({
         open={open}
         onToggle={() => setOpen((o) => !o)}
         detail={
-          <div className="grid-2">
-            <div>
-              <ItemDetail item={shown} />
-            </div>
-            <div className="stack">
-              {item.grade && <GradeExplain grade={item.grade} />}
-              <div className="row row--wrap" style={{ gap: 12 }}>
-                <span className="subtle">
-                  cost <MoneyText divine={cost} />
-                </span>
+          <ItemDossier
+            item={item}
+            actions={
+              <>
                 {item.sale && (
-                  <>
-                    <span className="subtle">
-                      sold for{" "}
-                      <MoneyAsPaid money={item.sale.price} divine={item.sale.price.divine} /> ={" "}
-                      <MoneyText divine={item.sale.price.divine} /> on{" "}
-                      {new Date(item.sale.soldAt).toLocaleDateString()}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--sm"
-                      onClick={() => undoSale(item.id)}
-                    >
-                      Undo sale
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => undoSale(item.id)}
+                  >
+                    Undo sale
+                  </button>
                 )}
                 <a
                   className="btn btn--ghost btn--sm"
@@ -286,9 +273,9 @@ function InventoryRow({
                 >
                   Open batch
                 </a>
-              </div>
-            </div>
-          </div>
+              </>
+            }
+          />
         }
         actions={
           !item.sale ? (

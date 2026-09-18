@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
+import { type CurrencyName, EXALTED } from "@/domain/money";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { GradePill } from "@/features/grading/GradeView";
 import { gradeItem } from "@/features/grading/grade";
+import { ItemDossier } from "@/features/items/ItemDossier";
 import { AffixPills, ItemDetail, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import {
   addBaseItem,
@@ -17,10 +18,10 @@ import {
   captureResult,
   deleteItem,
   removeApplication,
-  setBasePrice,
   useItemsInBatch,
 } from "@/features/items/item.repo";
 import { matchResultToBases } from "@/features/items/match";
+import { PriceCell } from "@/features/items/PriceCell";
 import { refreshMarketSnapshot } from "@/features/prices/market";
 import { PriceStrip, RateChip, RateEditor } from "@/features/prices/PriceStrip";
 import { latestSnapshot, useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
@@ -30,7 +31,7 @@ import { useVariant } from "@/features/variants/variant.repo";
 import { knowledge } from "@/knowledge";
 import { IconArrowRight, IconRefresh, IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText } from "@/ui/inputs";
-import { MoneyInput, MoneyText } from "@/ui/money";
+import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
 import {
   CurrencyIcon,
@@ -301,79 +302,6 @@ function BaseRow({
   );
 }
 
-/** Inline purchase price: type, Enter. Frozen against the current snapshot on commit. */
-function PriceCell({
-  item,
-  snapshot,
-  autoFocus,
-  onFocused,
-}: {
-  item: Item;
-  snapshot: PriceSnapshot | undefined;
-  autoFocus: boolean;
-  onFocused: () => void;
-}) {
-  const toast = useToast();
-  const [draft, setDraft] = useState<Money>(item.basePrice ?? { amount: 0, currency: EXALTED });
-  const [dirty, setDirty] = useState(false);
-  // Enter commits and then blurs; the ref stops the blur from committing again.
-  const dirtyRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    // The row may mount (via the live query) before the parent knows which
-    // item to focus, so focus imperatively rather than relying on autoFocus.
-    if (autoFocus) {
-      inputRef.current?.focus();
-      onFocused();
-    }
-  }, [autoFocus, onFocused]);
-
-  const commit = async () => {
-    if (!dirtyRef.current) return;
-    dirtyRef.current = false;
-    setDirty(false);
-    if (!snapshot) {
-      toast.error("No price snapshot — set rates first.");
-      return;
-    }
-    try {
-      await setBasePrice(item.id, draft, snapshot);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  return (
-    <span
-      className="row"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) commit();
-      }}
-    >
-      {item.basePrice && !dirty && (
-        <span className="dim" style={{ fontSize: 11 }} title="Frozen divine value">
-          = <MoneyText divine={item.basePrice.divine} />
-        </span>
-      )}
-      <MoneyInput
-        size="sm"
-        value={draft}
-        inputRef={inputRef}
-        placeholder="paid"
-        onChange={(m) => {
-          setDraft(m);
-          dirtyRef.current = true;
-          setDirty(true);
-        }}
-        onSubmit={() => {
-          commit();
-          (document.activeElement as HTMLElement | null)?.blur();
-        }}
-      />
-    </span>
-  );
-}
-
 /* ------------------------------------------------------------------------- */
 /* Crafting                                                                   */
 /* ------------------------------------------------------------------------- */
@@ -396,6 +324,8 @@ function CraftingStage({
   const toast = useToast();
   const ready = useKnowledge();
   const [armedId, setArmedId] = useState<string>();
+  // One expanded row at a time; a fresh paste opens its own.
+  const [openId, setOpenId] = useState<string>();
   const [editingRates, setEditingRates] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -439,6 +369,13 @@ function CraftingStage({
       const grade = gradeItem(craft, parsed);
       await captureResult(target.id, parsed, grade);
       setArmedId(undefined);
+      // Show what just landed: open only this row and bring it into view.
+      setOpenId(target.id);
+      requestAnimationFrame(() =>
+        document
+          .getElementById(`item-${target.id}`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      );
       if (!parsed.hasAdvancedInfo && parsed.modifiers.length > 0) {
         toast.error(
           "Result captured without tier data — enable Advanced Mod Descriptions for grading.",
@@ -620,6 +557,8 @@ function CraftingStage({
               snapshot={snapshot}
               armed={armedId === it.id}
               onArm={() => setArmedId((a) => (a === it.id ? undefined : it.id))}
+              open={openId === it.id}
+              onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
             />
           ))}
         </div>
@@ -627,8 +566,6 @@ function CraftingStage({
     </>
   );
 }
-
-const noop = () => {};
 
 function itemLabel(item: Item | undefined): string {
   if (!item) return "?";
@@ -642,14 +579,17 @@ function CraftRow({
   snapshot,
   armed,
   onArm,
+  open,
+  onToggle,
 }: {
   item: Item;
   variant: Variant;
   snapshot: PriceSnapshot | undefined;
   armed: boolean;
   onArm: () => void;
+  open: boolean;
+  onToggle: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const toast = useToast();
   const shown = item.result ?? item.base;
 
@@ -678,8 +618,9 @@ function CraftRow({
   return (
     <ListRow
       open={open}
-      onToggle={() => setOpen((o) => !o)}
-      detail={<CraftRowDetail item={item} />}
+      onToggle={onToggle}
+      detail={<CraftRowDetail item={item} snapshot={snapshot} />}
+      id={`item-${item.id}`}
       actions={
         <button
           type="button"
@@ -695,7 +636,11 @@ function CraftRow({
       <ItemTitle item={shown} />
       {item.result ? <GradePill grade={item.grade} /> : <AffixPills item={item.base} />}
       {item.result && <TierQualityPill item={item.result} />}
-      {item.sale && <Pill tone="gain">sold</Pill>}
+      {item.sale && (
+        <Pill tone="gain" title={`Sold ${new Date(item.sale.soldAt).toLocaleString()}`}>
+          sold <MoneyAsPaid money={item.sale.price} divine={item.sale.price.divine} />
+        </Pill>
+      )}
 
       <span className="mat-icons" style={{ marginLeft: 8 }}>
         {grouped.map(([currency, g]) => (
@@ -759,71 +704,24 @@ function CraftRow({
   );
 }
 
-function CraftRowDetail({ item }: { item: Item }) {
-  // Purchase price edits freeze against the current snapshot, as they do in acquisition.
-  const latest = useLatestSnapshot();
+function CraftRowDetail({ item, snapshot }: { item: Item; snapshot: PriceSnapshot | undefined }) {
   return (
-    <div className="grid-2">
-      <div>
-        <div className="row row--between mb">
-          <span className="label row" style={{ gap: 8 }}>
-            Base as bought
-            <PriceCell item={item} snapshot={latest} autoFocus={false} onFocused={noop} />
-          </span>
-          {!item.sale && (
-            <ConfirmButton
-              className="btn btn--ghost btn--sm btn--danger"
-              title="Remove this item from the batch"
-              confirmText="Remove item?"
-              onConfirm={() => deleteItem(item.id)}
-            >
-              <IconTrash /> Remove
-            </ConfirmButton>
-          )}
-        </div>
-        <ItemDetail item={item.base} />
-      </div>
-      <div>
-        <div className="label mb">Result</div>
-        {item.result ? (
-          <ItemDetail item={item.result} />
-        ) : (
-          <span className="dim">Not captured yet.</span>
-        )}
-        {item.applications.length > 0 && (
-          <>
-            <div className="label" style={{ margin: "10px 0 4px" }}>
-              Materials applied
-            </div>
-            <table className="table table--compact">
-              <tbody>
-                {item.applications.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <CurrencyIcon currency={a.currency} size={16} /> {a.currency}
-                    </td>
-                    <td className="r">{a.qty}</td>
-                    <td className="r">
-                      <MoneyText divine={a.qty * a.divineEach} />
-                    </td>
-                    <td className="dim">{new Date(a.appliedAt).toLocaleString()}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm btn--icon"
-                        title="Remove"
-                        onClick={() => removeApplication(item.id, a.id)}
-                      >
-                        <IconTrash />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-      </div>
-    </div>
+    <ItemDossier
+      item={item}
+      mode="crafting"
+      snapshot={snapshot}
+      actions={
+        !item.sale && (
+          <ConfirmButton
+            className="btn btn--ghost btn--sm btn--danger"
+            title="Remove this item from the batch"
+            confirmText="Remove item?"
+            onConfirm={() => deleteItem(item.id)}
+          >
+            <IconTrash /> Remove
+          </ConfirmButton>
+        )
+      }
+    />
   );
 }
