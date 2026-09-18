@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import type { Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
+import { parseItemText } from "@/domain/item-text/parse";
+import { recentAverageBaseCost, variantSpread } from "./spread";
+
+const craft: Craft = {
+  id: "c",
+  name: "c",
+  links: [],
+  desiredMods: [],
+  thresholds: [],
+  outcomeTiers: [
+    {
+      id: "t1",
+      name: "2P2S",
+      observed: {
+        price: { amount: 5, currency: "Divine Orb", divine: 5, snapshotId: "s" },
+        at: "2026-09-10T00:00:00Z",
+      },
+    },
+    { id: "t2", name: "3P3S" },
+  ],
+  createdAt: "",
+  updatedAt: "",
+  archived: false,
+};
+const variant: Variant = {
+  id: "v",
+  craftId: "c",
+  name: "v",
+  links: [],
+  standard: [{ currency: "Perfect Regal Orb", qty: 1 }],
+  situational: [],
+  createdAt: "",
+  updatedAt: "",
+  archived: false,
+};
+const snapshot: PriceSnapshot = {
+  id: "s2",
+  takenAt: "2026-09-17T00:00:00Z",
+  rates: { "Perfect Regal Orb": 0.5, "Exalted Orb": 0.0025 },
+  source: "market",
+};
+const base = parseItemText(
+  "Item Class: Rings\nRarity: Normal\nTopaz Ring\n--------\nItem Level: 80\n",
+);
+const item = (divine: number, at: string): Item => ({
+  id: at,
+  batchId: "b",
+  variantId: "v",
+  craftId: "c",
+  status: "base",
+  base,
+  basePrice: { amount: divine * 400, currency: "Exalted Orb", divine, snapshotId: "s" },
+  acquiredAt: at,
+  applications: [],
+  createdAt: at,
+  updatedAt: at,
+});
+
+describe("variantSpread", () => {
+  it("uses the base estimate when set, and prices tiers as a multiple of cost", () => {
+    const s = variantSpread(
+      craft,
+      { ...variant, baseEstimate: { amount: 200, currency: "Exalted Orb" } },
+      [],
+      snapshot,
+    );
+    expect(s.costDivine).toBeCloseTo(1);
+    expect(s.baseSource).toBe("estimate");
+    expect(s.tiers[0]?.multiple).toBeCloseTo(5);
+    expect(s.tiers[0]?.marginDivine).toBeCloseTo(4);
+    expect(s.tiers[0]?.observedAt).toBe("2026-09-10T00:00:00Z");
+    expect(s.tiers[1]?.multiple).toBeUndefined();
+    expect(s.costObservedAt).toBe(snapshot.takenAt);
+  });
+
+  it("falls back to recent batches for the base cost", () => {
+    const s = variantSpread(
+      craft,
+      variant,
+      [item(0.2, "2026-09-01"), item(0.4, "2026-09-02")],
+      snapshot,
+    );
+    expect(s.baseSource).toBe("recent batches");
+    expect(s.baseDivine).toBeCloseTo(0.3);
+    expect(s.costDivine).toBeCloseTo(0.8);
+  });
+
+  it("reports unpriced materials rather than pretending they are free", () => {
+    const s = variantSpread(craft, variant, [], { ...snapshot, rates: {} });
+    expect(s.missing).toEqual(["Perfect Regal Orb"]);
+    expect(s.baseSource).toBe("none");
+  });
+});
+
+describe("recentAverageBaseCost", () => {
+  it("averages only the most recent priced items", () => {
+    const items = [item(10, "2026-01-01"), item(1, "2026-09-01"), item(3, "2026-09-02")];
+    expect(recentAverageBaseCost(items, 2)).toBeCloseTo(2);
+    expect(recentAverageBaseCost([])).toBeUndefined();
+  });
+});

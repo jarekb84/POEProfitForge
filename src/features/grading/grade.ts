@@ -23,7 +23,7 @@ import type {
   OutcomeTier,
 } from "@/domain/entities";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { knowledge } from "@/knowledge";
+import { knowledge, templateKey } from "@/knowledge";
 
 export type StatResolver = (template: string) => string | undefined;
 
@@ -81,7 +81,7 @@ export function gradeWithRules(
         continue;
       if (mod.affix !== undefined && mod.affix !== desired.affix) continue;
       const hit = mod.lines.some((l) => {
-        if (l.template === desired.template) return true;
+        if (templateKey(l.template) === templateKey(desired.template)) return true;
         const ref = resolve(l.template);
         return ref !== undefined && ref === desiredRef;
       });

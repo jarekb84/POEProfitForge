@@ -62,3 +62,13 @@ describe("buildTradeSearchUrl", () => {
     expect(q.query.filters.type_filters.filters.rarity.option).toBe("nonunique");
   });
 });
+
+describe("stat search ranking", () => {
+  it("prefers the short canonical stat over long ones containing the same words", () => {
+    expect(knowledge.searchStats("maximum life")[0]?.ref).toBe("# to maximum Life");
+    expect(knowledge.searchStats("cold resistance")[0]?.ref).toBe("#% to Cold Resistance");
+    expect(knowledge.searchStats("fire damage attacks")[0]?.ref).toMatch(
+      /^Adds # to # Fire Damage to Attacks$/i,
+    );
+  });
+});

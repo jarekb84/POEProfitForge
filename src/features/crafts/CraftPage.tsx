@@ -2,8 +2,10 @@ import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Variant } from "@/domain/entities";
 import { createBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
+import { ResearchTab } from "@/features/grading/ResearchTab";
 import { useItemsForCraft } from "@/features/items/item.repo";
 import { PriceStrip } from "@/features/prices/PriceStrip";
+import { ProfitabilityTab } from "@/features/profitability/ProfitabilityTab";
 import { groupBy } from "@/features/summary/profit";
 import { AddVariantButton, VariantCard } from "@/features/variants/VariantCard";
 import { createVariant, useVariants } from "@/features/variants/variant.repo";
@@ -14,14 +16,15 @@ import { Empty, ListRow, Panel, Pill, relativeTime, Tabs } from "@/ui/primitives
 import { deleteCraft, updateCraft, useCraft } from "./craft.repo";
 import { LinksBar } from "./LinksBar";
 
-type Tab = "batches" | "variants";
+type Tab = "batches" | "variants" | "research" | "profit";
+const TABS: Tab[] = ["batches", "variants", "research", "profit"];
 
 export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
   const craft = useCraft(craftId);
   const variants = useVariants(craftId);
   const batches = useBatchesForCraft(craftId);
   const items = useItemsForCraft(craftId);
-  const active: Tab = tab === "variants" ? "variants" : "batches";
+  const active: Tab = TABS.includes(tab as Tab) ? (tab as Tab) : "batches";
 
   const byBatch = useMemo(() => groupBy(items ?? [], (i) => i.batchId), [items]);
   const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
@@ -76,8 +79,15 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
         tabs={[
           { id: "batches", label: "Batches", count: openBatches.length },
           { id: "variants", label: "Variants", count: variants?.length },
+          { id: "research", label: "Research & grading", count: craft.desiredMods.length },
+          { id: "profit", label: "Still profitable?", count: craft.outcomeTiers.length },
         ]}
       />
+
+      {active === "research" && <ResearchTab craft={craft} items={items ?? []} />}
+      {active === "profit" && (
+        <ProfitabilityTab craft={craft} variants={variants ?? []} items={items ?? []} />
+      )}
 
       {active === "variants" && (
         <Panel flourish title="Variants">

@@ -148,10 +148,10 @@ class Knowledge {
         id: raw.id,
       };
       this.stats.push(entry);
-      for (const m of entry.matchers) {
-        if (!this.statByTemplate.has(m)) this.statByTemplate.set(m, entry);
+      for (const m of [...entry.matchers, entry.ref]) {
+        const key = templateKey(m);
+        if (!this.statByTemplate.has(key)) this.statByTemplate.set(key, entry);
       }
-      if (!this.statByTemplate.has(entry.ref)) this.statByTemplate.set(entry.ref, entry);
     }
   }
 
@@ -188,9 +188,9 @@ class Knowledge {
     return rankSearch(this.stats, query, (s) => s.ref, limit);
   }
 
-  /** Exact lookup by "#"-template (any matcher form or the canonical ref). */
+  /** Lookup by "#"-template (any matcher form or the canonical ref), case-insensitive. */
   statByTemplateText(template: string): StatEntry | undefined {
-    return this.statByTemplate.get(template);
+    return this.statByTemplate.get(templateKey(template));
   }
 
   /** Trade stat id for a stat in a given scope, falling back sensibly. */
@@ -256,6 +256,11 @@ class Knowledge {
   }
 }
 
+/** Case- and whitespace-insensitive key for template lookups. */
+export function templateKey(template: string): string {
+  return template.toLowerCase().replace(/s+/g, " ").trim();
+}
+
 function containsWord(haystack: string, needle: string): boolean {
   const i = haystack.indexOf(needle);
   if (i < 0) return false;
@@ -296,7 +301,13 @@ function rankSearch<T>(pool: T[], query: string, text: (t: T) => string, limit: 
   const scored: Array<{ t: T; score: number }> = [];
   for (const t of pool) {
     const s = text(t).toLowerCase();
-    let score = 0;
+    // Every word must appear. Rank by how much of the text the query covers
+    // (so "# to maximum Life" beats "Life Leech can Overflow Maximum Life"),
+    // with a small bonus for whole-word hits and for words in query order.
+    let matched = 0;
+    let boundary = 0;
+    let last = -1;
+    let inOrder = true;
     let ok = true;
     for (const w of words) {
       const i = s.indexOf(w);
@@ -304,11 +315,14 @@ function rankSearch<T>(pool: T[], query: string, text: (t: T) => string, limit: 
         ok = false;
         break;
       }
-      if (i === 0) score += 3;
-      else if (s[i - 1] === " " || s[i - 1] === "#") score += 2;
-      else score += 1;
+      matched += w.length;
+      if (i === 0 || s[i - 1] === " " || s[i - 1] === "#") boundary++;
+      if (i < last) inOrder = false;
+      last = i;
     }
-    if (ok) scored.push({ t, score: score - s.length / 200 });
+    if (!ok) continue;
+    const coverage = matched / s.length;
+    scored.push({ t, score: coverage + boundary * 0.05 + (inOrder ? 0.05 : 0) });
   }
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit).map((x) => x.t);

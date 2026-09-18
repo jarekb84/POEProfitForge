@@ -1,0 +1,188 @@
+import { useMemo } from "react";
+import { href } from "@/app/router";
+import type { Craft, Item, Variant } from "@/domain/entities";
+import { PriceStrip } from "@/features/prices/PriceStrip";
+import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { MoneyText } from "@/ui/money";
+import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
+import { OutcomeTiersPanel } from "./OutcomeTiersPanel";
+import { type VariantSpread, variantSpread } from "./spread";
+
+/**
+ * "Given current prices, does this craft still make money?" Cost now (left)
+ * against what each outcome tier last fetched (right), as a multiple, with
+ * both sides' observation dates so either rotting is visible.
+ */
+export function ProfitabilityTab({
+  craft,
+  variants,
+  items,
+}: {
+  craft: Craft;
+  variants: Variant[];
+  items: Item[];
+}) {
+  const snapshot = useLatestSnapshot();
+  const spreads = useMemo(
+    () =>
+      variants.map((v) =>
+        variantSpread(
+          craft,
+          v,
+          items.filter((i) => i.variantId === v.id),
+          snapshot,
+        ),
+      ),
+    [craft, variants, items, snapshot],
+  );
+  const materialCurrencies = useMemo(
+    () => [...new Set(variants.flatMap((v) => v.standard.map((s) => s.currency)))],
+    [variants],
+  );
+
+  return (
+    <>
+      <OutcomeTiersPanel craft={craft} />
+      <Panel flourish title="Still profitable?" right={<PriceStrip extra={materialCurrencies} />}>
+        {variants.length === 0 && <Empty title="No variants to price" />}
+        {craft.outcomeTiers.length === 0 && variants.length > 0 && (
+          <div className="warn mb" style={{ fontSize: 12.5 }}>
+            Add outcome tiers with observed prices above to see the spread.
+          </div>
+        )}
+        <div className="stack gap-lg">
+          {spreads.map((s) => (
+            <SpreadCard key={s.variant.id} craft={craft} spread={s} />
+          ))}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread }) {
+  const best = s.tiers
+    .filter((t) => t.multiple !== undefined)
+    .sort((a, b) => (b.multiple ?? 0) - (a.multiple ?? 0))[0];
+  return (
+    <div className="inset">
+      <div className="row row--between row--wrap mb">
+        <div className="row">
+          <span className="heading heading--md">{s.variant.name}</span>
+          {best?.multiple !== undefined && (
+            <Pill
+              tone={best.multiple >= 2 ? "gain" : best.multiple >= 1 ? "warn" : "loss"}
+              title={`Best tier: ${best.tier.name}`}
+            >
+              up to {best.multiple.toFixed(1)}× cost
+            </Pill>
+          )}
+        </div>
+        <a
+          className="btn btn--ghost btn--sm"
+          href={href({ view: "craft", craftId: craft.id, tab: "variants" })}
+        >
+          Edit plan
+        </a>
+      </div>
+      <div className="grid-2">
+        <div>
+          <div className="label mb">Cost per item, right now</div>
+          <table className="table table--compact">
+            <tbody>
+              <tr>
+                <td>Materials</td>
+                <td className="r">
+                  <MoneyText divine={s.materialsDivine} />
+                </td>
+                <td className={`dim ${stalenessClass(s.costObservedAt, 1)}`}>
+                  {s.costObservedAt ? `prices ${shortDate(s.costObservedAt)}` : "no prices"}
+                </td>
+              </tr>
+              <tr>
+                <td>Base</td>
+                <td className="r">
+                  {s.baseDivine !== undefined ? (
+                    <MoneyText divine={s.baseDivine} />
+                  ) : (
+                    <span className="warn">unknown</span>
+                  )}
+                </td>
+                <td className="dim">
+                  {s.baseSource === "none" ? "set a base estimate on the variant" : s.baseSource}
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <b>Total</b>
+                </td>
+                <td className="r">
+                  <MoneyText divine={s.costDivine} size="lg" />
+                </td>
+                <td className="warn">
+                  {s.missing.length > 0 ? `unpriced: ${s.missing.join(", ")}` : ""}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div className="label mb">Outcome tiers, last observed</div>
+          <table className="table table--compact">
+            <thead>
+              <tr>
+                <th>Tier</th>
+                <th className="r">Price</th>
+                <th className="r">Multiple</th>
+                <th className="r">Margin</th>
+                <th>Seen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.tiers.map((t) => (
+                <tr key={t.tier.id}>
+                  <td>{t.tier.name}</td>
+                  <td className="r">
+                    {t.priceDivine !== undefined ? (
+                      <MoneyText divine={t.priceDivine} />
+                    ) : (
+                      <span className="dim">—</span>
+                    )}
+                  </td>
+                  <td className="r">
+                    {t.multiple !== undefined ? (
+                      <span
+                        className={t.multiple >= 2 ? "gain" : t.multiple >= 1 ? "warn" : "loss"}
+                      >
+                        {t.multiple.toFixed(2)}×
+                      </span>
+                    ) : (
+                      <span className="dim">—</span>
+                    )}
+                  </td>
+                  <td className="r">
+                    {t.marginDivine !== undefined ? (
+                      <MoneyText divine={t.marginDivine} signed tone="auto" />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className={stalenessClass(t.observedAt)}>
+                    {t.observedAt ? shortDate(t.observedAt) : "never"}
+                  </td>
+                </tr>
+              ))}
+              {s.tiers.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="dim">
+                    No outcome tiers defined.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
