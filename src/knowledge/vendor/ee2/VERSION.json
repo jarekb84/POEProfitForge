@@ -1,0 +1,10 @@
+{
+  "repo": "Kvan7/Exiled-Exchange-2",
+  "commit": "cca30662bf31eaf38bd711e2ec1a6b899a06c40e",
+  "vendoredAt": "2026-09-18T02:59:03.861Z",
+  "files": [
+    "renderer/public/data/en/stats.ndjson",
+    "renderer/public/data/en/items.ndjson",
+    "LICENSE"
+  ]
+}

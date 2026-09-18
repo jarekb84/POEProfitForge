@@ -1,0 +1,218 @@
+/**
+ * The persisted shape of every domain record. These are what IndexedDB stores
+ * and what the backup file contains, so changes here go with a migration in
+ * `src/db/schema.ts`.
+ */
+import type { ParsedItem } from "./item-text/types";
+import type { CurrencyName, FrozenMoney, Money, Rates } from "./money";
+
+export type Id = string;
+/** ISO-8601 timestamp. */
+export type Timestamp = string;
+
+export interface RefLink {
+  id: Id;
+  label: string;
+  url: string;
+}
+
+export type AffixKind = "prefix" | "suffix";
+
+/** One modifier the craft is trying to hit, with how much it matters. */
+export interface DesiredModifier {
+  id: Id;
+  /** Display text with "#" placeholders, e.g. "#% to Cold Resistance". */
+  template: string;
+  /** Knowledge-seam stat ref when the template was picked from autocomplete. */
+  statRef?: string;
+  affix: AffixKind;
+  /** Share of researched builds that use it, 0–100. Justification, not a rule input. */
+  buildPct?: number;
+  /** Credit for landing it. 1 = a full point; 0.5 = "desirable but off-build". */
+  weight: number;
+  /** Tier at or above which the mod gets full credit; worse tiers score proportionally less. */
+  minTier?: number;
+  notes?: string;
+}
+
+/** A cumulative quality bar. An item's grade is the highest one it clears. */
+export interface GradeThreshold {
+  id: Id;
+  name: string;
+  minScore: number;
+}
+
+export interface OutcomeTier {
+  id: Id;
+  /** "2 prefixes + 2 suffixes + rarity" */
+  name: string;
+  tradeUrl?: string;
+  /** Last price seen on the market for this tier, frozen at observation time. */
+  observed?: { price: FrozenMoney; at: Timestamp };
+  /** Grade score at or above which a result is suggested to be this tier. */
+  minScore?: number;
+}
+
+export interface Craft {
+  id: Id;
+  name: string;
+  notes?: string;
+  links: RefLink[];
+  desiredMods: DesiredModifier[];
+  thresholds: GradeThreshold[];
+  outcomeTiers: OutcomeTier[];
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  archived: boolean;
+}
+
+export interface MaterialPlanEntry {
+  currency: CurrencyName;
+  qty: number;
+}
+
+export interface Variant {
+  id: Id;
+  craftId: Id;
+  name: string;
+  notes?: string;
+  links: RefLink[];
+  /** What every item normally gets. Bulk-apply uses this. */
+  standard: MaterialPlanEntry[];
+  /** Things sometimes used on good rolls. One click away, never searched for. */
+  situational: CurrencyName[];
+  /** Typical cost of a base, for projections. Live-converted, never frozen. */
+  baseEstimate?: Money;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  archived: boolean;
+}
+
+export type BatchStage = "acquisition" | "crafting" | "done";
+
+export interface Batch {
+  id: Id;
+  craftId: Id;
+  variantId: Id;
+  /** Sequential per league, matching how batches were numbered in the spreadsheet. */
+  number: number;
+  label?: string;
+  stage: BatchStage;
+  /** Rates currently used to price material applications. Refreshed deliberately. */
+  craftSnapshotId?: Id;
+  createdAt: Timestamp;
+  craftingStartedAt?: Timestamp;
+  closedAt?: Timestamp;
+}
+
+/** A quantity of a currency applied to one item, priced at the moment of use. */
+export interface MaterialApplication {
+  id: Id;
+  currency: CurrencyName;
+  qty: number;
+  /** Opportunity cost of one unit, in divines, frozen. */
+  divineEach: number;
+  snapshotId: Id;
+  appliedAt: Timestamp;
+}
+
+export interface GradeMatch {
+  desiredId: Id;
+  template: string;
+  affix: AffixKind;
+  tier?: number;
+  weight: number;
+  /** Actual credit after tier adjustment. */
+  credit: number;
+  /** Index into `result.modifiers`. */
+  modifierIndex: number;
+}
+
+export interface GradeResult {
+  score: number;
+  maxScore: number;
+  /** Highest threshold cleared. */
+  threshold?: string;
+  matches: GradeMatch[];
+  /** Desired modifiers that did not land. */
+  missed: Array<{ desiredId: Id; template: string; affix: AffixKind }>;
+  /** Tier → how many matched desirable mods landed there. */
+  tierCounts: Record<string, number>;
+  /** Mods on the item that are not in the desired list. */
+  extraCount: number;
+  suggestedTierId?: Id;
+  /** Fingerprint of the rules used, so re-grading can be offered when they change. */
+  rulesVersion: string;
+  gradedAt: Timestamp;
+}
+
+export interface Sale {
+  price: FrozenMoney;
+  soldAt: Timestamp;
+}
+
+export type ItemStatus = "base" | "crafted" | "sold";
+
+export interface Item {
+  id: Id;
+  batchId: Id;
+  variantId: Id;
+  craftId: Id;
+  /** Status is derived from result/sale but stored so it can be indexed. */
+  status: ItemStatus;
+  /** The base as purchased. Never overwritten by the result. */
+  base: ParsedItem;
+  basePrice?: FrozenMoney;
+  acquiredAt: Timestamp;
+  applications: MaterialApplication[];
+  /** The item as crafted. */
+  result?: ParsedItem;
+  resultCapturedAt?: Timestamp;
+  grade?: GradeResult;
+  sale?: Sale;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export type SnapshotSource = "market" | "manual" | "mixed";
+
+export interface PriceSnapshot {
+  id: Id;
+  takenAt: Timestamp;
+  rates: Rates;
+  source: SnapshotSource;
+  league?: string;
+  /** When the market figures underlying this snapshot were fetched. */
+  marketFetchedAt?: Timestamp;
+}
+
+export interface Setting<T = unknown> {
+  key: string;
+  value: T;
+}
+
+/* ------------------------------------------------------------------------ */
+
+export function itemBaseCost(item: Item): number {
+  return item.basePrice?.divine ?? 0;
+}
+
+export function itemCraftCost(item: Item): number {
+  let t = 0;
+  for (const a of item.applications) t += a.qty * a.divineEach;
+  return t;
+}
+
+export function itemTotalCost(item: Item): number {
+  return itemBaseCost(item) + itemCraftCost(item);
+}
+
+export function itemRevenue(item: Item): number | undefined {
+  return item.sale?.price.divine;
+}
+
+export function itemStatus(item: Pick<Item, "result" | "sale">): ItemStatus {
+  if (item.sale) return "sold";
+  if (item.result) return "crafted";
+  return "base";
+}

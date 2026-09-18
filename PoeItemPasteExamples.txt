@@ -1,0 +1,212 @@
+Item Class: Gloves
+Rarity: Rare
+Beast Claw
+Feathered Mitts
+--------
+Armour: 295 (augmented)
+--------
+Requires: Level 60, 73 Str
+--------
+Sockets: S 
+--------
+Item Level: 82
+--------
++12 to Intelligence (rune)
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 15(12-19) to 22(22-32) Physical Damage to Attacks
+{ Prefix Modifier "Impregnable" (Tier: 1) — Armour }
+98(92-100)% increased Armour
+{ Prefix Modifier "Athlete's" (Tier: 1) — Life }
++140(120-149) to maximum Life
+{ Suffix Modifier "of the Desperate" (Tier: 1) — Mana, Physical, Attack }
+Leech 8.9(8-8.9)% of Physical Attack Damage as Mana
+{ Suffix Modifier "of the Walrus" (Tier: 4) — Elemental, Cold, Resistance }
++27(26-30)% to Cold Resistance
+{ Desecrated Suffix Modifier "of Fury" (Tier: 2) — Damage, Critical }
+27(25-29)% increased Critical Damage Bonus
+--------
+Note: ~b/o 400 exalted
+
+
+
+
+
+Item Class: Gloves
+Rarity: Rare
+Cataclysm Nails
+Blacksteel Gauntlets
+--------
+Armour: 103
+Evasion Rating: 94
+--------
+Requires: Level 80, 55 Str, 55 Dex
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 18(12-19) to 29(22-32) Physical Damage to Attacks
+{ Prefix Modifier "Polar" (Tier: 2) — Damage, Elemental, Cold, Attack }
+Adds 19(16-20) to 30(25-31) Cold damage to Attacks
+{ Prefix Modifier "Rotund" (Tier: 3) — Life }
++97(85-99) to maximum Life
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++39(36-40)% to Fire Resistance
+{ Suffix Modifier "of Ephij" (Tier: 1) — Elemental, Lightning, Resistance }
++41(41-45)% to Lightning Resistance
+{ Suffix Modifier "of Legend" (Tier: 1) — Life }
+Gain 70(69-84) Life per enemy killed
+--------
+Note: ~b/o 350 exalted
+
+
+
+
+Item Class: Rings
+Rarity: Rare
+Sorrow Grip
+Gold Ring
+--------
+Requires: Level 60
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+6(6-15)% increased Rarity of Items found
+--------
+{ Prefix Modifier "Zaffre" (Tier: 1) — Mana }
++167(165-179) to maximum Mana
+{ Prefix Modifier "Elusory" (Tier: 2) — Evasion }
++188(175-202) to Evasion Rating
+{ Crafted Prefix Modifier "Essences" — Mana }
+5(4-6)% increased maximum Mana
+{ Suffix Modifier "of Exile" (Tier: 2) — Chaos, Resistance }
++20(20-23)% to Chaos Resistance
+{ Suffix Modifier "of the Walrus" (Tier: 4) — Elemental, Cold, Resistance }
++26(26-30)% to Cold Resistance
+{ Suffix Modifier "of the Kaleidoscope" (Tier: 3) — Elemental, Fire, Cold, Lightning, Resistance }
++11(9-11)% to all Elemental Resistances
+--------
+Note: ~b/o 3 chaos
+
+
+
+
+Item Class: Rings
+Rarity: Rare
+Morbid Grasp
+Topaz Ring
+--------
+Requires: Level 65
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Elemental, Lightning, Resistance }
++22(20-30)% to Lightning Resistance
+--------
+{ Prefix Modifier "Zaffre" (Tier: 1) — Mana }
++176(165-179) to maximum Mana
+{ Prefix Modifier "Hunter's" (Tier: 2) — Attack }
++307(237-346) to Accuracy Rating
+{ Crafted Prefix Modifier "Essences" — Mana }
+4(4-6)% increased maximum Mana
+{ Suffix Modifier "of Haast" (Tier: 1) — Elemental, Cold, Resistance }
++42(41-45)% to Cold Resistance
+{ Suffix Modifier "of Sortilege" (Tier: 2) — Caster, Speed }
+19(19-21)% increased Cast Speed
+{ Suffix Modifier "of Siphoning" (Tier: 1) — Mana }
+Gain 25(21-27) Mana per enemy killed
+--------
+Note: ~b/o 2 divine
+
+
+Item Class: Rings
+Rarity: Rare
+Corruption Twirl
+Prismatic Ring
+--------
+Requires: Level 57
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance }
++9(7-10)% to all Elemental Resistances
+--------
+{ Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 6(6-10) to 16(12-17) Physical Damage to Attacks
+{ Prefix Modifier "Flaming" (Tier: 5) — Damage, Elemental, Fire, Attack }
+Adds 13(12-13) to 18(18-20) Fire damage to Attacks
+{ Crafted Prefix Modifier "Essences" — Mana }
+4(4-6)% increased maximum Mana
+{ Suffix Modifier "of the Lightning" (Tier: 2) — Elemental, Lightning, Resistance }
++38(36-40)% to Lightning Resistance
+{ Suffix Modifier "of Archaeology" (Tier: 1) }
+17(15-18)% increased Rarity of Items found
+{ Suffix Modifier "of the Leopard" (Tier: 3) — Attribute }
++25(25-27) to Dexterity
+--------
+Note: ~b/o 10 exalted
+
+
+Item Class: Rings
+Rarity: Rare
+Foe Whorl
+Pearl Ring
+--------
+Requires: Level 63
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Caster, Speed }
+9(7-10)% increased Cast Speed
+--------
+{ Prefix Modifier "Virile" (Tier: 1) — Life }
++108(100-119) to maximum Life
+{ Prefix Modifier "Elusory" (Tier: 2) — Evasion }
++201(175-202) to Evasion Rating
+{ Crafted Prefix Modifier "Essences" — Mana }
+4(4-6)% increased maximum Mana
+{ Suffix Modifier "of the Lightning" (Tier: 2) — Elemental, Lightning, Resistance }
++39(36-40)% to Lightning Resistance
+{ Suffix Modifier "of Nirvana" (Tier: 1) — Mana }
+66(60-69)% increased Mana Regeneration Rate
+{ Suffix Modifier "of the Goliath" (Tier: 3) — Attribute }
++26(25-27) to Strength
+--------
+Note: ~b/o 5 exalted
+
+
+
+Item Class: Boots
+Rarity: Rare
+Vortex Pace
+Quickslip Shoes
+--------
+Evasion Rating: 338 (augmented)
+Energy Shield: 103 (augmented)
+--------
+Requires: Level 75, 42 (augmented) Dex, 42 (augmented) Int
+--------
+Sockets: S 
+--------
+Item Level: 82
+--------
+18% increased Armour, Evasion and Energy Shield (rune)
+--------
+{ Prefix Modifier "Cheetah's" (Tier: 2) — Speed }
+30% increased Movement Speed
+{ Desecrated Prefix Modifier "Illusory" (Tier: 1) — Evasion, Energy Shield }
+98(92-100)% increased Evasion and Energy Shield
+{ Prefix Modifier "Mentalist's" (Tier: 2) }
+36(33-38)% increased Evasion and Energy Shield
++89(64-94) to Stun Threshold
+{ Suffix Modifier "of Exile" (Tier: 2) — Chaos, Resistance }
++21(20-23)% to Chaos Resistance
+{ Suffix Modifier "of the Talented" (Tier: 3) }
+25% reduced Attribute Requirements
+{ Crafted Suffix Modifier "of Archaeology" (Tier: 1) }
+15(15-18)% increased Rarity of Items found
+--------
+Note: ~b/o 50 exalted
+
+
