@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 /** Click-to-edit text. Enter commits, Escape reverts, blur commits. */
 export function InlineText({
@@ -68,6 +75,9 @@ export function NumberField({
   size = "sm",
   suffix,
   placeholder,
+  autoFocus,
+  onKeyDown,
+  title,
 }: {
   value: number | undefined;
   onCommit: (v: number | undefined) => void;
@@ -77,6 +87,10 @@ export function NumberField({
   size?: "sm" | "md";
   suffix?: ReactNode;
   placeholder?: string;
+  autoFocus?: boolean;
+  /** Runs before the field's own Enter handling; call preventDefault to take over a key. */
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
+  title?: string;
 }) {
   const [text, setText] = useState(value === undefined ? "" : String(value));
   useEffect(() => {
@@ -100,16 +114,40 @@ export function NumberField({
         min={min}
         step={step}
         placeholder={placeholder}
+        title={title}
         value={text}
+        // biome-ignore lint/a11y/noAutofocus: used to continue a keyboard flow into a freshly added row
+        autoFocus={autoFocus}
+        onFocus={(e) => e.target.select()}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          onKeyDown?.(e);
+          if (e.defaultPrevented) return;
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         }}
       />
       {suffix}
     </span>
   );
+}
+
+/**
+ * ↑/↓ inside a table move focus to the same column in the previous/next row.
+ * Attach to `<tbody onKeyDown>`. Fields commit on blur, so moving is saving.
+ */
+export function moveFocusInColumn(e: KeyboardEvent<HTMLElement>): void {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  const target = e.target as HTMLElement;
+  const cell = target.closest("td");
+  const row = cell?.parentElement;
+  if (!cell || !(row instanceof HTMLTableRowElement)) return;
+  const sibling = e.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+  const nextCell = sibling?.children[cell.cellIndex];
+  const focusable = nextCell?.querySelector<HTMLElement>("input, button, [tabindex]");
+  if (!focusable) return;
+  e.preventDefault();
+  focusable.focus();
 }
 
 export interface Suggestion<T> {
@@ -120,8 +158,9 @@ export interface Suggestion<T> {
 
 /**
  * Text input with a suggestion popover. `suggest` runs on every keystroke;
- * arrows/Enter pick, Escape closes. Selecting calls `onPick`; typing a value
- * that matches nothing and pressing Enter calls `onFreeText` when provided.
+ * arrows move, Enter or Tab pick, Escape closes. Selecting calls `onPick`;
+ * typing a value that matches nothing and pressing Enter calls `onFreeText`
+ * when provided. Tab with nothing to pick behaves normally.
  */
 export function Autocomplete<T>({
   placeholder,
@@ -133,6 +172,7 @@ export function Autocomplete<T>({
   clearOnPick = true,
   initial = "",
   width,
+  inputRef,
 }: {
   placeholder?: string;
   suggest: (q: string) => Suggestion<T>[];
@@ -143,6 +183,8 @@ export function Autocomplete<T>({
   clearOnPick?: boolean;
   initial?: string;
   width?: number | string;
+  /** For callers that need to send focus back here later. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [q, setQ] = useState(initial);
   const [open, setOpen] = useState(false);
@@ -182,12 +224,20 @@ export function Autocomplete<T>({
         if (clearOnPick) setQ("");
         setOpen(false);
       }
+    } else if (e.key === "Tab" && !e.shiftKey) {
+      // Tab commits the highlighted suggestion instead of wandering into the popover.
+      const s = items[active];
+      if (s) {
+        e.preventDefault();
+        pick(s);
+      }
     } else if (e.key === "Escape") setOpen(false);
   };
 
   return (
     <div ref={wrap} style={{ position: "relative", width }}>
       <input
+        ref={inputRef}
         className={`input ${size === "sm" ? "input--sm" : ""}`}
         style={{ width: "100%" }}
         placeholder={placeholder}
