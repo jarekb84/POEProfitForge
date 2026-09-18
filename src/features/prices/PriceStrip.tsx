@@ -5,7 +5,6 @@ import {
   type CurrencyName,
   DIVINE,
   EXALTED,
-  formatDivine,
   type Money,
   type Rates,
   rateOf,
@@ -98,7 +97,7 @@ export function perDivText(rate: number): string {
 }
 function trim(n: number): string {
   if (n >= 100) return String(Math.round(n));
-  if (n >= 10) return n.toFixed(1);
+  if (n >= 10) return n.toFixed(1).replace(/\.0$/, "");
   return n.toFixed(2).replace(/\.?0+$/, "");
 }
 
@@ -126,16 +125,9 @@ export function RateEditor({
   const base = snapshot?.rates ?? NO_RATES;
   const [drafts, setDrafts] = useState<Record<string, Money>>(() => {
     const d: Record<string, Money> = {};
-    for (const c of currencies) {
-      const r = rateOf(base, c);
-      // Pre-fill with the current rate in whatever denomination reads best,
-      // never in the currency itself.
-      const f = r === undefined ? undefined : formatDivine(r, base);
-      d[c] =
-        f && f.currency !== c
-          ? { amount: f.amount, currency: f.currency }
-          : { amount: r ?? 0, currency: DIVINE };
-    }
+    // Always pre-filled in divines: typing "0.1" means 0.1 div unless the
+    // user switches the unit (d / e / c). No denomination is ever inferred.
+    for (const c of currencies) d[c] = { amount: rateOf(base, c) ?? 0, currency: DIVINE };
     return d;
   });
   // Only rates the user actually typed are committed; pre-fills are rounded
