@@ -1,3 +1,11 @@
+---
+title: Craft Profitability Tracker — Product Requirements
+created: 2026-09-17 21:45 CDT
+status: implemented (first pass, commits 1242fec…e454a5e on 2026-09-17)
+supersedes: —
+superseded-by: see docs/prds/2026-09-18/feedback-round-1.md for the first review round
+---
+
 # Craft Profitability Tracker — Product Requirements
 
 > **How to read this:** Sections 1–3 are the whole idea. Section 4 gives you the

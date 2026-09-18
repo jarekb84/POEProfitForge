@@ -1,7 +1,9 @@
 # Profit Forge — guidance for every session
 
 A Path of Exile 2 craft-profitability tracker. Single user, static React app,
-data in IndexedDB. The full product spec is `poe2-craft-tracker-PRD.md`; this
+data in IndexedDB. The original product spec is
+`docs/prds/2026-09-17/craft-profitability-tracker.md`; later rounds of
+requirements live in `docs/prds/<date>/` (index in `docs/README.md`). This
 file is the short version that governs how features get built.
 
 ## Before adding any feature — run this, in writing
@@ -93,6 +95,13 @@ Everything is in `src/app/theme.css`; add tokens there, not ad-hoc colours.
 React 19 SPA (not Next), Vite 8, TypeScript 7 (native), Biome for lint and
 format (enforced — `typescript-eslint` cannot run on TS 7), Vitest, Dexie.
 Static deploy; the only server piece is the thin Worker proxy.
+
+## Docs
+
+PRDs go in `docs/prds/<YYYY-MM-DD>/<slug>.md` with frontmatter (`title`,
+`created` with time, `status`, `builds-on`/`supersedes`). Unscheduled ideas go
+in `docs/ideas/`. Add every new document to the table in `docs/README.md` and
+update a PRD's `status` when it ships.
 
 ## Out of scope for v1
 

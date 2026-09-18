@@ -35,7 +35,7 @@ information come from.
 - `worker/` — Cloudflare Worker price proxy
 
 See [AGENTS.md](AGENTS.md) for the principles every change follows, and
-`poe2-craft-tracker-PRD.md` for the full specification.
+[docs/](docs/README.md) for the PRDs.
 
 ## Credits
 
