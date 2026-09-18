@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import {
   CHAOS,
   type CurrencyName,
@@ -220,6 +220,7 @@ export function MoneyInput({
   autoFocus,
   placeholder = "0",
   size = "md",
+  inputRef,
 }: {
   value: Money;
   onChange: (m: Money) => void;
@@ -228,6 +229,8 @@ export function MoneyInput({
   autoFocus?: boolean;
   placeholder?: string;
   size?: "sm" | "md";
+  /** For callers that need to focus the field after mount (autoFocus is mount-only). */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [text, setText] = useState(value.amount ? String(value.amount) : "");
   useEffect(() => {
@@ -239,6 +242,7 @@ export function MoneyInput({
   return (
     <span className="row" style={{ gap: 4 }}>
       <input
+        ref={inputRef}
         className={`input input--num ${size === "sm" ? "input--sm" : ""}`}
         inputMode="decimal"
         placeholder={placeholder}

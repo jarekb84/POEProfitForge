@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemTotalCost } from "@/domain/entities";
@@ -245,6 +245,10 @@ function SaleEntry({
 }) {
   const toast = useToast();
   const [money, setMoney] = useState<Money>({ amount: 0, currency: DIVINE });
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
   const submit = async () => {
     if (money.amount <= 0) return;
     if (!snapshot) return toast.error("No price snapshot — refresh prices first.");
@@ -262,7 +266,7 @@ function SaleEntry({
         value={money}
         onChange={setMoney}
         onSubmit={submit}
-        autoFocus={autoFocus}
+        inputRef={inputRef}
         placeholder="sold for"
       />
       <button

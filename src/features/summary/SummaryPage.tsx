@@ -68,7 +68,12 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
         <Tile
           label="Cost"
           divine={total.cost}
-          sub={`bases ${fmt(total.baseCost)} · materials ${fmt(total.craftCost)}`}
+          sub={
+            <>
+              bases <MoneyText divine={total.baseCost} /> · materials{" "}
+              <MoneyText divine={total.craftCost} />
+            </>
+          }
         />
         <Tile
           label={total.profit >= 0 ? "Profit" : "Loss"}
@@ -179,10 +184,6 @@ function labelFor(
   }
 }
 
-function fmt(n: number): string {
-  return `${n.toFixed(2)}d`;
-}
-
 function Tile({
   label,
   divine,
@@ -194,7 +195,7 @@ function Tile({
   label: string;
   divine?: number;
   text?: string;
-  sub?: string;
+  sub?: React.ReactNode;
   tone?: "gain" | "loss";
   signed?: boolean;
 }) {

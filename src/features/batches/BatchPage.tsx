@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
@@ -299,8 +299,14 @@ function PriceCell({
   const toast = useToast();
   const [draft, setDraft] = useState<Money>(item.basePrice ?? { amount: 0, currency: EXALTED });
   const [dirty, setDirty] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (autoFocus) onFocused();
+    // The row may mount (via the live query) before the parent knows which
+    // item to focus, so focus imperatively rather than relying on autoFocus.
+    if (autoFocus) {
+      inputRef.current?.focus();
+      onFocused();
+    }
   }, [autoFocus, onFocused]);
 
   const commit = async () => {
@@ -332,7 +338,7 @@ function PriceCell({
       <MoneyInput
         size="sm"
         value={draft}
-        autoFocus={autoFocus}
+        inputRef={inputRef}
         placeholder="paid"
         onChange={(m) => {
           setDraft(m);
