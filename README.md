@@ -1,0 +1,44 @@
+# Profit Forge
+
+A craft-profitability tracker for Path of Exile 2. Define a craft and its
+variants, paste bases as you buy them, apply materials in one action, paste
+results to grade them, record sales, and see which crafts actually make money
+— with costs and revenue frozen at the prices that applied when they happened.
+
+Everything lives in your browser (IndexedDB). Export a backup from Settings.
+
+## Run
+
+```sh
+npm install
+npm run dev        # http://localhost:5173 — market prices proxied by Vite
+npm run check      # typecheck + lint + tests
+npm run build      # static site in dist/
+```
+
+In production, market prices go through the Cloudflare Worker in
+[`worker/`](worker/README.md). Build with `VITE_PRICE_PROXY_URL=https://<your-worker>`.
+
+## In-game setup
+
+Turn on **Options → Interface → Advanced Mod Descriptions** before copying
+items (Ctrl+C on an item). That is where modifier tiers and prefix/suffix
+information come from.
+
+## Layout
+
+- `src/domain` — pure logic: money normalization, item-text parsing, entity types
+- `src/db` — Dexie schema, migrations, backup
+- `src/knowledge` — vendored Exiled Exchange 2 data behind one interface
+- `src/features/*` — one folder per concern; `*.repo.ts` holds the mutations
+- `src/ui` — shared primitives (icons, money display, paste capture, inputs)
+- `worker/` — Cloudflare Worker price proxy
+
+See [AGENTS.md](AGENTS.md) for the principles every change follows, and
+`poe2-craft-tracker-PRD.md` for the full specification.
+
+## Credits
+
+Item, modifier and currency data from
+[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) (MIT — see
+`src/knowledge/vendor/ee2/LICENSE`). Market prices from poe.ninja.

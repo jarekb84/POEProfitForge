@@ -1,0 +1,101 @@
+# Profit Forge — guidance for every session
+
+A Path of Exile 2 craft-profitability tracker. Single user, static React app,
+data in IndexedDB. The full product spec is `poe2-craft-tracker-PRD.md`; this
+file is the short version that governs how features get built.
+
+## Before adding any feature — run this, in writing
+
+1. Does something in this codebase already do something similar? (grep first)
+2. If yes: is this genuinely different, or the same behavior with different inputs?
+3. Same behavior → extend the existing one. Don't fork it.
+4. Third copy of a similar thing → stop and introduce the abstraction *now*.
+5. Genuinely different → say so and move on. Don't abstract prematurely.
+
+Then ask: does this change leave the codebase easier or harder to extend?
+
+## Friction is the product
+
+Every recorded action duplicates one already performed in-game, so recording
+must be nearly free. Testable budget (PRD §7):
+
+- Record a purchased base: **paste + price + Enter**. Nothing else.
+- Apply a variant's standard materials to a whole batch: **one action**.
+- Apply any standard/situational material to one item: **one click on a
+  control already visible on the row**.
+- Record a sale: find item, type amount, pick currency, Enter. Snapshot is
+  automatic, pre-filled, editable.
+- No dropdown that searches a large catalogue for something used every time.
+  Frequently-used things are pre-scoped by the variant.
+- Undo/remove is as cheap as the action it reverses (hover ×, two-click confirm,
+  never a modal).
+- Keyboard-first where repetition happens: paste, tab, type, Enter, next.
+- Paste works page-wide (`usePageItemPaste`); the user never clicks into a
+  field first.
+
+## Simple surface, full depth on request
+
+Factorio, not mission control. Resting views show only what the current task
+needs. Cost breakdowns, price snapshots, ratios, raw item text, grade
+explanations live one deliberate interaction away (row chevron, "Cost
+breakdown" toggle, hover title). Never in the resting state.
+
+## Capture maximally, display minimally
+
+`parseItemText` stores everything a paste offers — raw text, every modifier
+with tier/affix/tags/roll ranges, implicit roll, ilvl, properties — even where
+no screen shows it. Never trim the parsed record to what the UI needs. Never
+reject a paste; accept it with `warnings`.
+
+## The single seams (one home each)
+
+| Concern | Home | Notes |
+|---|---|---|
+| Currency → divine normalization & money formatting | `src/domain/money.ts` | `FrozenMoney` carries the snapshot id. `formatDivine` picks the denomination; never show `0.01 div`. `<MoneyText>` is the only renderer. |
+| Item text parsing | `src/domain/item-text/parse.ts` | Tiers/affixes come from Advanced Mod Descriptions in the paste, not from a database. |
+| Modifier / base / currency knowledge, trade links | `src/knowledge/index.ts` | Vendored EE2 data (`src/knowledge/vendor/ee2`, pinned commit in `VERSION.json`, MIT). Re-pull with `npm run vendor:data`. Never fetch at runtime. |
+| Market prices | `src/features/prices/source.ts` (+ `poeNinja.ts`) | Through the Cloudflare Worker in `worker/` (Vite dev proxy locally). Swap sources here only. |
+| Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
+| Grading | `src/features/grading/grade.ts` | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. |
+| Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
+
+Mutations live in `*.repo.ts` next to their feature. Components never touch
+`db` directly.
+
+## The two-snapshot rule (accounting)
+
+Costs are frozen at craft time (base purchase, each material application).
+Revenue is frozen at sale time. Profit is the difference of those frozen
+divine figures. Nothing is ever retroactively recalculated. Materials are
+valued at opportunity cost (market value when used), not purchase price.
+
+## Testing philosophy
+
+Test behavior, not permutations. Priority: anything that would silently
+corrupt data or lie — money normalization, the two-snapshot math, profit,
+item parsing, grading, backup round-trip, item matching. Logic gets tests;
+UI chrome does not. A test that wouldn't catch a bug the user cares about
+should not exist. `npm run check` = typecheck + lint + tests.
+
+## Look and feel
+
+Reference: **PoE Overlay II**. Anti-reference: **Awakened PoE Trade** (generic
+app bolted onto a game). Concretely: warm near-black backgrounds, layered inset
+panels inside gold-framed containers with corner flourishes, gold small-caps
+serif headings (Cinzel), the game's colours for rarity and modifier text,
+green/red semantic numbers, currency always as its orb icon inline, pill
+badges for labeled values, expandable rows with hover actions, left icon rail.
+Ornament goes on containers and headings; data tables stay clean and dense.
+Everything is in `src/app/theme.css`; add tokens there, not ad-hoc colours.
+
+## Stack fixed points
+
+React 19 SPA (not Next), Vite 8, TypeScript 7 (native), Biome for lint and
+format (enforced — `typescript-eslint` cannot run on TS 7), Vitest, Dexie.
+Static deploy; the only server piece is the thin Worker proxy.
+
+## Out of scope for v1
+
+Automated capture from the game, material acquisition-cost tracking (design
+must not preclude it), market price history, roll quality within a tier,
+build-level modifier interactions, multi-user, automated trade actions.
