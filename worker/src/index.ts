@@ -6,6 +6,9 @@ interface Env {
   ALLOWED_ORIGINS?: string;
 }
 
+// Cloudflare's default edge cache; not part of the standard WebWorker lib.
+declare const caches: CacheStorage & { default: Cache };
+
 const UPSTREAMS: Record<string, { base: string; allow: RegExp[] }> = {
   ninja: {
     base: "https://poe.ninja",

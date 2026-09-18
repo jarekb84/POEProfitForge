@@ -299,6 +299,8 @@ function PriceCell({
   const toast = useToast();
   const [draft, setDraft] = useState<Money>(item.basePrice ?? { amount: 0, currency: EXALTED });
   const [dirty, setDirty] = useState(false);
+  // Enter commits and then blurs; the ref stops the blur from committing again.
+  const dirtyRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // The row may mount (via the live query) before the parent knows which
@@ -310,7 +312,8 @@ function PriceCell({
   }, [autoFocus, onFocused]);
 
   const commit = async () => {
-    if (!dirty) return;
+    if (!dirtyRef.current) return;
+    dirtyRef.current = false;
     setDirty(false);
     if (!snapshot) {
       toast.error("No price snapshot — set rates first.");
@@ -342,6 +345,7 @@ function PriceCell({
         placeholder="paid"
         onChange={(m) => {
           setDraft(m);
+          dirtyRef.current = true;
           setDirty(true);
         }}
         onSubmit={() => {

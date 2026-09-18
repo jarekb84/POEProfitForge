@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Craft, DesiredModifier, GradeThreshold, Item } from "@/domain/entities";
-import { parseItemText } from "@/domain/item-text/parse";
+import { parseItemText, toTemplate } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { setGrade } from "@/features/items/item.repo";
@@ -228,7 +228,7 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
                 : []
             }
             onPick={(s) => addMod(s.ref, s.ref)}
-            onFreeText={(t) => addMod(t)}
+            onFreeText={(t) => addMod(toTemplate(t))}
           />
         </div>
       </Panel>
