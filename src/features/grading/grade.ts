@@ -2,15 +2,16 @@
  * Rule-driven modifier grading. Pure: the same rules and the same item always
  * produce the same grade, and every point is traceable to a matched modifier.
  *
- * Scheme:
- *  - Each desired modifier is worth `weight` points (1 = full, 0.5 = partial).
- *  - Landing it at or better than `minTier` earns the full weight; one tier
- *    worse earns half; anything worse earns a quarter. No `minTier` → any tier
- *    earns full credit.
- *  - `score` is the sum. Thresholds are cumulative bars on `score`; the grade
- *    is the highest one cleared.
- *  - `tierCounts` shows how many desirable mods landed at each tier — the
- *    "premium or merely sellable" signal.
+ * Scheme (v2 — nothing is weighted by hand):
+ *  - Each desired modifier's *desirability* is its build usage share
+ *    (`buildPct / 100`, `DEFAULT_DESIRABILITY` when unknown).
+ *  - Landing it earns `desirability × tierFactor(tier)`: T1 full, then a
+ *    steep drop-off so low-tier relevant mods still count for a little.
+ *  - `score` is the sum, multiplied by `keyMultiplier` when a modifier flagged
+ *    `key` landed — a build-defining mod dominates everything else.
+ *  - The displayed grade is derived, not configured: `goodCount` (desired mods
+ *    at T1/T2) plus the key flag, e.g. "3 good ★". Outcome tiers still use
+ *    the numeric score for suggestions.
  *
  * Rules are fingerprinted (`rulesVersion`) so old grades stay as they were
  * when the rules change; re-grading is an explicit action.
@@ -33,27 +34,49 @@ export const defaultResolver: StatResolver = (template) =>
 
 export interface GradeRules {
   desiredMods: DesiredModifier[];
-  thresholds: Craft["thresholds"];
+  keyMultiplier?: number;
   outcomeTiers?: OutcomeTier[];
 }
 
-export function tierFactor(tier: number | undefined, minTier: number | undefined): number {
-  if (minTier === undefined || tier === undefined) return 1;
-  if (tier <= minTier) return 1;
-  if (tier === minTier + 1) return 0.5;
-  return 0.25;
+export const DEFAULT_KEY_MULTIPLIER = 3;
+/** Desirability for a modifier whose build usage is unknown. */
+export const DEFAULT_DESIRABILITY = 0.5;
+/** Landing at T1 is full credit; T5 and worse count for a fifth. */
+export const TIER_FACTORS: Record<number, number> = { 1: 1, 2: 0.85, 3: 0.55, 4: 0.35 };
+export const TIER_FACTOR_FLOOR = 0.2;
+/** No tier data (paste without Advanced Mod Descriptions): between T2 and T3. */
+export const TIER_FACTOR_UNKNOWN = 0.7;
+/** A landed desired modifier counts as "good" at this tier or better. */
+export const GOOD_TIER = 2;
+
+export function tierFactor(tier: number | undefined): number {
+  if (tier === undefined) return TIER_FACTOR_UNKNOWN;
+  return TIER_FACTORS[tier] ?? TIER_FACTOR_FLOOR;
+}
+
+export function desirability(mod: Pick<DesiredModifier, "buildPct">): number {
+  return mod.buildPct === undefined ? DEFAULT_DESIRABILITY : mod.buildPct / 100;
+}
+
+export function keyMultiplierOf(rules: Pick<GradeRules, "keyMultiplier">): number {
+  return rules.keyMultiplier ?? DEFAULT_KEY_MULTIPLIER;
+}
+
+export function gradeLabel(goodCount: number, keyPresent: boolean): string {
+  return `${goodCount} good${keyPresent ? " ★" : ""}`;
 }
 
 export function rulesVersion(rules: GradeRules): string {
   const canon = JSON.stringify({
+    v: 2,
     mods: rules.desiredMods.map((m) => [
       m.template,
       m.statRef ?? "",
       m.affix,
-      m.weight,
-      m.minTier ?? null,
+      m.buildPct ?? null,
+      m.key ?? false,
     ]),
-    thresholds: rules.thresholds.map((t) => [t.name, t.minScore]),
+    keyMultiplier: keyMultiplierOf(rules),
   });
   // djb2 — short, stable, good enough to detect "rules changed".
   let h = 5381;
@@ -96,20 +119,31 @@ export function gradeWithRules(
     }
     used.add(found);
     const mod = item.modifiers[found];
-    const credit = desired.weight * tierFactor(mod?.tier, desired.minTier);
+    const d = desirability(desired);
+    const tf = tierFactor(mod?.tier);
     matches.push({
       desiredId: desired.id,
       template: desired.template,
       affix: desired.affix,
       tier: mod?.tier,
-      weight: desired.weight,
-      credit,
+      desirability: d,
+      tierFactor: tf,
+      credit: round(d * tf),
+      key: desired.key === true,
       modifierIndex: found,
     });
   }
 
-  const score = round(matches.reduce((s, m) => s + m.credit, 0));
-  const maxScore = round(rules.desiredMods.reduce((s, m) => s + m.weight, 0));
+  const mult = keyMultiplierOf(rules);
+  const keyPresent = matches.some((m) => m.key);
+  const base = matches.reduce((s, m) => s + m.desirability * m.tierFactor, 0);
+  const score = round(base * (keyPresent ? mult : 1));
+  const anyKeyDefined = rules.desiredMods.some((m) => m.key);
+  const maxScore = round(
+    rules.desiredMods.reduce((s, m) => s + desirability(m), 0) * (anyKeyDefined ? mult : 1),
+  );
+  const goodCount = matches.filter((m) => m.tier !== undefined && m.tier <= GOOD_TIER).length;
+
   const tierCounts: Record<string, number> = {};
   for (const m of matches) {
     const k = m.tier === undefined ? "?" : String(m.tier);
@@ -119,10 +153,6 @@ export function gradeWithRules(
     (m, i) => !used.has(i) && m.kind !== "rune" && m.kind !== "enchant",
   ).length;
 
-  const threshold = [...rules.thresholds]
-    .filter((t) => score >= t.minScore)
-    .sort((a, b) => b.minScore - a.minScore)[0]?.name;
-
   const suggestedTierId = (rules.outcomeTiers ?? [])
     .filter((t) => t.minScore !== undefined && score >= t.minScore)
     .sort((a, b) => (b.minScore ?? 0) - (a.minScore ?? 0))[0]?.id;
@@ -130,7 +160,9 @@ export function gradeWithRules(
   return {
     score,
     maxScore,
-    threshold,
+    label: gradeLabel(goodCount, keyPresent),
+    goodCount,
+    keyPresent,
     matches,
     missed,
     tierCounts,

@@ -6,10 +6,12 @@ import { costComposition, gradeBuckets, saleVsTier } from "./analytics";
 const parsed = parseItemText(
   "Item Class: Rings\nRarity: Rare\nX\nTopaz Ring\n--------\nItem Level: 80\n--------\n+1 to maximum Life\n",
 );
-const grade = (score: number, threshold: string | undefined, suggestedTierId?: string) => ({
+const grade = (score: number, label: string, suggestedTierId?: string) => ({
   score,
   maxScore: 3,
-  threshold,
+  label,
+  goodCount: 0,
+  keyPresent: false,
   matches: [],
   missed: [],
   tierCounts: {},
@@ -38,15 +40,15 @@ const sale = (divine: number) => ({
 });
 
 describe("gradeBuckets", () => {
-  it("groups sold results by cleared threshold with average realized price", () => {
+  it("groups sold results by grade label with average realized price", () => {
     const b = gradeBuckets([
-      item({ grade: grade(3, "Premium"), sale: sale(10) }),
-      item({ grade: grade(3.5, "Premium"), sale: sale(6) }),
-      item({ grade: grade(1, "Sellable"), sale: sale(1) }),
-      item({ grade: grade(1, "Sellable") }),
+      item({ grade: grade(3, "3 good ★"), sale: sale(10) }),
+      item({ grade: grade(3.5, "3 good ★"), sale: sale(6) }),
+      item({ grade: grade(1, "1 good"), sale: sale(1) }),
+      item({ grade: grade(1, "1 good") }),
       item({ grade: undefined }),
     ]);
-    expect(b.map((x) => x.label)).toEqual(["Premium", "Sellable", "ungraded"]);
+    expect(b.map((x) => x.label)).toEqual(["3 good ★", "1 good", "ungraded"]);
     expect(b[0]).toMatchObject({ items: 2, sold: 2, avgSaleDivine: 8 });
     expect(b[1]).toMatchObject({ items: 2, sold: 1, avgSaleDivine: 1 });
     expect(b[2]?.avgSaleDivine).toBeUndefined();
@@ -67,11 +69,11 @@ describe("saleVsTier", () => {
     ],
   } as unknown as Craft;
   it("is the sale as a ratio of the suggested tier's observed price", () => {
-    expect(saleVsTier(item({ grade: grade(2, "Good", "t"), sale: sale(6) }), craft)).toBeCloseTo(
+    expect(saleVsTier(item({ grade: grade(2, "2 good", "t"), sale: sale(6) }), craft)).toBeCloseTo(
       1.5,
     );
-    expect(saleVsTier(item({ grade: grade(2, "Good"), sale: sale(6) }), craft)).toBeUndefined();
-    expect(saleVsTier(item({ grade: grade(2, "Good", "t") }), craft)).toBeUndefined();
+    expect(saleVsTier(item({ grade: grade(2, "2 good"), sale: sale(6) }), craft)).toBeUndefined();
+    expect(saleVsTier(item({ grade: grade(2, "2 good", "t") }), craft)).toBeUndefined();
   });
 });
 

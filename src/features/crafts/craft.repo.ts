@@ -10,7 +10,6 @@ export async function createCraft(name: string): Promise<Craft> {
     name,
     links: [],
     desiredMods: [],
-    thresholds: [],
     outcomeTiers: [],
     createdAt: ts,
     updatedAt: ts,

@@ -78,7 +78,7 @@ export function InventoryPage() {
       .filter((i) => !craftFilter || i.craftId === craftFilter)
       .filter((i) => !variantFilter || i.variantId === variantFilter)
       .filter((i) => !batchFilter || i.batchId === batchFilter)
-      .filter((i) => !gradeFilter || (i.grade?.threshold ?? "ungraded") === gradeFilter)
+      .filter((i) => !gradeFilter || (i.grade?.label ?? "ungraded") === gradeFilter)
       .filter((i) => textMatches(q, i))
       .sort((a, b) =>
         tab === "sold"
@@ -88,7 +88,7 @@ export function InventoryPage() {
   }, [items, tab, craftFilter, variantFilter, batchFilter, gradeFilter, q]);
 
   const gradeOptions = useMemo(
-    () => [...new Set((items ?? []).map((i) => i.grade?.threshold ?? "ungraded"))].sort(),
+    () => [...new Set((items ?? []).map((i) => i.grade?.label ?? "ungraded"))].sort(),
     [items],
   );
 

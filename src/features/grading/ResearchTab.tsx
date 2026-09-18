@@ -1,19 +1,27 @@
 import { useCallback, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
-import type { Craft, DesiredModifier, GradeThreshold, Item } from "@/domain/entities";
+import type { Craft, DesiredModifier, Item } from "@/domain/entities";
 import { parseItemText, toTemplate } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { LinksBar } from "@/features/crafts/LinksBar";
 import { setGrade } from "@/features/items/item.repo";
 import { knowledge } from "@/knowledge";
-import { IconPlus, IconRefresh, IconX } from "@/ui/icons";
+import { IconRefresh, IconStar, IconX } from "@/ui/icons";
 import { Autocomplete, InlineText, NumberField } from "@/ui/inputs";
 import { PasteBox } from "@/ui/paste";
-import { Empty, Panel, Pill, useKnowledge } from "@/ui/primitives";
+import { Empty, InfoTip, Panel, Pill, useKnowledge } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { GradeExplain, GradePill } from "./GradeView";
-import { gradeIsStale, gradeItem, gradeWithRules } from "./grade";
+import {
+  DEFAULT_DESIRABILITY,
+  DEFAULT_KEY_MULTIPLIER,
+  gradeIsStale,
+  gradeItem,
+  gradeWithRules,
+  TIER_FACTOR_FLOOR,
+  TIER_FACTORS,
+} from "./grade";
 
 export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
   const ready = useKnowledge();
@@ -26,13 +34,12 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
   );
 
   const setMods = (desiredMods: DesiredModifier[]) => updateCraft(craft.id, { desiredMods });
-  const setThresholds = (thresholds: GradeThreshold[]) => updateCraft(craft.id, { thresholds });
 
   const addMod = (template: string, statRef?: string) => {
     if (craft.desiredMods.some((m) => m.template === template)) return;
     setMods([
       ...craft.desiredMods,
-      { id: newId(), template, statRef, affix: guessAffix(template), weight: 1 },
+      { id: newId(), template, statRef, affix: guessAffix(template) },
     ]);
   };
 
@@ -89,21 +96,10 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
               <tr>
                 <th>Modifier</th>
                 <th>Affix</th>
-                <th
-                  className="r"
-                  title="Points for landing it. 1 = full, 0.5 = desirable but off-build"
-                >
-                  Weight
+                <th className="r" title="Share of researched builds using it — the basis of credit">
+                  Build %
                 </th>
-                <th className="r" title="Full credit at this tier or better; worse tiers earn less">
-                  Want tier
-                </th>
-                <th
-                  className="r"
-                  title="Share of researched builds using it — justification, not a rule input"
-                >
-                  Builds %
-                </th>
+                <th title="Build-defining: landing it multiplies the item's score">Key</th>
                 <th>Notes</th>
                 <th />
               </tr>
@@ -138,25 +134,6 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
                   </td>
                   <td className="r">
                     <NumberField
-                      value={m.weight}
-                      min={0}
-                      step={0.5}
-                      width={56}
-                      onCommit={(v) => patchMod(m.id, { weight: v ?? 1 })}
-                    />
-                  </td>
-                  <td className="r">
-                    <NumberField
-                      value={m.minTier}
-                      min={1}
-                      step={1}
-                      width={56}
-                      placeholder="any"
-                      onCommit={(v) => patchMod(m.id, { minTier: v })}
-                    />
-                  </td>
-                  <td className="r">
-                    <NumberField
                       value={m.buildPct}
                       min={0}
                       step={1}
@@ -165,6 +142,16 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
                       suffix={<span className="dim">%</span>}
                       onCommit={(v) => patchMod(m.id, { buildPct: v })}
                     />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className={`btn btn--ghost btn--sm btn--icon ${m.key ? "gold-text" : ""}`}
+                      title={m.key ? "Key modifier — click to unflag" : "Flag as key modifier"}
+                      onClick={() => patchMod(m.id, { key: !m.key })}
+                    >
+                      <IconStar style={m.key ? { fill: "currentColor" } : undefined} />
+                    </button>
                   </td>
                   <td>
                     <InlineText
@@ -212,79 +199,27 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
       </Panel>
 
       <div className="grid-2">
-        <Panel title="Quality thresholds">
+        <Panel title="How grading works">
           <p className="subtle" style={{ margin: "0 0 10px", fontSize: 12.5 }}>
-            Cumulative bars on the score. An item's grade is the highest bar it clears.
+            A result's grade is <b>how many desired modifiers landed at T1/T2</b>, with a ★ when a
+            key modifier is among them. Its <b>score</b> (used to suggest an outcome tier) adds up
+            each landed modifier's build % scaled by tier — T1 full, T2 {TIER_FACTORS[2]}, T3{" "}
+            {TIER_FACTORS[3]}, T4 {TIER_FACTORS[4]}, worse {TIER_FACTOR_FLOOR} — and is multiplied
+            when a key modifier lands. Unknown build % counts as{" "}
+            {Math.round(DEFAULT_DESIRABILITY * 100)}%.
           </p>
-          {craft.thresholds.length === 0 && (
-            <button
-              type="button"
-              className="btn btn--sm mb"
-              onClick={() =>
-                setThresholds([
-                  { id: newId(), name: "Sellable", minScore: 1 },
-                  { id: newId(), name: "Good", minScore: 2 },
-                  { id: newId(), name: "Premium", minScore: 3 },
-                ])
-              }
-            >
-              Use defaults (Sellable 1 · Good 2 · Premium 3)
-            </button>
-          )}
-          <div className="stack" style={{ gap: 6 }}>
-            {[...craft.thresholds]
-              .sort((a, b) => a.minScore - b.minScore)
-              .map((t) => (
-                <div key={t.id} className="row">
-                  <InlineText
-                    value={t.name}
-                    onCommit={(name) =>
-                      setThresholds(
-                        craft.thresholds.map((x) => (x.id === t.id ? { ...x, name } : x)),
-                      )
-                    }
-                    className="grow"
-                  />
-                  <span className="dim">score ≥</span>
-                  <NumberField
-                    value={t.minScore}
-                    min={0}
-                    step={0.5}
-                    width={60}
-                    onCommit={(v) =>
-                      setThresholds(
-                        craft.thresholds.map((x) =>
-                          x.id === t.id ? { ...x, minScore: v ?? 0 } : x,
-                        ),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm btn--icon"
-                    title="Remove"
-                    onClick={() => setThresholds(craft.thresholds.filter((x) => x.id !== t.id))}
-                  >
-                    <IconX />
-                  </button>
-                </div>
-              ))}
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() =>
-                setThresholds([
-                  ...craft.thresholds,
-                  {
-                    id: newId(),
-                    name: "New tier",
-                    minScore: (craft.thresholds.at(-1)?.minScore ?? 0) + 1,
-                  },
-                ])
-              }
-            >
-              <IconPlus /> Threshold
-            </button>
+          <div className="row" style={{ gap: 6 }}>
+            <span className="label">Key modifier multiplier</span>
+            <span className="dim">×</span>
+            <NumberField
+              value={craft.keyMultiplier}
+              min={1}
+              step={0.5}
+              width={60}
+              placeholder={String(DEFAULT_KEY_MULTIPLIER)}
+              onCommit={(keyMultiplier) => updateCraft(craft.id, { keyMultiplier })}
+            />
+            <InfoTip text="How much a landed key modifier multiplies the score. 3 means an item with the key mod scores as if it had three times the modifiers." />
           </div>
         </Panel>
 

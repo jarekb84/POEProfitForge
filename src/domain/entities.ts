@@ -26,7 +26,10 @@ export interface RefLink {
 
 export type AffixKind = "prefix" | "suffix";
 
-/** One modifier the craft is trying to hit, with how much it matters. */
+/**
+ * One modifier the craft is trying to hit. Desirability is *derived* from
+ * `buildPct` (and the tier it lands at); the user never types a weight.
+ */
 export interface DesiredModifier {
   id: Id;
   /** Display text with "#" placeholders, e.g. "#% to Cold Resistance". */
@@ -34,20 +37,11 @@ export interface DesiredModifier {
   /** Knowledge-seam stat ref when the template was picked from autocomplete. */
   statRef?: string;
   affix: AffixKind;
-  /** Share of researched builds that use it, 0–100. Justification, not a rule input. */
+  /** Share of researched builds that use it, 0–100. The basis of desirability. */
   buildPct?: number;
-  /** Credit for landing it. 1 = a full point; 0.5 = "desirable but off-build". */
-  weight: number;
-  /** Tier at or above which the mod gets full credit; worse tiers score proportionally less. */
-  minTier?: number;
+  /** Build-defining: landing it multiplies the whole item's score (Craft.keyMultiplier). */
+  key?: boolean;
   notes?: string;
-}
-
-/** A cumulative quality bar. An item's grade is the highest one it clears. */
-export interface GradeThreshold {
-  id: Id;
-  name: string;
-  minScore: number;
 }
 
 export interface OutcomeTier {
@@ -67,7 +61,8 @@ export interface Craft {
   notes?: string;
   links: RefLink[];
   desiredMods: DesiredModifier[];
-  thresholds: GradeThreshold[];
+  /** Score multiplier when a key modifier lands. Default in grade.ts. */
+  keyMultiplier?: number;
   outcomeTiers: OutcomeTier[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -130,18 +125,27 @@ export interface GradeMatch {
   template: string;
   affix: AffixKind;
   tier?: number;
-  weight: number;
-  /** Actual credit after tier adjustment. */
+  /** buildPct / 100 (or the default when unknown). */
+  desirability: number;
+  /** Multiplier for the tier it landed at (T1 = 1). */
+  tierFactor: number;
+  /** desirability × tierFactor. */
   credit: number;
+  key: boolean;
   /** Index into `result.modifiers`. */
   modifierIndex: number;
 }
 
 export interface GradeResult {
+  /** Σ credit, × keyMultiplier when a key modifier landed. */
   score: number;
+  /** Score if every desired modifier had landed at T1. */
   maxScore: number;
-  /** Highest threshold cleared. */
-  threshold?: string;
+  /** The displayed grade: "3 good ★" — good-mod count plus the key flag. */
+  label: string;
+  /** Desired modifiers that landed at T1 or T2. */
+  goodCount: number;
+  keyPresent: boolean;
   matches: GradeMatch[];
   /** Desired modifiers that did not land. */
   missed: Array<{ desiredId: Id; template: string; affix: AffixKind }>;

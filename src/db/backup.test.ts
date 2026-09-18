@@ -22,7 +22,6 @@ describe("backup round trip", () => {
       name: "Cold rings",
       links: [],
       desiredMods: [],
-      thresholds: [],
       outcomeTiers: [],
       createdAt: ts,
       updatedAt: ts,

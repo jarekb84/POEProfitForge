@@ -1057,3 +1057,7 @@ select.input {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+.gold-text {
+  color: var(--gold);
+}

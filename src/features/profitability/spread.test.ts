@@ -8,7 +8,6 @@ const craft: Craft = {
   name: "c",
   links: [],
   desiredMods: [],
-  thresholds: [],
   outcomeTiers: [
     {
       id: "t1",

@@ -16,12 +16,12 @@ export interface GradeBucket {
   avgScore: number | undefined;
 }
 
-/** Sold items grouped by the grade threshold they cleared — the "is my sense of good correct?" loop. */
+/** Sold items grouped by grade label ("3 good ★") — the "is my sense of good correct?" loop. */
 export function gradeBuckets(items: Item[]): GradeBucket[] {
   const groups = new Map<string, Item[]>();
   for (const it of items) {
     if (!it.result) continue;
-    const label = it.grade ? (it.grade.threshold ?? "below thresholds") : "ungraded";
+    const label = it.grade ? it.grade.label : "ungraded";
     const arr = groups.get(label);
     if (arr) arr.push(it);
     else groups.set(label, [it]);
