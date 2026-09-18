@@ -4,10 +4,10 @@ import type { Craft, DesiredModifier, GradeThreshold, Item } from "@/domain/enti
 import { parseItemText, toTemplate } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { updateCraft } from "@/features/crafts/craft.repo";
+import { LinksBar } from "@/features/crafts/LinksBar";
 import { setGrade } from "@/features/items/item.repo";
-import { useLeague } from "@/features/settings/settings.repo";
-import { buildTradeSearchUrl, knowledge } from "@/knowledge";
-import { IconExternal, IconPlus, IconRefresh, IconX } from "@/ui/icons";
+import { knowledge } from "@/knowledge";
+import { IconPlus, IconRefresh, IconX } from "@/ui/icons";
 import { Autocomplete, InlineText, NumberField } from "@/ui/inputs";
 import { PasteBox } from "@/ui/paste";
 import { Empty, Panel, Pill, useKnowledge } from "@/ui/primitives";
@@ -17,7 +17,6 @@ import { gradeIsStale, gradeItem, gradeWithRules } from "./grade";
 
 export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
   const ready = useKnowledge();
-  const league = useLeague();
   const toast = useToast();
   const [trial, setTrial] = useState<ParsedItem>();
 
@@ -50,21 +49,6 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
     toast.notify(`Re-graded ${n} item${n === 1 ? "" : "s"}.`);
   };
 
-  const tradeUrl = useMemo(() => {
-    if (!ready) return undefined;
-    const ids = craft.desiredMods
-      .map((m) => {
-        const stat = m.statRef
-          ? knowledge.statByTemplateText(m.statRef)
-          : knowledge.statByTemplateText(m.template);
-        return stat ? knowledge.tradeStatId(stat) : undefined;
-      })
-      .filter((x): x is string => !!x);
-    return ids.length > 0
-      ? buildTradeSearchUrl({ league, statIds: ids, rarity: "nonunique" })
-      : undefined;
-  }, [craft.desiredMods, league, ready]);
-
   const onTrialPaste = useCallback((text: string) => setTrial(parseItemText(text)), []);
   const trialGrade = trial ? gradeWithRules(craft, trial) : undefined;
 
@@ -75,17 +59,11 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
         title="Desired modifiers"
         right={
           <div className="row">
-            {tradeUrl && (
-              <a
-                className="btn btn--sm"
-                href={tradeUrl}
-                target="_blank"
-                rel="noreferrer"
-                title="Trade search for items with every desired modifier"
-              >
-                <IconExternal /> Trade search
-              </a>
-            )}
+            <LinksBar
+              kind="research"
+              links={craft.links}
+              onChange={(links) => updateCraft(craft.id, { links })}
+            />
             {stale.length > 0 && (
               <button
                 type="button"

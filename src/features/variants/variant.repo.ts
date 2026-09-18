@@ -9,7 +9,7 @@ export async function createVariant(craftId: string, name: string): Promise<Vari
     id: newId(),
     craftId,
     name,
-    links: [],
+    baseLinks: [],
     standard: [],
     situational: [],
     createdAt: ts,
@@ -29,7 +29,7 @@ export async function duplicateVariant(id: string): Promise<Variant | undefined>
     ...structuredClone(src),
     id: newId(),
     name: `${src.name} (copy)`,
-    links: src.links.map((l) => ({ ...l, id: newId() })),
+    baseLinks: src.baseLinks.map((l) => ({ ...l, id: newId() })),
     createdAt: ts,
     updatedAt: ts,
   };

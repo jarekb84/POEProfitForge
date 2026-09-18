@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Variant } from "@/domain/entities";
 import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
-import { LinksBar } from "@/features/crafts/LinksBar";
+import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
 import { IconCopy, IconPlus, IconTrash, IconX } from "@/ui/icons";
@@ -64,6 +64,17 @@ export function VariantCard({
         ))}
         {variant.standard.length === 0 && <span className="dim">no material plan</span>}
       </span>
+      {variant.baseLinks.length > 0 && (
+        <span
+          className="row"
+          style={{ gap: 4 }}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          role="presentation"
+        >
+          <BaseLinkButtons variantLinks={variant.baseLinks} craftLinks={[]} />
+        </span>
+      )}
       <span className="lrow__meta">
         {batchCount} batch{batchCount === 1 ? "" : "es"}
       </span>
@@ -94,8 +105,10 @@ function VariantDetail({ variant }: { variant: Variant }) {
           className="heading heading--md"
         />
         <LinksBar
-          links={variant.links}
-          onChange={(links) => updateVariant(variant.id, { links })}
+          kind="base"
+          label="Base search for this variant"
+          links={variant.baseLinks}
+          onChange={(baseLinks) => updateVariant(variant.id, { baseLinks })}
           compact
         />
       </div>

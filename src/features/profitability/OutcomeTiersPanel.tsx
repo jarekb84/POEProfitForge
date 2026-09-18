@@ -1,15 +1,13 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { newId } from "@/db/ids";
 import type { Craft, OutcomeTier } from "@/domain/entities";
 import { DIVINE, freeze, type Money } from "@/domain/money";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
-import { useLeague } from "@/features/settings/settings.repo";
-import { buildTradeSearchUrl, knowledge } from "@/knowledge";
 import { IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { InlineText, NumberField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
-import { ageDays, Empty, Panel, shortDate, stalenessClass, useKnowledge } from "@/ui/primitives";
+import { ageDays, Empty, Panel, shortDate, stalenessClass } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 
 /**
@@ -21,22 +19,6 @@ export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
   const setTiers = (outcomeTiers: OutcomeTier[]) => updateCraft(craft.id, { outcomeTiers });
   const patch = (id: string, p: Partial<OutcomeTier>) =>
     setTiers(craft.outcomeTiers.map((t) => (t.id === id ? { ...t, ...p } : t)));
-  const ready = useKnowledge();
-  const league = useLeague();
-
-  const suggestedUrl = useMemo(() => {
-    if (!ready) return undefined;
-    const ids = craft.desiredMods
-      .map((m) => {
-        const stat = knowledge.statByTemplateText(m.statRef ?? m.template);
-        return stat ? knowledge.tradeStatId(stat) : undefined;
-      })
-      .filter((x): x is string => !!x);
-    return ids.length > 0
-      ? buildTradeSearchUrl({ league, statIds: ids, rarity: "nonunique" })
-      : undefined;
-  }, [craft.desiredMods, league, ready]);
-
   return (
     <Panel
       flourish
@@ -45,16 +27,7 @@ export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
         <button
           type="button"
           className="btn btn--sm"
-          onClick={() =>
-            setTiers([
-              ...craft.outcomeTiers,
-              {
-                id: newId(),
-                name: `Tier ${craft.outcomeTiers.length + 1}`,
-                tradeUrl: suggestedUrl,
-              },
-            ])
-          }
+          onClick={() => setTiers([...craft.outcomeTiers, { id: newId(), name: "" }])}
         >
           <IconPlus /> Tier
         </button>

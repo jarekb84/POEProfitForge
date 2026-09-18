@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { db } from "@/db/schema";
-import type { Craft, RefLink } from "@/domain/entities";
+import type { Craft, LinkKind, RefLink } from "@/domain/entities";
 
 export async function createCraft(name: string): Promise<Craft> {
   const ts = now();
@@ -34,8 +34,13 @@ export async function deleteCraft(id: string): Promise<void> {
   });
 }
 
-export function makeLink(label: string, url: string): RefLink {
-  return { id: newId(), label: label || url.replace(/^https?:\/\//, "").slice(0, 40), url };
+export function makeLink(kind: LinkKind, label: string, url: string): RefLink {
+  return {
+    id: newId(),
+    kind,
+    label: label || url.replace(/^https?:\/\//, "").slice(0, 40),
+    url,
+  };
 }
 
 export function useCrafts(): Craft[] | undefined {

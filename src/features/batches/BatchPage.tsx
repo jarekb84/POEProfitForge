@@ -6,6 +6,7 @@ import { parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
 import { useCraft } from "@/features/crafts/craft.repo";
+import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { GradePill } from "@/features/grading/GradeView";
 import { gradeItem } from "@/features/grading/grade";
 import { AffixPills, ItemDetail, ItemTitle } from "@/features/items/ItemView";
@@ -209,8 +210,11 @@ function AcquisitionStage({
         </div>
       }
     >
-      <div className="mb">
-        <PasteBox onItemText={onPaste} />
+      <div className="row mb" style={{ gap: 10, alignItems: "stretch" }}>
+        <div className="grow">
+          <PasteBox onItemText={onPaste} />
+        </div>
+        <BaseLinkButtons variantLinks={variant.baseLinks} craftLinks={craft.links} />
       </div>
       {!snapshot && (
         <div className="warn mb" style={{ fontSize: 12 }}>

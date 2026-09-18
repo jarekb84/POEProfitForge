@@ -70,8 +70,17 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
           </ConfirmButton>
         </div>
       </div>
-      <div className="mb">
-        <LinksBar links={craft.links} onChange={(links) => updateCraft(craft.id, { links })} />
+      <div className="stack mb" style={{ gap: 4 }}>
+        <LinksBar
+          kind="base"
+          links={craft.links}
+          onChange={(links) => updateCraft(craft.id, { links })}
+        />
+        <LinksBar
+          kind="research"
+          links={craft.links}
+          onChange={(links) => updateCraft(craft.id, { links })}
+        />
       </div>
 
       <Tabs<Tab>

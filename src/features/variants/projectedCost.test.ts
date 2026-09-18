@@ -6,7 +6,7 @@ const variant: Variant = {
   id: "v",
   craftId: "c",
   name: "v",
-  links: [],
+  baseLinks: [],
   standard: [
     { currency: "Perfect Regal Orb", qty: 1 },
     { currency: "Greater Exalted Orb", qty: 3 },

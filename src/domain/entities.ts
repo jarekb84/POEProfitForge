@@ -10,8 +10,16 @@ export type Id = string;
 /** ISO-8601 timestamp. */
 export type Timestamp = string;
 
+/**
+ * What a saved link is for. "base": a trade search used to buy bases (shown
+ * wherever bases are bought). "research": where the build-% numbers and the
+ * build guide came from (shown next to the desired-modifier table).
+ */
+export type LinkKind = "base" | "research";
+
 export interface RefLink {
   id: Id;
+  kind: LinkKind;
   label: string;
   url: string;
 }
@@ -76,7 +84,8 @@ export interface Variant {
   craftId: Id;
   name: string;
   notes?: string;
-  links: RefLink[];
+  /** Variant-specific base searches. When empty, the craft's base links apply. */
+  baseLinks: RefLink[];
   /** What every item normally gets. Bulk-apply uses this. */
   standard: MaterialPlanEntry[];
   /** Things sometimes used on good rolls. One click away, never searched for. */
