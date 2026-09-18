@@ -745,6 +745,42 @@ select.input {
   padding: 4px 6px;
 }
 
+/* Outcome tiers: the name gets the room; everything else hugs its content. */
+.tiers td,
+.tiers th {
+  white-space: nowrap;
+  width: 1%;
+}
+.tiers .tiers__name,
+.tiers th:nth-child(2) {
+  white-space: normal;
+  width: auto;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.infotip {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--text-dim);
+  color: var(--text-dim);
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: middle;
+  cursor: help;
+  margin-left: 3px;
+}
+.infotip:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
 /* ---------------------------------------------------------------------------
  * Paste box
  * ------------------------------------------------------------------------- */

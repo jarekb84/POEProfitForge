@@ -124,6 +124,15 @@ export function CurrencyIcon({
   );
 }
 
+/** Small ⓘ that explains a column or panel on hover. Visible, unlike a bare `title`. */
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <span className="infotip" title={text} aria-label={text} role="img">
+      i
+    </span>
+  );
+}
+
 /* ------------------------------ pills ------------------------------ */
 
 export function Pill({
