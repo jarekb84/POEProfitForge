@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import type { Item } from "@/domain/entities";
+import { parseItemText } from "@/domain/item-text/parse";
+import { groupBy, summarize, weekKey } from "./profit";
+
+const base = parseItemText(
+  "Item Class: Rings\nRarity: Normal\nTopaz Ring\n--------\nItem Level: 80\n",
+);
+
+function item(
+  over: Partial<Item> & { baseDiv?: number; craftDiv?: number; soldDiv?: number },
+): Item {
+  const { baseDiv, craftDiv, soldDiv, ...rest } = over;
+  const it: Item = {
+    id: rest.id ?? Math.random().toString(36),
+    batchId: rest.batchId ?? "b1",
+    variantId: rest.variantId ?? "v1",
+    craftId: rest.craftId ?? "c1",
+    status: "base",
+    base,
+    acquiredAt: "2026-09-01T00:00:00Z",
+    applications: [],
+    createdAt: "2026-09-01T00:00:00Z",
+    updatedAt: "2026-09-01T00:00:00Z",
+    ...rest,
+  };
+  if (baseDiv !== undefined) {
+    it.basePrice = {
+      amount: baseDiv * 400,
+      currency: "Exalted Orb",
+      divine: baseDiv,
+      snapshotId: "s-buy",
+    };
+  }
+  if (craftDiv !== undefined) {
+    // Frozen at craft time: 1 ex = 1/400 div. Rates later move to 1/200; must not matter.
+    it.applications = [
+      {
+        id: "a",
+        currency: "Exalted Orb",
+        qty: craftDiv * 400,
+        divineEach: 1 / 400,
+        snapshotId: "s-craft",
+        appliedAt: "2026-09-02T00:00:00Z",
+      },
+    ];
+    it.resultCapturedAt = "2026-09-02T00:00:00Z";
+    it.status = "crafted";
+  }
+  if (soldDiv !== undefined) {
+    // Sale-time snapshot: 1 ex = 1/200 div. Revenue uses *this* ratio.
+    it.sale = {
+      price: {
+        amount: soldDiv * 200,
+        currency: "Exalted Orb",
+        divine: soldDiv,
+        snapshotId: "s-sale",
+      },
+      soldAt: "2026-09-06T00:00:00Z",
+    };
+    it.status = "sold";
+  }
+  return it;
+}
+
+describe("summarize — two-snapshot profit", () => {
+  it("uses frozen craft-time cost and frozen sale-time revenue", () => {
+    const line = summarize([item({ baseDiv: 0.5, craftDiv: 1, soldDiv: 4 })]);
+    expect(line.baseCost).toBeCloseTo(0.5);
+    expect(line.craftCost).toBeCloseTo(1);
+    expect(line.cost).toBeCloseTo(1.5);
+    expect(line.revenue).toBeCloseTo(4);
+    expect(line.profit).toBeCloseTo(2.5);
+    expect(line.multiple).toBeCloseTo(4 / 1.5);
+    expect(line.avgDaysToSell).toBeCloseTo(4);
+  });
+
+  it("counts unsold items as cost with no revenue, so losses show up", () => {
+    const line = summarize([
+      item({ baseDiv: 1, craftDiv: 1, soldDiv: 1 }),
+      item({ baseDiv: 1, craftDiv: 1 }),
+    ]);
+    expect(line.items).toBe(2);
+    expect(line.sold).toBe(1);
+    expect(line.unsold).toBe(1);
+    expect(line.cost).toBeCloseTo(4);
+    expect(line.revenue).toBeCloseTo(1);
+    expect(line.profit).toBeCloseTo(-3);
+  });
+
+  it("has no multiple when nothing cost anything", () => {
+    expect(summarize([item({ soldDiv: 2 })]).multiple).toBeUndefined();
+    expect(summarize([]).profit).toBe(0);
+  });
+});
+
+describe("groupBy", () => {
+  it("groups by any key", () => {
+    const g = groupBy(
+      [
+        item({ variantId: "A", baseDiv: 1, soldDiv: 3 }),
+        item({ variantId: "B", baseDiv: 1, soldDiv: 0.5 }),
+      ],
+      (i) => i.variantId,
+    );
+    expect(g.get("A")?.profit).toBeCloseTo(2);
+    expect(g.get("B")?.profit).toBeCloseTo(-0.5);
+  });
+});
+
+describe("weekKey", () => {
+  it("produces ISO weeks", () => {
+    expect(weekKey("2026-09-17T12:00:00Z")).toBe("2026-W38");
+    expect(weekKey("2026-01-01T00:00:00Z")).toBe("2026-W01");
+    expect(weekKey("2025-12-29T00:00:00Z")).toBe("2026-W01");
+  });
+});

@@ -1,0 +1,259 @@
+import { type ReactNode, useEffect, useState } from "react";
+import { type CurrencyName, currencyAbbrev } from "@/domain/money";
+import { knowledge } from "@/knowledge";
+import { IconChevron } from "./icons";
+
+/* ------------------------------ knowledge ------------------------------ */
+
+let knowledgeReady = knowledge.isLoaded;
+const listeners = new Set<() => void>();
+export function ensureKnowledge(): void {
+  if (knowledgeReady) return;
+  knowledge.load().then(() => {
+    knowledgeReady = true;
+    for (const l of listeners) l();
+  });
+}
+
+/** True once the vendored item/modifier data is available; triggers the load. */
+export function useKnowledge(): boolean {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const l = () => bump((n) => n + 1);
+    listeners.add(l);
+    ensureKnowledge();
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  return knowledgeReady;
+}
+
+/* ------------------------------ containers ------------------------------ */
+
+export function Panel({
+  title,
+  right,
+  flourish,
+  children,
+  className,
+}: {
+  title?: ReactNode;
+  right?: ReactNode;
+  flourish?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`panel ${flourish ? "panel--flourish" : ""} ${className ?? ""}`}>
+      {(title || right) && (
+        <div className="row row--between mb">
+          {title ? <h2 className="heading heading--lg">{title}</h2> : <span />}
+          {right}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function PageTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+  return (
+    <div className="row row--between mb" style={{ marginBottom: 18 }}>
+      <h1 className="heading heading--xl">{children}</h1>
+      {right}
+    </div>
+  );
+}
+
+export function SectionHeading({ children }: { children: ReactNode }) {
+  return (
+    <h3 className="heading heading--md heading--center" style={{ margin: "14px 0 10px" }}>
+      <span className="heading__ornament">✦</span>
+      {children}
+      <span className="heading__ornament">✦</span>
+    </h3>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <div className="heading heading--md">{title}</div>
+      {children && <div>{children}</div>}
+    </div>
+  );
+}
+
+/* ------------------------------ currency ------------------------------ */
+
+export function CurrencyIcon({
+  currency,
+  size = 20,
+  title,
+}: {
+  currency: CurrencyName;
+  size?: number;
+  title?: string;
+}) {
+  const ready = useKnowledge();
+  const icon = ready ? knowledge.currencyIcon(currency) : undefined;
+  const label = title ?? currency;
+  if (icon) {
+    return (
+      <img
+        className="currency-icon"
+        src={icon}
+        alt={currency}
+        title={label}
+        width={size}
+        height={size}
+        style={{ width: size, height: size }}
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <span
+      className="currency-icon currency-icon--placeholder"
+      title={label}
+      style={{ width: size, height: size }}
+    >
+      {currencyAbbrev(currency).slice(0, 3)}
+    </span>
+  );
+}
+
+/* ------------------------------ pills ------------------------------ */
+
+export function Pill({
+  tone = "default",
+  children,
+  title,
+}: {
+  tone?: "default" | "gain" | "loss" | "gold" | "warn" | "muted" | "prefix" | "suffix";
+  children: ReactNode;
+  title?: string;
+}) {
+  return (
+    <span className={`pill ${tone !== "default" ? `pill--${tone}` : ""}`} title={title}>
+      {children}
+    </span>
+  );
+}
+
+/* ------------------------------ list rows ------------------------------ */
+
+export function ListRow({
+  open,
+  onToggle,
+  children,
+  detail,
+  actions,
+  alwaysShowActions,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+  children: ReactNode;
+  detail?: ReactNode;
+  actions?: ReactNode;
+  alwaysShowActions?: boolean;
+}) {
+  const expandable = onToggle !== undefined;
+  return (
+    <div className={`lrow ${open ? "lrow--open" : ""}`}>
+      <div
+        className={`lrow__main ${expandable ? "lrow__main--clickable" : ""}`}
+        onClick={expandable ? onToggle : undefined}
+        onKeyDown={
+          expandable
+            ? (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onToggle();
+                }
+              }
+            : undefined
+        }
+        role={expandable ? "button" : undefined}
+        tabIndex={expandable ? 0 : undefined}
+      >
+        {expandable && <IconChevron className="lrow__chev" />}
+        {children}
+        {actions && (
+          <div
+            className={`lrow__actions ${alwaysShowActions ? "lrow__actions--always" : ""}`}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            role="presentation"
+          >
+            {actions}
+          </div>
+        )}
+      </div>
+      {open && detail && <div className="lrow__detail">{detail}</div>}
+    </div>
+  );
+}
+
+/* ------------------------------ tabs ------------------------------ */
+
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: Array<{ id: T; label: string; count?: number }>;
+  value: T;
+  onChange: (t: T) => void;
+}) {
+  return (
+    <div className="tabs">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`tab ${t.id === value ? "tab--active" : ""}`}
+          onClick={() => onChange(t.id)}
+        >
+          {t.label}
+          {t.count !== undefined && <span className="tab__count">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------ time ------------------------------ */
+
+export function relativeTime(iso: string | undefined, now = Date.now()): string {
+  if (!iso) return "never";
+  const ms = now - new Date(iso).getTime();
+  const m = Math.round(ms / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  return `${d}d ago`;
+}
+
+/** Age in whole days; used to decide whether an observation is stale. */
+export function ageDays(iso: string | undefined, now = Date.now()): number | undefined {
+  if (!iso) return undefined;
+  return (now - new Date(iso).getTime()) / 86400000;
+}
+
+export function stalenessClass(iso: string | undefined, staleAfterDays = 3): string {
+  const d = ageDays(iso);
+  if (d === undefined) return "dim";
+  if (d > staleAfterDays * 2) return "loss";
+  if (d > staleAfterDays) return "stale";
+  return "fresh";
+}
+
+export function shortDate(iso: string | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}

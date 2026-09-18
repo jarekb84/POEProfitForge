@@ -1,0 +1,47 @@
+import { useLiveQuery } from "dexie-react-hooks";
+import { newId, now } from "@/db/ids";
+import { db } from "@/db/schema";
+import type { Craft, RefLink } from "@/domain/entities";
+
+export async function createCraft(name: string): Promise<Craft> {
+  const ts = now();
+  const craft: Craft = {
+    id: newId(),
+    name,
+    links: [],
+    desiredMods: [],
+    thresholds: [],
+    outcomeTiers: [],
+    createdAt: ts,
+    updatedAt: ts,
+    archived: false,
+  };
+  await db.crafts.add(craft);
+  return craft;
+}
+
+export async function updateCraft(id: string, patch: Partial<Omit<Craft, "id">>): Promise<void> {
+  await db.crafts.update(id, { ...patch, updatedAt: now() });
+}
+
+/** Removes the craft and everything under it. */
+export async function deleteCraft(id: string): Promise<void> {
+  await db.transaction("rw", [db.crafts, db.variants, db.batches, db.items], async () => {
+    await db.items.where("craftId").equals(id).delete();
+    await db.batches.where("craftId").equals(id).delete();
+    await db.variants.where("craftId").equals(id).delete();
+    await db.crafts.delete(id);
+  });
+}
+
+export function makeLink(label: string, url: string): RefLink {
+  return { id: newId(), label: label || url.replace(/^https?:\/\//, "").slice(0, 40), url };
+}
+
+export function useCrafts(): Craft[] | undefined {
+  return useLiveQuery(() => db.crafts.orderBy("updatedAt").reverse().toArray(), []);
+}
+
+export function useCraft(id: string | undefined): Craft | undefined {
+  return useLiveQuery(() => (id ? db.crafts.get(id) : undefined), [id]);
+}

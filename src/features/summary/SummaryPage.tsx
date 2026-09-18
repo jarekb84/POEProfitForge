@@ -1,0 +1,309 @@
+import { useMemo, useState } from "react";
+import { href } from "@/app/router";
+import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost } from "@/domain/entities";
+import { useAllBatches } from "@/features/batches/batch.repo";
+import { useCrafts } from "@/features/crafts/craft.repo";
+import { GradePill } from "@/features/grading/GradeView";
+import { ItemTitle } from "@/features/items/ItemView";
+import { useAllItems } from "@/features/items/item.repo";
+import { PriceStrip } from "@/features/prices/PriceStrip";
+import { useAllVariants } from "@/features/variants/variant.repo";
+import { MoneyAsPaid, MoneyText } from "@/ui/money";
+import { Empty, ListRow, PageTitle, Panel, Pill, Tabs } from "@/ui/primitives";
+import { daysToSell, groupBy, type ProfitLine, summarize, weekKey } from "./profit";
+
+type Grouping = "batch" | "craft" | "variant" | "week";
+
+export function SummaryPage({ craftId }: { craftId?: string }) {
+  const items = useAllItems();
+  const crafts = useCrafts();
+  const variants = useAllVariants();
+  const batches = useAllBatches();
+  const [grouping, setGrouping] = useState<Grouping>("batch");
+  const [filterCraft, setFilterCraft] = useState(craftId ?? "");
+
+  const scoped = useMemo(
+    () => (items ?? []).filter((i) => !filterCraft || i.craftId === filterCraft),
+    [items, filterCraft],
+  );
+  const total = useMemo(() => summarize(scoped), [scoped]);
+
+  const craftById = useMemo(() => new Map((crafts ?? []).map((c) => [c.id, c])), [crafts]);
+  const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
+  const batchById = useMemo(() => new Map((batches ?? []).map((b) => [b.id, b])), [batches]);
+
+  const groups = useMemo(() => {
+    const keyOf = (i: Item) =>
+      grouping === "batch"
+        ? i.batchId
+        : grouping === "craft"
+          ? i.craftId
+          : grouping === "variant"
+            ? i.variantId
+            : weekKey(i.sale?.soldAt ?? i.acquiredAt);
+    const g = groupBy(scoped, keyOf);
+    const rows = [...g.entries()].map(([key, line]) => ({
+      key,
+      line,
+      label: labelFor(grouping, key, craftById, variantById, batchById),
+    }));
+    if (grouping === "week") rows.sort((a, b) => b.key.localeCompare(a.key));
+    else if (grouping === "batch")
+      rows.sort(
+        (a, b) => (batchById.get(b.key)?.number ?? 0) - (batchById.get(a.key)?.number ?? 0),
+      );
+    else rows.sort((a, b) => b.line.profit - a.line.profit);
+    return rows;
+  }, [scoped, grouping, craftById, variantById, batchById]);
+
+  const losses = groups.filter((g) => g.line.profit < 0).length;
+
+  return (
+    <>
+      <PageTitle right={<PriceStrip />}>Summary</PageTitle>
+
+      <div className="tiles mb" style={{ marginBottom: 16 }}>
+        <Tile label="Revenue" divine={total.revenue} sub={`${total.sold} sold`} />
+        <Tile
+          label="Cost"
+          divine={total.cost}
+          sub={`bases ${fmt(total.baseCost)} · materials ${fmt(total.craftCost)}`}
+        />
+        <Tile
+          label={total.profit >= 0 ? "Profit" : "Loss"}
+          divine={total.profit}
+          tone={total.profit >= 0 ? "gain" : "loss"}
+          signed
+          sub={total.multiple !== undefined ? `${total.multiple.toFixed(2)}× cost` : undefined}
+        />
+        <Tile
+          label="Unsold"
+          text={String(total.unsold)}
+          sub={total.unsold > 0 ? "sunk cost until sold" : "all sold"}
+        />
+        {losses > 0 && (
+          <Tile
+            label="Losing groups"
+            text={String(losses)}
+            tone="loss"
+            sub={`of ${groups.length}`}
+          />
+        )}
+      </div>
+
+      <Panel
+        flourish
+        title="Profit by"
+        right={
+          <select
+            className="input input--sm"
+            value={filterCraft}
+            onChange={(e) => setFilterCraft(e.target.value)}
+          >
+            <option value="">All crafts</option>
+            {(crafts ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        }
+      >
+        <Tabs<Grouping>
+          value={grouping}
+          onChange={setGrouping}
+          tabs={[
+            { id: "batch", label: "Batch" },
+            { id: "craft", label: "Craft" },
+            { id: "variant", label: "Variant" },
+            { id: "week", label: "Week" },
+          ]}
+        />
+        {groups.length === 0 && (
+          <Empty title="Nothing to report yet">Sell something and it shows up here.</Empty>
+        )}
+        <div className="list">
+          {groups.map((g) => (
+            <GroupRow
+              key={g.key}
+              label={g.label}
+              line={g.line}
+              items={scoped.filter((i) => keyMatches(grouping, i, g.key))}
+              batch={grouping === "batch" ? batchById.get(g.key) : undefined}
+            />
+          ))}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+function keyMatches(grouping: Grouping, i: Item, key: string): boolean {
+  switch (grouping) {
+    case "batch":
+      return i.batchId === key;
+    case "craft":
+      return i.craftId === key;
+    case "variant":
+      return i.variantId === key;
+    case "week":
+      return weekKey(i.sale?.soldAt ?? i.acquiredAt) === key;
+  }
+}
+
+function labelFor(
+  grouping: Grouping,
+  key: string,
+  crafts: Map<string, Craft>,
+  variants: Map<string, Variant>,
+  batches: Map<string, Batch>,
+): string {
+  switch (grouping) {
+    case "batch": {
+      const b = batches.get(key);
+      const v = b ? variants.get(b.variantId) : undefined;
+      const c = b ? crafts.get(b.craftId) : undefined;
+      return b
+        ? `Batch #${b.number}${b.label ? ` — ${b.label}` : ""} · ${c?.name ?? "?"} · ${v?.name ?? "?"}`
+        : "?";
+    }
+    case "craft":
+      return crafts.get(key)?.name ?? "?";
+    case "variant": {
+      const v = variants.get(key);
+      return v ? `${crafts.get(v.craftId)?.name ?? "?"} · ${v.name}` : "?";
+    }
+    case "week":
+      return key;
+  }
+}
+
+function fmt(n: number): string {
+  return `${n.toFixed(2)}d`;
+}
+
+function Tile({
+  label,
+  divine,
+  text,
+  sub,
+  tone,
+  signed,
+}: {
+  label: string;
+  divine?: number;
+  text?: string;
+  sub?: string;
+  tone?: "gain" | "loss";
+  signed?: boolean;
+}) {
+  return (
+    <div className={`tile ${tone ? `tile--${tone}` : ""}`}>
+      <div className="tile__label">{label}</div>
+      {divine !== undefined ? (
+        <MoneyText divine={divine} size="big" tone={tone ?? "none"} signed={signed} />
+      ) : (
+        <span className={`money money--big ${tone ?? ""}`}>{text}</span>
+      )}
+      {sub && <div className="tile__sub">{sub}</div>}
+    </div>
+  );
+}
+
+function GroupRow({
+  label,
+  line,
+  items,
+  batch,
+}: {
+  label: string;
+  line: ProfitLine;
+  items: Item[];
+  batch?: Batch;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <ListRow
+      open={open}
+      onToggle={() => setOpen((o) => !o)}
+      detail={<ItemTable items={items} />}
+      actions={
+        batch ? (
+          <a className="btn btn--sm" href={href({ view: "batch", batchId: batch.id })}>
+            Open
+          </a>
+        ) : undefined
+      }
+    >
+      <span className="lrow__title">{label}</span>
+      <span className="lrow__meta">
+        {line.items} items · {line.sold} sold{line.unsold > 0 ? ` · ${line.unsold} unsold` : ""}
+      </span>
+      <span className="lrow__meta">
+        rev <MoneyText divine={line.revenue} />
+      </span>
+      <span className="lrow__meta">
+        cost <MoneyText divine={line.cost} />
+      </span>
+      {line.multiple !== undefined && (
+        <span className="lrow__meta">{line.multiple.toFixed(2)}×</span>
+      )}
+      <Pill tone={line.profit >= 0 ? "gain" : "loss"}>
+        <MoneyText divine={line.profit} signed tone="none" /> {line.profit >= 0 ? "Profit" : "Loss"}
+      </Pill>
+    </ListRow>
+  );
+}
+
+function ItemTable({ items }: { items: Item[] }) {
+  return (
+    <table className="table table--compact">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Grade</th>
+          <th className="r">Base</th>
+          <th className="r">Craft</th>
+          <th className="r">Sold for</th>
+          <th className="r">Profit</th>
+          <th className="r">Days</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((it) => {
+          const cost = itemBaseCost(it) + itemCraftCost(it);
+          const profit = it.sale ? it.sale.price.divine - cost : undefined;
+          const days = daysToSell(it);
+          return (
+            <tr key={it.id}>
+              <td>
+                <ItemTitle item={it.result ?? it.base} />
+              </td>
+              <td>
+                <GradePill grade={it.grade} />
+              </td>
+              <td className="r">
+                <MoneyText divine={itemBaseCost(it)} />
+              </td>
+              <td className="r">
+                <MoneyText divine={itemCraftCost(it)} />
+              </td>
+              <td className="r">
+                {it.sale ? (
+                  <MoneyAsPaid money={it.sale.price} divine={it.sale.price.divine} />
+                ) : (
+                  <span className="dim">unsold</span>
+                )}
+              </td>
+              <td className="r">
+                {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
+              </td>
+              <td className="r">{days !== undefined ? days.toFixed(1) : "—"}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

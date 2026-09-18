@@ -1,0 +1,63 @@
+import { useEffect, useState } from "react";
+
+/**
+ * Tiny hash router. Routes are plain data so pages can link to each other
+ * without a dependency. Add a variant to `Route` and a case to `parse`.
+ */
+export type Route =
+  | { view: "crafts" }
+  | { view: "craft"; craftId: string; tab?: string }
+  | { view: "batch"; batchId: string }
+  | { view: "inventory" }
+  | { view: "summary"; craftId?: string }
+  | { view: "settings" };
+
+export function parse(hash: string): Route {
+  const path = hash.replace(/^#\/?/, "");
+  const [head = "", a, b] = path.split("/");
+  switch (head) {
+    case "craft":
+      return a ? { view: "craft", craftId: a, tab: b } : { view: "crafts" };
+    case "batch":
+      return a ? { view: "batch", batchId: a } : { view: "crafts" };
+    case "inventory":
+      return { view: "inventory" };
+    case "summary":
+      return { view: "summary", craftId: a };
+    case "settings":
+      return { view: "settings" };
+    default:
+      return { view: "crafts" };
+  }
+}
+
+export function href(route: Route): string {
+  switch (route.view) {
+    case "crafts":
+      return "#/crafts";
+    case "craft":
+      return `#/craft/${route.craftId}${route.tab ? `/${route.tab}` : ""}`;
+    case "batch":
+      return `#/batch/${route.batchId}`;
+    case "inventory":
+      return "#/inventory";
+    case "summary":
+      return route.craftId ? `#/summary/${route.craftId}` : "#/summary";
+    case "settings":
+      return "#/settings";
+  }
+}
+
+export function navigate(route: Route): void {
+  window.location.hash = href(route);
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parse(window.location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parse(window.location.hash));
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return route;
+}

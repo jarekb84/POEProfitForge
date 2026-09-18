@@ -1,0 +1,192 @@
+/**
+ * Item mutations. Every money figure written here is frozen against a
+ * snapshot at write time (see domain/money.ts) and never recomputed.
+ */
+import { useLiveQuery } from "dexie-react-hooks";
+import { newId, now } from "@/db/ids";
+import { db } from "@/db/schema";
+import type {
+  GradeResult,
+  Item,
+  MaterialApplication,
+  MaterialPlanEntry,
+  PriceSnapshot,
+} from "@/domain/entities";
+import { itemStatus } from "@/domain/entities";
+import type { ParsedItem } from "@/domain/item-text/types";
+import { type CurrencyName, freeze, type Money, rateOf } from "@/domain/money";
+
+export async function addBaseItem(input: {
+  batchId: string;
+  variantId: string;
+  craftId: string;
+  base: ParsedItem;
+  price?: Money;
+  snapshot?: PriceSnapshot;
+}): Promise<Item> {
+  const ts = now();
+  const item: Item = {
+    id: newId(),
+    batchId: input.batchId,
+    variantId: input.variantId,
+    craftId: input.craftId,
+    status: "base",
+    base: input.base,
+    acquiredAt: ts,
+    applications: [],
+    createdAt: ts,
+    updatedAt: ts,
+  };
+  if (input.price && input.price.amount > 0 && input.snapshot) {
+    item.basePrice = freeze(input.price, input.snapshot.rates, input.snapshot.id);
+  }
+  await db.items.add(item);
+  return item;
+}
+
+export async function setBasePrice(
+  itemId: string,
+  price: Money,
+  snapshot: PriceSnapshot,
+): Promise<void> {
+  const basePrice = price.amount > 0 ? freeze(price, snapshot.rates, snapshot.id) : undefined;
+  await db.items.update(itemId, { basePrice, updatedAt: now() });
+}
+
+export async function replaceBase(itemId: string, base: ParsedItem): Promise<void> {
+  await db.items.update(itemId, { base, updatedAt: now() });
+}
+
+function makeApplication(
+  currency: CurrencyName,
+  qty: number,
+  snapshot: PriceSnapshot,
+): MaterialApplication {
+  const rate = rateOf(snapshot.rates, currency);
+  if (rate === undefined) throw new Error(`No price for ${currency} in the craft-time snapshot.`);
+  return {
+    id: newId(),
+    currency,
+    qty,
+    divineEach: rate,
+    snapshotId: snapshot.id,
+    appliedAt: now(),
+  };
+}
+
+/** One click on a row: apply `qty` of a material to one item at today's opportunity cost. */
+export async function applyMaterial(
+  itemId: string,
+  currency: CurrencyName,
+  qty: number,
+  snapshot: PriceSnapshot,
+): Promise<void> {
+  const app = makeApplication(currency, qty, snapshot);
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    await db.items.update(itemId, { applications: [...item.applications, app], updatedAt: now() });
+  });
+}
+
+/** The single most important interaction: the whole plan onto every item, one action. */
+export async function applyPlanToItems(
+  itemIds: string[],
+  plan: MaterialPlanEntry[],
+  snapshot: PriceSnapshot,
+): Promise<number> {
+  const entries = plan.filter((p) => p.qty > 0);
+  if (entries.length === 0 || itemIds.length === 0) return 0;
+  // Validate rates once before touching anything.
+  for (const e of entries) makeApplication(e.currency, e.qty, snapshot);
+  let touched = 0;
+  await db.transaction("rw", db.items, async () => {
+    for (const id of itemIds) {
+      const item = await db.items.get(id);
+      if (!item) continue;
+      const apps = entries.map((e) => makeApplication(e.currency, e.qty, snapshot));
+      await db.items.update(id, {
+        applications: [...item.applications, ...apps],
+        updatedAt: now(),
+      });
+      touched++;
+    }
+  });
+  return touched;
+}
+
+export async function removeApplication(itemId: string, applicationId: string): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    await db.items.update(itemId, {
+      applications: item.applications.filter((a) => a.id !== applicationId),
+      updatedAt: now(),
+    });
+  });
+}
+
+export async function captureResult(
+  itemId: string,
+  result: ParsedItem,
+  grade: GradeResult | undefined,
+): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    const next = { ...item, result, resultCapturedAt: now(), grade, updatedAt: now() };
+    await db.items.update(itemId, { ...next, status: itemStatus(next) });
+  });
+}
+
+export async function setGrade(itemId: string, grade: GradeResult | undefined): Promise<void> {
+  await db.items.update(itemId, { grade, updatedAt: now() });
+}
+
+export async function recordSale(
+  itemId: string,
+  price: Money,
+  snapshot: PriceSnapshot,
+): Promise<void> {
+  const frozen = freeze(price, snapshot.rates, snapshot.id);
+  await db.items.update(itemId, {
+    sale: { price: frozen, soldAt: now() },
+    status: "sold",
+    updatedAt: now(),
+  });
+}
+
+export async function undoSale(itemId: string): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    const next = { ...item, sale: undefined };
+    await db.items.update(itemId, { sale: undefined, status: itemStatus(next), updatedAt: now() });
+  });
+}
+
+export async function deleteItem(itemId: string): Promise<void> {
+  await db.items.delete(itemId);
+}
+
+export function useItemsInBatch(batchId: string | undefined): Item[] | undefined {
+  return useLiveQuery(
+    () => (batchId ? db.items.where("batchId").equals(batchId).sortBy("createdAt") : []),
+    [batchId],
+  );
+}
+
+export function useItemsForCraft(craftId: string | undefined): Item[] | undefined {
+  return useLiveQuery(
+    () => (craftId ? db.items.where("craftId").equals(craftId).toArray() : []),
+    [craftId],
+  );
+}
+
+export function useUnsoldItems(): Item[] | undefined {
+  return useLiveQuery(() => db.items.where("status").anyOf("base", "crafted").toArray(), []);
+}
+
+export function useAllItems(): Item[] | undefined {
+  return useLiveQuery(() => db.items.toArray(), []);
+}
