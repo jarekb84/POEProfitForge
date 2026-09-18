@@ -3,7 +3,14 @@ import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemTotalCost } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { DIVINE, type Money } from "@/domain/money";
+import {
+  CHAOS,
+  type CurrencyName,
+  currencyAbbrev,
+  DIVINE,
+  EXALTED,
+  type Money,
+} from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { GradeExplain, GradePill } from "@/features/grading/GradeView";
@@ -16,9 +23,18 @@ import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { useLeague } from "@/features/settings/settings.repo";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { IconSearch } from "@/ui/icons";
-import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
+import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { usePageItemPaste } from "@/ui/paste";
-import { Empty, ListRow, PageTitle, Panel, Pill, relativeTime, Tabs } from "@/ui/primitives";
+import {
+  CurrencyIcon,
+  Empty,
+  ListRow,
+  PageTitle,
+  Panel,
+  Pill,
+  relativeTime,
+  Tabs,
+} from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 
 type Tab = "unsold" | "sold";
@@ -111,6 +127,11 @@ export function InventoryPage() {
                 setQ(e.target.value);
                 setHighlight(undefined);
               }}
+              onKeyDown={(e) => {
+                // Tab skips the filter selects and lands in the first row's exalt cell.
+                if (e.key === "Tab" && !e.shiftKey && tab === "unsold" && focusFirstSaleCell())
+                  e.preventDefault();
+              }}
             />
           </span>
           <select
@@ -186,6 +207,7 @@ export function InventoryPage() {
         {filtered.length === 0 && (
           <Empty title={tab === "unsold" ? "Nothing waiting to sell" : "No sales yet"} />
         )}
+        {tab === "unsold" && filtered.length > 0 && <SaleColumnsHeader />}
         <div className="list">
           {filtered.map((it) => (
             <InventoryRow
@@ -194,6 +216,11 @@ export function InventoryPage() {
               snapshot={snapshot}
               highlighted={it.id === highlight}
               context={`${craftName.get(it.craftId) ?? "?"} · ${variantName.get(it.variantId) ?? "?"} · #${batchNumber.get(it.batchId) ?? "?"}`}
+              onSold={() => {
+                // The next search starts clean.
+                setQ("");
+                setHighlight(undefined);
+              }}
             />
           ))}
         </div>
@@ -207,11 +234,13 @@ function InventoryRow({
   snapshot,
   highlighted,
   context,
+  onSold,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
   highlighted: boolean;
   context: string;
+  onSold: () => void;
 }) {
   const [open, setOpen] = useState(highlighted);
   const shown = item.result ?? item.base;
@@ -263,7 +292,7 @@ function InventoryRow({
         }
         actions={
           !item.sale ? (
-            <SaleEntry item={item} snapshot={snapshot} autoFocus={highlighted} />
+            <SaleEntry item={item} snapshot={snapshot} autoFocus={highlighted} onSold={onSold} />
           ) : undefined
         }
         alwaysShowActions
@@ -297,51 +326,107 @@ function InventoryRow({
   );
 }
 
+/** The sale columns, in this order. One amount in one of them is the sale. */
+const SALE_COLUMNS: CurrencyName[] = [EXALTED, CHAOS, DIVINE];
+const SALE_CELL_WIDTH = 64;
+
+/** Orb icons over the three amount columns; sits above the unsold list. */
+function SaleColumnsHeader() {
+  return (
+    <div className="sale-head" aria-hidden>
+      {SALE_COLUMNS.map((c) => (
+        <span key={c} className="sale-head__cell" style={{ width: SALE_CELL_WIDTH }}>
+          <CurrencyIcon currency={c} size={18} />
+        </span>
+      ))}
+      <span className="sale-head__cell" style={{ width: 54 }} />
+    </div>
+  );
+}
+
+/** Focuses the first unsold row's exalt cell — where Tab from the search box lands. */
+function focusFirstSaleCell(): boolean {
+  const el = document.querySelector<HTMLInputElement>(`[data-sale-cell="${SALE_COLUMNS[0]}"]`);
+  el?.focus();
+  return el !== null;
+}
+
 /**
- * Amount, currency, Enter. The sale-time snapshot is the current one (shown
- * in the page header, editable there); it is frozen against the sale on
- * confirm.
+ * Three amount cells — exalt · chaos · divine. Typing in one disables the
+ * other two, so Tab lands on Sold; Enter in any cell sells. The sale-time
+ * snapshot is the current one (shown in the page header, editable there);
+ * it is frozen against the sale on confirm.
  */
 function SaleEntry({
   item,
   snapshot,
   autoFocus,
+  onSold,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
   autoFocus: boolean;
+  onSold: () => void;
 }) {
   const toast = useToast();
-  const [money, setMoney] = useState<Money>({ amount: 0, currency: DIVINE });
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState("");
+  const [currency, setCurrency] = useState<CurrencyName>();
+  const firstRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
+    if (autoFocus) firstRef.current?.focus();
   }, [autoFocus]);
+
+  const amount = Number.parseFloat(text);
+  const money: Money | undefined =
+    currency && Number.isFinite(amount) && amount > 0 ? { amount, currency } : undefined;
+
   const submit = async () => {
-    if (money.amount <= 0) return;
+    if (!money) return;
     if (!snapshot) return toast.error("No price snapshot — refresh prices first.");
     try {
       await recordSale(item.id, money, snapshot);
       toast.notify("Sold.");
+      onSold();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   };
+
   return (
     <span className="row" style={{ gap: 4 }}>
-      <MoneyInput
-        size="sm"
-        value={money}
-        onChange={setMoney}
-        onSubmit={submit}
-        inputRef={inputRef}
-        placeholder="sold for"
-      />
+      {SALE_COLUMNS.map((c, i) => (
+        <input
+          key={c}
+          ref={i === 0 ? firstRef : undefined}
+          data-sale-cell={c}
+          className="input input--sm input--num"
+          style={{ width: SALE_CELL_WIDTH }}
+          inputMode="decimal"
+          placeholder={currencyAbbrev(c)}
+          title={`Sold for … ${c}`}
+          value={currency === c ? text : ""}
+          disabled={currency !== undefined && currency !== c}
+          onChange={(e) => {
+            setText(e.target.value);
+            setCurrency(e.target.value ? c : undefined);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submit();
+            } else if (e.key === "Escape") {
+              setText("");
+              setCurrency(undefined);
+            }
+          }}
+        />
+      ))}
       <button
         type="button"
         className="btn btn--sm btn--primary"
+        style={{ minWidth: 54 }}
         onClick={submit}
-        disabled={money.amount <= 0}
+        disabled={!money}
       >
         Sold
       </button>
