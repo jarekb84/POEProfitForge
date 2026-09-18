@@ -11,6 +11,8 @@ import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, ListRow, PageTitle, Panel, Pill, Tabs } from "@/ui/primitives";
+import { costComposition, gradeBuckets, saleVsTier, sellThrough } from "./analytics";
+import { ProfitChart } from "./ProfitChart";
 import { daysToSell, groupBy, type ProfitLine, summarize, weekKey } from "./profit";
 
 type Grouping = "batch" | "craft" | "variant" | "week";
@@ -128,6 +130,15 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
         {groups.length === 0 && (
           <Empty title="Nothing to report yet">Sell something and it shows up here.</Empty>
         )}
+        {groups.length > 1 && (
+          <div className="mb">
+            <ProfitChart
+              bars={[...groups]
+                .reverse()
+                .map((g) => ({ key: g.key, label: g.label, value: g.line.profit }))}
+            />
+          </div>
+        )}
         <div className="list">
           {groups.map((g) => (
             <GroupRow
@@ -136,6 +147,7 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
               line={g.line}
               items={scoped.filter((i) => keyMatches(grouping, i, g.key))}
               batch={grouping === "batch" ? batchById.get(g.key) : undefined}
+              craftById={craftById}
             />
           ))}
         </div>
@@ -217,18 +229,21 @@ function GroupRow({
   line,
   items,
   batch,
+  craftById,
 }: {
   label: string;
   line: ProfitLine;
   items: Item[];
   batch?: Batch;
+  craftById: Map<string, Craft>;
 }) {
   const [open, setOpen] = useState(false);
+  const st = sellThrough(line);
   return (
     <ListRow
       open={open}
       onToggle={() => setOpen((o) => !o)}
-      detail={<ItemTable items={items} />}
+      detail={<GroupDetail line={line} items={items} craftById={craftById} />}
       actions={
         batch ? (
           <a className="btn btn--sm" href={href({ view: "batch", batchId: batch.id })}>
@@ -250,6 +265,11 @@ function GroupRow({
       {line.multiple !== undefined && (
         <span className="lrow__meta">{line.multiple.toFixed(2)}×</span>
       )}
+      {st !== undefined && line.items > 1 && (
+        <span className="lrow__meta" title="Sell-through">
+          {Math.round(st * 100)}% sold
+        </span>
+      )}
       <Pill tone={line.profit >= 0 ? "gain" : "loss"}>
         <MoneyText divine={line.profit} signed tone="none" /> {line.profit >= 0 ? "Profit" : "Loss"}
       </Pill>
@@ -257,7 +277,64 @@ function GroupRow({
   );
 }
 
-function ItemTable({ items }: { items: Item[] }) {
+function GroupDetail({
+  line,
+  items,
+  craftById,
+}: {
+  line: ProfitLine;
+  items: Item[];
+  craftById: Map<string, Craft>;
+}) {
+  const comp = costComposition(items);
+  const buckets = gradeBuckets(items);
+  return (
+    <div className="stack">
+      <div className="row row--wrap" style={{ gap: 18 }}>
+        <span className="subtle" title="Cost composition">
+          bases <MoneyText divine={comp.base} /> · materials <MoneyText divine={comp.materials} />
+          {comp.baseShare !== undefined && (
+            <span className="dim"> ({Math.round(comp.baseShare * 100)}% bases)</span>
+          )}
+        </span>
+        {line.avgDaysToSell !== undefined && (
+          <span className="subtle">avg {line.avgDaysToSell.toFixed(1)} days to sell</span>
+        )}
+      </div>
+      {buckets.length > 1 && (
+        <table className="table table--compact" style={{ maxWidth: 560 }}>
+          <thead>
+            <tr>
+              <th>Grade</th>
+              <th className="r">Items</th>
+              <th className="r">Sold</th>
+              <th className="r">Avg sale</th>
+              <th className="r">Avg profit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {buckets.map((b) => (
+              <tr key={b.label}>
+                <td>{b.label}</td>
+                <td className="r">{b.items}</td>
+                <td className="r">{b.sold}</td>
+                <td className="r">
+                  <MoneyText divine={b.avgSaleDivine} />
+                </td>
+                <td className="r">
+                  <MoneyText divine={b.avgProfitDivine} signed tone="auto" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <ItemTable items={items} craftById={craftById} />
+    </div>
+  );
+}
+
+function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string, Craft> }) {
   return (
     <table className="table table--compact">
       <thead>
@@ -268,6 +345,12 @@ function ItemTable({ items }: { items: Item[] }) {
           <th className="r">Craft</th>
           <th className="r">Sold for</th>
           <th className="r">Profit</th>
+          <th
+            className="r"
+            title="Sale price relative to the suggested outcome tier's last observed price"
+          >
+            vs tier
+          </th>
           <th className="r">Days</th>
         </tr>
       </thead>
@@ -276,6 +359,7 @@ function ItemTable({ items }: { items: Item[] }) {
           const cost = itemBaseCost(it) + itemCraftCost(it);
           const profit = it.sale ? it.sale.price.divine - cost : undefined;
           const days = daysToSell(it);
+          const vsTier = saleVsTier(it, craftById.get(it.craftId));
           return (
             <tr key={it.id}>
               <td>
@@ -299,6 +383,13 @@ function ItemTable({ items }: { items: Item[] }) {
               </td>
               <td className="r">
                 {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
+              </td>
+              <td className="r">
+                {vsTier !== undefined ? (
+                  <span className={vsTier >= 1 ? "gain" : "loss"}>{vsTier.toFixed(2)}×</span>
+                ) : (
+                  <span className="dim">—</span>
+                )}
               </td>
               <td className="r">{days !== undefined ? days.toFixed(1) : "—"}</td>
             </tr>

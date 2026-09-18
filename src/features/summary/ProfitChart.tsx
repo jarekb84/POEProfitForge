@@ -1,0 +1,137 @@
+import { useState } from "react";
+import { formatDivine } from "@/domain/money";
+import { useRates } from "@/features/prices/snapshot.repo";
+import { MoneyText } from "@/ui/money";
+
+export interface ChartBar {
+  key: string;
+  label: string;
+  value: number;
+}
+
+/**
+ * Profit per group as columns from a shared zero line. Gains and losses use
+ * the app's semantic colours (status, not categorical), so no legend is
+ * needed; the list below the chart is its table view. Only the extremes are
+ * labeled directly — the tooltip carries the rest.
+ */
+export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?: number }) {
+  const rates = useRates();
+  const [hover, setHover] = useState<number>();
+  if (bars.length === 0) return null;
+
+  const width = Math.max(320, Math.min(1100, bars.length * 44));
+  const pad = { top: 22, bottom: 38, left: 8, right: 8 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const max = Math.max(0, ...bars.map((b) => b.value));
+  const min = Math.min(0, ...bars.map((b) => b.value));
+  const span = max - min || 1;
+  const zeroY = pad.top + (max / span) * innerH;
+  const band = innerW / bars.length;
+  const barW = Math.min(24, Math.max(6, band - 6));
+  const y = (v: number) => pad.top + ((max - v) / span) * innerH;
+
+  const iMax = bars.reduce(
+    (best, b, i) => (b.value > (bars[best]?.value ?? -Infinity) ? i : best),
+    0,
+  );
+  const iMin = bars.reduce(
+    (best, b, i) => (b.value < (bars[best]?.value ?? Infinity) ? i : best),
+    0,
+  );
+  const labeled = new Set([iMax, iMin]);
+  const r = 4;
+
+  return (
+    <div style={{ position: "relative", overflowX: "auto" }}>
+      <svg width={width} height={height} role="img" aria-label="Profit per group">
+        <title>Profit per group</title>
+        <line
+          x1={pad.left}
+          x2={width - pad.right}
+          y1={zeroY}
+          y2={zeroY}
+          stroke="var(--line-strong)"
+          strokeWidth={1}
+        />
+        {bars.map((b, i) => {
+          const x = pad.left + band * i + (band - barW) / 2;
+          const top = Math.min(y(b.value), zeroY);
+          const h = Math.max(1, Math.abs(y(b.value) - zeroY));
+          const gain = b.value >= 0;
+          const fill = gain ? "var(--gain)" : "var(--loss)";
+          // Rounded at the data end, square at the baseline.
+          const path = gain
+            ? `M${x},${zeroY} V${top + r} a${r},${r} 0 0 1 ${r},-${r} H${x + barW - r} a${r},${r} 0 0 1 ${r},${r} V${zeroY} Z`
+            : `M${x},${zeroY} V${zeroY + h - r} a${r},${r} 0 0 0 ${r},${r} H${x + barW - r} a${r},${r} 0 0 0 ${r},-${r} V${zeroY} Z`;
+          const f = formatDivine(b.value, rates, { signed: true });
+          return (
+            <g
+              key={b.key}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(undefined)}
+            >
+              <rect
+                x={pad.left + band * i}
+                y={pad.top}
+                width={band}
+                height={innerH}
+                fill="transparent"
+              />
+              <path
+                d={h <= r ? undefined : path}
+                fill={fill}
+                opacity={hover === undefined || hover === i ? 1 : 0.55}
+              />
+              {h <= r && <rect x={x} y={top} width={barW} height={h} fill={fill} />}
+              {(labeled.has(i) || hover === i) && (
+                <text
+                  x={x + barW / 2}
+                  y={gain ? top - 6 : zeroY + h + 12}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fill="var(--text)"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {f.text} {f.currency === "Divine Orb" ? "div" : "ex"}
+                </text>
+              )}
+              <text
+                x={x + barW / 2}
+                y={height - 8}
+                textAnchor="middle"
+                fontSize={10}
+                fill="var(--text-dim)"
+              >
+                {shortLabel(b.label)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      {hover !== undefined && bars[hover] && (
+        <div
+          className="popover"
+          style={{
+            top: 0,
+            left: Math.min(width - 200, pad.left + band * hover),
+            pointerEvents: "none",
+            minWidth: 0,
+          }}
+        >
+          <div className="label">{bars[hover].label}</div>
+          <MoneyText divine={bars[hover].value} signed tone="auto" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function shortLabel(label: string): string {
+  const m = /^Batch #(\d+)/.exec(label);
+  if (m) return `#${m[1]}`;
+  const w = /^(\d{4})-W(\d+)$/.exec(label);
+  if (w) return `W${w[2]}`;
+  return label.length > 8 ? `${label.slice(0, 7)}…` : label;
+}
