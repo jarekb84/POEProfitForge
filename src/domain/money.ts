@@ -55,6 +55,38 @@ export function fromDivine(divine: number, currency: CurrencyName, rates: Rates)
   return divine / r;
 }
 
+/** "One unit of `currency` is worth `value`" — how manual rates are entered. */
+export interface RateEntry {
+  currency: CurrencyName;
+  value: Money;
+}
+
+/**
+ * Turns user-entered rate statements into divine rates. Entries denominated in
+ * divines resolve first, then the rest resolve through `base` overlaid with
+ * those — so "1 ex = 0.01 div" and "1 omen = 6 ex" typed together agree.
+ * Entries whose reference currency has no rate are reported in `missing`.
+ */
+export function resolveRateEntries(
+  entries: RateEntry[],
+  base: Rates,
+): { rates: Rates; missing: CurrencyName[] } {
+  const rates: Rates = {};
+  const missing: CurrencyName[] = [];
+  const valid = entries.filter(
+    (e) => e.currency !== DIVINE && Number.isFinite(e.value.amount) && e.value.amount > 0,
+  );
+  for (const e of valid) if (e.value.currency === DIVINE) rates[e.currency] = e.value.amount;
+  const merged: Rates = { ...base, ...rates };
+  for (const e of valid) {
+    if (e.value.currency === DIVINE) continue;
+    const ref = e.value.currency === e.currency ? undefined : rateOf(merged, e.value.currency);
+    if (ref === undefined) missing.push(e.currency);
+    else rates[e.currency] = e.value.amount * ref;
+  }
+  return { rates, missing };
+}
+
 export class MissingRateError extends Error {
   constructor(public readonly currency: CurrencyName) {
     super(`No rate for ${currency}`);

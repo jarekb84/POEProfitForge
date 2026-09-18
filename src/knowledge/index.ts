@@ -85,7 +85,17 @@ const EQUIPMENT_CATEGORIES = new Set([
   "Relic",
 ]);
 
-const MATERIAL_CATEGORIES = new Set(["Currency", "Omen"]);
+/**
+ * EE2 categories that count as crafting materials. "Currency" already covers
+ * essences, catalysts, liquid emotions and abyssal bones; "SoulCore" holds
+ * runes, soul cores and idols; "MapFragment" the fragments.
+ */
+export const MATERIAL_CATEGORIES: ReadonlySet<string> = new Set([
+  "Currency",
+  "Omen",
+  "SoulCore",
+  "MapFragment",
+]);
 
 /** Most-used materials float to the top of pickers. Order matters. */
 const COMMON_CURRENCY: CurrencyName[] = [

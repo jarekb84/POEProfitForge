@@ -5,8 +5,23 @@
 import { DIVINE, type Rates } from "@/domain/money";
 import { type MarketRates, type PriceSource, proxyBaseUrl } from "./source";
 
-/** Overview "types" worth pulling. Each is one request. */
-const OVERVIEW_TYPES = ["Currency", "Essences"];
+/**
+ * poe.ninja files crafting materials under several overview "types", all
+ * served by the same endpoint with the same shape. Each is one request; a
+ * family that fails is skipped, not fatal. Keep this in step with the material
+ * categories the knowledge seam admits (see poeNinja.test.ts).
+ */
+export const OVERVIEW_TYPES = [
+  "Currency",
+  "Fragments",
+  "Essences",
+  "Ritual", // omens
+  "Breach", // catalysts
+  "Abyss", // abyssal bones
+  "Delirium", // liquid emotions
+  "Runes",
+  "SoulCores",
+] as const;
 
 interface NinjaOverview {
   lines: Array<{ id: string; primaryValue: number }>;

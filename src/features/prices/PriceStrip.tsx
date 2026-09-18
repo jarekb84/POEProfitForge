@@ -1,8 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PriceSnapshot } from "@/domain/entities";
-import { CHAOS, type CurrencyName, DIVINE, EXALTED, type Rates, rateOf } from "@/domain/money";
+import {
+  CHAOS,
+  type CurrencyName,
+  DIVINE,
+  EXALTED,
+  formatDivine,
+  type Money,
+  type Rates,
+  rateOf,
+  resolveRateEntries,
+} from "@/domain/money";
 import { useLeague } from "@/features/settings/settings.repo";
 import { IconRefresh, IconX } from "@/ui/icons";
+import { MoneyInput, SALE_CURRENCIES } from "@/ui/money";
 import { CurrencyIcon, relativeTime } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { commitManualRates, useMarketRefresh } from "./market";
@@ -91,10 +102,13 @@ function trim(n: number): string {
   return n.toFixed(2).replace(/\.?0+$/, "");
 }
 
+const NO_RATES: Rates = {};
+
 /**
- * Inline rate editor. Values are entered the way people think about them:
- * "units per divine" for cheap currencies, "divines each" for expensive ones.
- * Committing writes a new snapshot; nothing frozen earlier changes.
+ * Inline rate editor. Each rate is stated as "one unit = amount + currency"
+ * ("0.1 div", "60 ex", "5 c") and converted to divines through the snapshot;
+ * nothing is guessed from the magnitude. Committing writes a new snapshot;
+ * nothing frozen earlier changes.
  */
 export function RateEditor({
   currencies,
@@ -109,27 +123,42 @@ export function RateEditor({
 }) {
   const league = useLeague();
   const toast = useToast();
-  const [drafts, setDrafts] = useState<Record<string, string>>(() => {
-    const d: Record<string, string> = {};
+  const base = snapshot?.rates ?? NO_RATES;
+  const [drafts, setDrafts] = useState<Record<string, Money>>(() => {
+    const d: Record<string, Money> = {};
     for (const c of currencies) {
-      const r = snapshot ? rateOf(snapshot.rates, c) : undefined;
-      d[c] = r === undefined ? "" : r >= 1 ? trim(r) : trim(1 / r);
+      const r = rateOf(base, c);
+      // Pre-fill with the current rate in whatever denomination reads best,
+      // never in the currency itself.
+      const f = r === undefined ? undefined : formatDivine(r, base);
+      d[c] =
+        f && f.currency !== c
+          ? { amount: f.amount, currency: f.currency }
+          : { amount: r ?? 0, currency: DIVINE };
     }
     return d;
   });
+  // Only rates the user actually typed are committed; pre-fills are rounded
+  // for display and must not silently rewrite the snapshot.
+  const [touched, setTouched] = useState<Set<CurrencyName>>(() => new Set());
+  const resolved = useMemo(
+    () =>
+      resolveRateEntries(
+        currencies
+          .filter((c) => touched.has(c))
+          .map((c) => ({ currency: c, value: drafts[c] ?? { amount: 0, currency: DIVINE } })),
+        base,
+      ),
+    [currencies, drafts, touched, base],
+  );
 
   const commit = async () => {
-    const overrides: Rates = {};
-    for (const c of currencies) {
-      const t = (drafts[c] ?? "").trim();
-      if (!t) continue;
-      const n = Number.parseFloat(t);
-      if (!Number.isFinite(n) || n <= 0) continue;
-      const wasExpensive = (snapshot ? (rateOf(snapshot.rates, c) ?? 0) : 0) >= 1;
-      overrides[c] = wasExpensive ? n : 1 / n;
+    if (resolved.missing.length > 0) {
+      toast.error(`No rate to convert through for ${resolved.missing.join(", ")}.`);
+      return;
     }
     try {
-      const s = await commitManualRates(overrides, league, snapshot);
+      const s = await commitManualRates(resolved.rates, league, snapshot);
       onCommitted?.(s);
       onClose();
     } catch (e) {
@@ -138,27 +167,34 @@ export function RateEditor({
   };
 
   return (
-    <div className="inset row row--wrap" style={{ gap: 10, width: "100%" }}>
+    <div
+      className="inset row row--wrap"
+      style={{ gap: 12, width: "100%" }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+      }}
+      role="presentation"
+    >
       {currencies.map((c) => {
-        const r = snapshot ? rateOf(snapshot.rates, c) : undefined;
-        const expensive = (r ?? 0) >= 1;
+        const r = touched.has(c) ? resolved.rates[c] : rateOf(base, c);
         return (
-          <label key={c} className="row" style={{ gap: 4 }}>
-            <CurrencyIcon currency={c} size={18} />
-            <input
-              className="input input--sm input--num"
-              value={drafts[c] ?? ""}
-              onChange={(e) => setDrafts((d) => ({ ...d, [c]: e.target.value }))}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commit();
-                if (e.key === "Escape") onClose();
+          <span key={c} className="row" style={{ gap: 4 }} title={c}>
+            1 <CurrencyIcon currency={c} size={18} /> =
+            <MoneyInput
+              size="sm"
+              value={drafts[c] ?? { amount: 0, currency: DIVINE }}
+              choices={SALE_CURRENCIES.filter((x) => x !== c)}
+              onChange={(m) => {
+                setDrafts((d) => ({ ...d, [c]: m }));
+                setTouched((t) => new Set(t).add(c));
               }}
+              onSubmit={commit}
               placeholder="?"
             />
-            <span className="dim" style={{ fontSize: 11 }}>
-              {expensive ? "div each" : "per div"}
+            <span className="dim" style={{ fontSize: 11, minWidth: 54 }}>
+              {r ? `(${perDivText(r)})` : ""}
             </span>
-          </label>
+          </span>
         );
       })}
       <button type="button" className="btn btn--sm btn--primary" onClick={commit}>

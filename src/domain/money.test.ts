@@ -9,6 +9,7 @@ import {
   MissingRateError,
   type Rates,
   ratio,
+  resolveRateEntries,
   toDivine,
 } from "./money";
 
@@ -78,5 +79,43 @@ describe("ratio", () => {
   it("is a multiple of cost, undefined when cost is zero", () => {
     expect(ratio(3, 1)).toBe(3);
     expect(ratio(1, 0)).toBeUndefined();
+  });
+});
+
+describe("resolveRateEntries", () => {
+  it("reads '0.1 div' as 0.1 div each — never as 'units per divine'", () => {
+    const { rates, missing } = resolveRateEntries(
+      [{ currency: "Omen of Whittling", value: { amount: 0.1, currency: DIVINE } }],
+      RATES,
+    );
+    expect(rates["Omen of Whittling"]).toBeCloseTo(0.1);
+    expect(missing).toEqual([]);
+  });
+
+  it("resolves amounts in other currencies through the rates, preferring ones typed alongside", () => {
+    const { rates } = resolveRateEntries(
+      [
+        { currency: EXALTED, value: { amount: 0.01, currency: DIVINE } },
+        { currency: "Omen of Whittling", value: { amount: 6, currency: EXALTED } },
+        { currency: "Perfect Regal Orb", value: { amount: 2, currency: CHAOS } },
+      ],
+      RATES,
+    );
+    expect(rates[EXALTED]).toBe(0.01);
+    expect(rates["Omen of Whittling"]).toBeCloseTo(0.06); // 6 × the *new* exalt rate
+    expect(rates["Perfect Regal Orb"]).toBeCloseTo(2 / 12);
+  });
+
+  it("skips blanks and self-references and reports unknown reference currencies", () => {
+    const { rates, missing } = resolveRateEntries(
+      [
+        { currency: CHAOS, value: { amount: 0, currency: DIVINE } },
+        { currency: EXALTED, value: { amount: 3, currency: EXALTED } },
+        { currency: "Omen of Whittling", value: { amount: 3, currency: "Mirror of Kalandra" } },
+      ],
+      RATES,
+    );
+    expect(rates).toEqual({});
+    expect(missing).toEqual([EXALTED, "Omen of Whittling"]);
   });
 });
