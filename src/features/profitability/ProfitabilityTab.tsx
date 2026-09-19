@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { href } from "@/app/router";
 import type { Craft, Item, Variant } from "@/domain/entities";
 import { PriceStrip } from "@/features/prices/PriceStrip";
-import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
 import { MoneyText } from "@/ui/money";
 import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { OutcomeTiersPanel } from "./OutcomeTiersPanel";
@@ -23,6 +23,13 @@ export function ProfitabilityTab({
   items: Item[];
 }) {
   const snapshot = useLatestSnapshot();
+  // Which league each observation was frozen in, so an old league's price is
+  // named rather than silently compared with today's cost.
+  const observedIds = useMemo(
+    () => craft.outcomeTiers.flatMap((t) => (t.observed ? [t.observed.price.snapshotId] : [])),
+    [craft.outcomeTiers],
+  );
+  const leagueOf = useSnapshotLeagues(observedIds);
   const spreads = useMemo(
     () =>
       variants.map((v) =>
@@ -31,9 +38,10 @@ export function ProfitabilityTab({
           v,
           items.filter((i) => i.variantId === v.id),
           snapshot,
+          (id) => leagueOf.get(id),
         ),
       ),
-    [craft, variants, items, snapshot],
+    [craft, variants, items, snapshot, leagueOf],
   );
   const materialCurrencies = useMemo(
     () => [...new Set(variants.flatMap((v) => v.standard.map((s) => s.currency)))],
@@ -155,6 +163,13 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
                         className={t.multiple >= 2 ? "gain" : t.multiple >= 1 ? "warn" : "loss"}
                       >
                         {t.multiple.toFixed(2)}×
+                      </span>
+                    ) : t.observedLeague ? (
+                      <span
+                        className="warn"
+                        title={`Observed in ${t.observedLeague}; re-check this tier's price here before comparing`}
+                      >
+                        {t.observedLeague} · re-check
                       </span>
                     ) : (
                       <span className="dim">—</span>

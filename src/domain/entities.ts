@@ -98,6 +98,12 @@ export interface Batch {
   id: Id;
   craftId: Id;
   variantId: Id;
+  /**
+   * The economy this batch was run in. Set from the selected league at
+   * creation and never changed; items inherit it through `batchId`. Every
+   * frozen figure on an item is in this league's divines.
+   */
+  league: string;
   /** Sequential per league, matching how batches were numbered in the spreadsheet. */
   number: number;
   label?: string;
@@ -209,7 +215,8 @@ export interface PriceSnapshot {
   /** Manually entered rates by currency. Carried forward across market refreshes. */
   overrides?: Rates;
   source: SnapshotSource;
-  league?: string;
+  /** Divine ratios differ per league; a snapshot only ever prices its own. */
+  league: string;
   /** When the market figures underlying this snapshot were fetched. */
   marketFetchedAt?: Timestamp;
 }

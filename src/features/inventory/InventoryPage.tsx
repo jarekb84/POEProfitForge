@@ -11,17 +11,17 @@ import {
   EXALTED,
   type Money,
 } from "@/domain/money";
-import { useAllBatches } from "@/features/batches/batch.repo";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
-import { recordSale, undoSale, useAllItems } from "@/features/items/item.repo";
+import { recordSale, undoSale } from "@/features/items/item.repo";
 import { matchExactItem, textMatches } from "@/features/items/match";
+import { itemsByLeague } from "@/features/league/league";
+import { useViewedData } from "@/features/league/lens";
 import { refreshIfStale } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
-import { useLeague } from "@/features/settings/settings.repo";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { IconSearch } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -29,6 +29,7 @@ import { usePageItemPaste } from "@/ui/paste";
 import {
   CurrencyIcon,
   Empty,
+  LeagueHeading,
   ListRow,
   PageTitle,
   Panel,
@@ -41,11 +42,11 @@ import { useToast } from "@/ui/toast";
 type Tab = "unsold" | "sold";
 
 export function InventoryPage() {
-  const items = useAllItems();
+  // The lens decides which league's stock this is; under "All leagues" each
+  // league gets its own section and sells against its own snapshot.
+  const { items, batches, viewing, all, selected: league } = useViewedData();
   const crafts = useCrafts();
   const variants = useAllVariants();
-  const batches = useAllBatches();
-  const snapshot = useLatestSnapshot();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("unsold");
   const [q, setQ] = useState("");
@@ -54,7 +55,6 @@ export function InventoryPage() {
   const [batchFilter, setBatchFilter] = useState("");
   const [gradeFilter, setGradeFilter] = useState("");
   const [highlight, setHighlight] = useState<string>();
-  const league = useLeague();
 
   // Sales freeze against the latest snapshot; make sure it is not stale.
   useEffect(() => {
@@ -111,6 +111,24 @@ export function InventoryPage() {
 
   const unsoldCount = (items ?? []).filter((i) => !i.sale).length;
   const soldCount = (items ?? []).length - unsoldCount;
+
+  const context = (it: Item) =>
+    `${craftName.get(it.craftId) ?? "?"} · ${variantName.get(it.variantId) ?? "?"} · #${batchNumber.get(it.batchId) ?? "?"}`;
+  const onSold = () => {
+    // The next search starts clean.
+    setQ("");
+    setHighlight(undefined);
+  };
+  // One section per league under "All leagues"; otherwise the viewed league, unheaded.
+  const sections = useMemo(
+    () =>
+      all
+        ? [...itemsByLeague(filtered, batches ?? [])].filter(([, list]) => list.length > 0)
+        : viewing
+          ? [[viewing, filtered] as [string, Item[]]]
+          : [],
+    [all, viewing, filtered, batches],
+  );
 
   return (
     <>
@@ -180,6 +198,7 @@ export function InventoryPage() {
                   <option key={b.id} value={b.id}>
                     #{b.number}
                     {b.label ? ` ${b.label}` : ""}
+                    {all ? ` · ${b.league}` : ""}
                   </option>
                 ))}
             </select>
@@ -208,25 +227,59 @@ export function InventoryPage() {
         {filtered.length === 0 && (
           <Empty title={tab === "unsold" ? "Nothing waiting to sell" : "No sales yet"} />
         )}
-        {tab === "unsold" && filtered.length > 0 && <SaleColumnsHeader />}
-        <div className="list">
-          {filtered.map((it) => (
-            <InventoryRow
-              key={it.id}
-              item={it}
-              snapshot={snapshot}
-              highlighted={it.id === highlight}
-              context={`${craftName.get(it.craftId) ?? "?"} · ${variantName.get(it.variantId) ?? "?"} · #${batchNumber.get(it.batchId) ?? "?"}`}
-              onSold={() => {
-                // The next search starts clean.
-                setQ("");
-                setHighlight(undefined);
-              }}
-            />
-          ))}
-        </div>
+        {sections.map(([sectionLeague, list]) => (
+          <LeagueSection
+            key={sectionLeague}
+            league={sectionLeague}
+            heading={all}
+            items={list}
+            tab={tab}
+            highlight={highlight}
+            context={context}
+            onSold={onSold}
+          />
+        ))}
       </Panel>
     </>
+  );
+}
+
+/** One league's rows. Its sale-time snapshot is that league's latest, never another's. */
+function LeagueSection({
+  league,
+  heading,
+  items,
+  tab,
+  highlight,
+  context,
+  onSold,
+}: {
+  league: string;
+  heading: boolean;
+  items: Item[];
+  tab: Tab;
+  highlight: string | undefined;
+  context: (it: Item) => string;
+  onSold: () => void;
+}) {
+  const snapshot = useLatestSnapshot(league);
+  return (
+    <div>
+      {heading && <LeagueHeading league={league} />}
+      {tab === "unsold" && items.length > 0 && <SaleColumnsHeader />}
+      <div className="list">
+        {items.map((it) => (
+          <InventoryRow
+            key={it.id}
+            item={it}
+            snapshot={snapshot}
+            highlighted={it.id === highlight}
+            context={context(it)}
+            onSold={onSold}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 

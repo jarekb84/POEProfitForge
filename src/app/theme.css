@@ -166,6 +166,114 @@ textarea {
   flex: 1;
 }
 
+/* League lens: the one control for looking at another league. Sits above the gear. */
+.rail__lens {
+  position: relative;
+  margin-bottom: 4px;
+}
+.lens {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.lens__pill {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  text-align: center;
+}
+.lens:hover .lens__pill,
+.lens--open .lens__pill {
+  border-color: var(--gold-dim);
+  color: var(--gold-bright);
+}
+.lens--differs .lens__pill {
+  color: var(--warn);
+  border-color: rgba(224, 163, 58, 0.5);
+  background: var(--warn-bg);
+}
+.lens__caption {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--warn);
+}
+.lens__menu {
+  left: calc(100% + 6px);
+  bottom: 0;
+  min-width: 260px;
+}
+.lens__item {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.lens__check {
+  width: 14px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--gold-bright);
+}
+.lens__check svg {
+  width: 12px;
+  height: 12px;
+}
+.lens__divider {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 6px;
+}
+.lens__badge {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  font-variant: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Group heading when the lens shows every league: one per league, money never crosses it. */
+.league-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 8px;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 14px;
+}
+.league-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
+}
+.league-heading:first-child {
+  margin-top: 0;
+}
+
 .content {
   overflow: auto;
   padding: 18px 22px 40px;

@@ -37,6 +37,7 @@ const variant: Variant = {
 const snapshot: PriceSnapshot = {
   id: "s2",
   takenAt: "2026-09-17T00:00:00Z",
+  league: "Forbidden Rites",
   rates: { "Perfect Regal Orb": 0.5, "Exalted Orb": 0.0025 },
   source: "market",
 };
@@ -84,6 +85,21 @@ describe("variantSpread", () => {
     expect(s.baseSource).toBe("recent batches");
     expect(s.baseDivine).toBeCloseTo(0.3);
     expect(s.costDivine).toBeCloseTo(0.8);
+  });
+
+  it("names an observation from another league instead of comparing it", () => {
+    const est = { ...variant, baseEstimate: { amount: 200, currency: "Exalted Orb" } };
+    const s = variantSpread(craft, est, [], snapshot, (id) =>
+      id === "s" ? "Runes of Aldur" : undefined,
+    );
+    expect(s.tiers[0]?.priceDivine).toBe(5);
+    expect(s.tiers[0]?.observedLeague).toBe("Runes of Aldur");
+    expect(s.tiers[0]?.multiple).toBeUndefined();
+    expect(s.tiers[0]?.marginDivine).toBeUndefined();
+    // Same league: compared as usual, and no league is named.
+    const same = variantSpread(craft, est, [], snapshot, () => "Forbidden Rites");
+    expect(same.tiers[0]?.observedLeague).toBeUndefined();
+    expect(same.tiers[0]?.multiple).toBeCloseTo(5);
   });
 
   it("reports unpriced materials rather than pretending they are free", () => {

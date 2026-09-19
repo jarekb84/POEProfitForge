@@ -13,6 +13,12 @@ export interface TierSpread {
   /** Tier's last observed price in divines (frozen at observation). */
   priceDivine: number | undefined;
   observedAt: string | undefined;
+  /**
+   * Set when the observation was frozen in another league than the cost
+   * side: the price is shown with this name and never compared (a divine
+   * there is not a divine here).
+   */
+  observedLeague?: string;
   /** price / cost — the multiple the craft returns if the result lands in this tier. */
   multiple: number | undefined;
   marginDivine: number | undefined;
@@ -45,6 +51,8 @@ export function variantSpread(
   variant: Variant,
   itemsOfVariant: Item[],
   snapshot: PriceSnapshot | undefined,
+  /** League of the snapshot an observation was frozen against; unknown ids pass as same-league. */
+  leagueOfSnapshot: (id: string) => string | undefined = () => undefined,
 ): VariantSpread {
   const projected = projectVariantCost(variant, snapshot?.rates);
   let baseDivine = projected.baseDivine;
@@ -59,12 +67,19 @@ export function variantSpread(
   const costDivine = projected.materialsDivine + (baseDivine ?? 0);
   const tiers: TierSpread[] = craft.outcomeTiers.map((tier) => {
     const priceDivine = tier.observed?.price.divine;
+    const observedLeague = tier.observed
+      ? leagueOfSnapshot(tier.observed.price.snapshotId)
+      : undefined;
+    const foreign =
+      observedLeague !== undefined && snapshot !== undefined && observedLeague !== snapshot.league;
+    const comparable = priceDivine !== undefined && !foreign;
     return {
       tier,
       priceDivine,
       observedAt: tier.observed?.at,
-      multiple: priceDivine === undefined ? undefined : ratio(priceDivine, costDivine),
-      marginDivine: priceDivine === undefined ? undefined : priceDivine - costDivine,
+      observedLeague: foreign ? observedLeague : undefined,
+      multiple: comparable ? ratio(priceDivine, costDivine) : undefined,
+      marginDivine: comparable ? priceDivine - costDivine : undefined,
     };
   });
   return {

@@ -15,6 +15,6 @@
 | 2026-09-18 | [Feedback round 1 — first hands-on pass](prds/2026-09-18/feedback-round-1.md) | implemented |
 | 2026-09-18 | [Feedback round 2 — first real batch](prds/2026-09-18/feedback-round-2.md) | implemented |
 | 2026-09-18 | [Idea: automatic modifier desirability](ideas/automatic-modifier-desirability.md) | idea |
-| 2026-09-19 | [League support — the league as a first-class dimension](prds/2026-09-19/league-support.md) | proposed (§0 bug fixed 2026-09-19) |
+| 2026-09-19 | [League support — the league as a first-class dimension](prds/2026-09-19/league-support.md) | implemented |
 | 2026-09-19 | [Craft tags — build, skill, ascendancy, slot](prds/2026-09-19/craft-tags.md) | proposed — needs thought |
 | 2026-09-19 | [Currency display — anchors and denominations](prds/2026-09-19/currency-display.md) | proposed |

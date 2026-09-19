@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { type CurrencyName, currencyAbbrev } from "@/domain/money";
+import { LensBadge } from "@/features/league/LeagueLens";
 import { knowledge } from "@/knowledge";
 import { IconChevron } from "./icons";
 
@@ -57,11 +58,25 @@ export function Panel({
   );
 }
 
+/** Page heading. Carries the lens badge so no page can show another league's data unlabelled. */
 export function PageTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="row row--between mb" style={{ marginBottom: 18 }}>
-      <h1 className="heading heading--xl">{children}</h1>
+      <span className="row" style={{ gap: 10 }}>
+        <h1 className="heading heading--xl">{children}</h1>
+        <LensBadge />
+      </span>
       {right}
+    </div>
+  );
+}
+
+/** Heading over one league's group when the lens shows every league. */
+export function LeagueHeading({ league, children }: { league: string; children?: ReactNode }) {
+  return (
+    <div className="league-heading">
+      <span>{league}</span>
+      {children}
     </div>
   );
 }

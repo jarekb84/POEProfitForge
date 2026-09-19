@@ -3,7 +3,7 @@ import { newId } from "@/db/ids";
 import type { Craft, OutcomeTier } from "@/domain/entities";
 import { DIVINE, freeze, type Money } from "@/domain/money";
 import { updateCraft } from "@/features/crafts/craft.repo";
-import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
@@ -106,6 +106,12 @@ function TierRow({
   onRemove: () => void;
 }) {
   const snapshot = useLatestSnapshot();
+  const observedSnap = useSnapshot(tier.observed?.price.snapshotId);
+  // An observation frozen in another league is named, not aged: it is a different unit.
+  const observedLeague =
+    observedSnap && snapshot && observedSnap.league !== snapshot.league
+      ? observedSnap.league
+      : undefined;
   const toast = useToast();
   const [draft, setDraft] = useState<Money>({ amount: 0, currency: DIVINE });
   const age = ageDays(tier.observed?.at);
@@ -152,7 +158,15 @@ function TierRow({
       <td className="tiers__name">{tier.name}</td>
       <td className="r num">{tier.minScore ?? <span className="dim">—</span>}</td>
       <td>
-        {tier.observed ? (
+        {tier.observed && observedLeague ? (
+          <span
+            className="lrow__meta warn"
+            title={`Observed in ${observedLeague} on ${new Date(tier.observed.at).toLocaleString()} — a different economy. Open the trade search and record what it sells for now.`}
+          >
+            <MoneyAsPaid money={tier.observed.price} divine={tier.observed.price.divine} /> in{" "}
+            {observedLeague} · re-check
+          </span>
+        ) : tier.observed ? (
           <span
             className={`lrow__meta ${stalenessClass(tier.observed.at)}`}
             title={`Observed ${new Date(tier.observed.at).toLocaleString()}`}

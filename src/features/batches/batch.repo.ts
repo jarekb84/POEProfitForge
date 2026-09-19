@@ -3,13 +3,24 @@ import { newId, now } from "@/db/ids";
 import { db } from "@/db/schema";
 import type { Batch, BatchStage } from "@/domain/entities";
 
-export async function createBatch(craftId: string, variantId: string): Promise<Batch> {
-  const last = await db.batches.orderBy("number").last();
+/**
+ * Starts a batch in `league` — always the selected league; the caller never
+ * asks which. Numbering is per league, so each league's batches start at #1.
+ */
+export async function createBatch(
+  craftId: string,
+  variantId: string,
+  league: string,
+): Promise<Batch> {
+  if (!league) throw new Error("No league selected.");
+  const inLeague = await db.batches.where("league").equals(league).toArray();
+  const last = inLeague.reduce((max, b) => Math.max(max, b.number), 0);
   const batch: Batch = {
     id: newId(),
     craftId,
     variantId,
-    number: (last?.number ?? 0) + 1,
+    league,
+    number: last + 1,
     stage: "acquisition",
     createdAt: now(),
   };

@@ -11,10 +11,13 @@ import type { PriceSnapshot, SnapshotSource } from "@/domain/entities";
 import type { Rates } from "@/domain/money";
 import { useLeague } from "@/features/settings/settings.repo";
 
-/** Newest snapshot for `league`, or newest of any league when none is given. */
-export async function latestSnapshot(league?: string): Promise<PriceSnapshot | undefined> {
-  const newestFirst = db.snapshots.orderBy("takenAt").reverse();
-  return league ? newestFirst.filter((s) => s.league === league).first() : newestFirst.first();
+/** Newest snapshot for `league`; nothing until a league is known. */
+export async function latestSnapshot(
+  league: string | undefined,
+): Promise<PriceSnapshot | undefined> {
+  if (!league) return undefined;
+  const ofLeague = await db.snapshots.where("league").equals(league).sortBy("takenAt");
+  return ofLeague.at(-1);
 }
 
 export async function getSnapshot(id: string): Promise<PriceSnapshot | undefined> {
@@ -26,7 +29,7 @@ export interface CommitSnapshotInput {
   market?: Rates;
   overrides?: Rates;
   source: SnapshotSource;
-  league?: string;
+  league: string;
   marketFetchedAt?: string;
 }
 
@@ -36,6 +39,7 @@ export interface CommitSnapshotInput {
  * duplicate.
  */
 export async function commitSnapshot(input: CommitSnapshotInput): Promise<PriceSnapshot> {
+  if (!input.league) throw new Error("No league selected.");
   const latest = await latestSnapshot(input.league);
   if (
     latest &&
@@ -65,10 +69,15 @@ export function sameRates(a: Rates, b: Rates): boolean {
   return true;
 }
 
-/** Latest snapshot for the selected league; undefined until the league is known or before any exist. */
-export function useLatestSnapshot(): PriceSnapshot | undefined {
-  const league = useLeague();
-  return useLiveQuery(() => (league ? latestSnapshot(league) : undefined), [league]);
+/**
+ * Latest snapshot for `league` (default: the selected league); undefined
+ * until the league is known or before any exist. Pass a batch's league when
+ * working inside that batch so its figures freeze in the right unit.
+ */
+export function useLatestSnapshot(league?: string): PriceSnapshot | undefined {
+  const selected = useLeague();
+  const l = league ?? selected;
+  return useLiveQuery(() => latestSnapshot(l), [l]);
 }
 
 /** Current display rates: the selected league's latest snapshot's, or undefined before any exist. */
@@ -78,4 +87,20 @@ export function useRates(): Rates | undefined {
 
 export function useSnapshot(id: string | undefined): PriceSnapshot | undefined {
   return useLiveQuery(() => (id ? db.snapshots.get(id) : undefined), [id]);
+}
+
+const NO_LEAGUES = new Map<string, string>();
+
+/** League of each snapshot id (frozen figures name their snapshot, not their league). */
+export function useSnapshotLeagues(ids: string[]): Map<string, string> {
+  const key = ids.join("|");
+  return (
+    useLiveQuery(async () => {
+      if (ids.length === 0) return NO_LEAGUES;
+      const snaps = await db.snapshots.bulkGet(ids);
+      const m = new Map<string, string>();
+      for (const s of snaps) if (s) m.set(s.id, s.league);
+      return m;
+    }, [key]) ?? NO_LEAGUES
+  );
 }

@@ -11,7 +11,14 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
 export const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
+
+/**
+ * League stamped onto batches and snapshots that predate the league field
+ * when no league setting exists to read it from. Everything recorded before
+ * schema 3 was recorded in this league.
+ */
+export const LEGACY_LEAGUE = "Forbidden Rites";
 
 export class ForgeDB extends Dexie {
   crafts!: EntityTable<Craft, "id">;
@@ -53,6 +60,35 @@ export function applySchema(db: Dexie): void {
     snapshots: "id, takenAt",
     settings: "key",
   });
+  // v3 (league support): batches and snapshots belong to a league. Records
+  // from before get the selected league, or LEGACY_LEAGUE when none is set.
+  // Mirrored for backups in `migrateBackup`.
+  db.version(3)
+    .stores({
+      crafts: "id, name, archived, updatedAt",
+      variants: "id, craftId, archived, updatedAt",
+      batches: "id, craftId, variantId, stage, number, league, createdAt",
+      items: "id, batchId, variantId, craftId, status, updatedAt",
+      snapshots: "id, takenAt, league",
+      settings: "key",
+    })
+    .upgrade(async (tx) => {
+      const setting = await tx.table("settings").get(SETTING_LEAGUE_KEY);
+      const league = leagueForLegacyRows(setting?.value);
+      const stamp = (row: { league?: string }) => {
+        if (!row.league) row.league = league;
+      };
+      await tx.table("batches").toCollection().modify(stamp);
+      await tx.table("snapshots").toCollection().modify(stamp);
+    });
+}
+
+/** The settings row that names the selected league (`SETTING_KEYS.league`). */
+export const SETTING_LEAGUE_KEY = "league";
+
+/** Which league legacy (pre-v3) rows belong to, given the stored setting value. */
+export function leagueForLegacyRows(setting: unknown): string {
+  return typeof setting === "string" && setting ? setting : LEGACY_LEAGUE;
 }
 
 export const TABLE_NAMES = [

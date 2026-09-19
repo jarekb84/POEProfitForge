@@ -22,10 +22,10 @@ import {
 } from "@/features/items/item.repo";
 import { matchResultToBases } from "@/features/items/match";
 import { PriceCell } from "@/features/items/PriceCell";
+import { useLeagueView } from "@/features/league/lens";
 import { refreshMarketSnapshot } from "@/features/prices/market";
 import { PriceStrip, RateChip, RateEditor } from "@/features/prices/PriceStrip";
 import { latestSnapshot, useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
-import { useLeague } from "@/features/settings/settings.repo";
 import { summarize } from "@/features/summary/profit";
 import { useVariant } from "@/features/variants/variant.repo";
 import { knowledge } from "@/knowledge";
@@ -78,6 +78,7 @@ function Header({
   items: Item[];
 }) {
   const totals = useMemo(() => summarize(items), [items]);
+  const view = useLeagueView();
   const stageTone =
     batch.stage === "acquisition" ? "prefix" : batch.stage === "crafting" ? "gold" : "muted";
   return (
@@ -98,6 +99,14 @@ function Header({
         />
         <Pill tone={stageTone}>{batch.stage}</Pill>
         <VariantLabel name={variant.name} />
+        {view.selected !== undefined && batch.league !== view.selected && (
+          <Pill
+            tone="warn"
+            title={`This batch belongs to ${batch.league}; its figures are in that league's divines. ${view.selected} is selected.`}
+          >
+            {batch.league}
+          </Pill>
+        )}
         <BatchTimes batch={batch} />
       </div>
       <div className="row" style={{ gap: 14 }}>
@@ -148,8 +157,9 @@ function AcquisitionStage({
   variant: Variant;
   items: Item[];
 }) {
-  const snapshot = useLatestSnapshot();
-  const league = useLeague();
+  // The batch's own league, not the selected one: its figures freeze in that unit.
+  const league = batch.league;
+  const snapshot = useLatestSnapshot(league);
   const toast = useToast();
   const ready = useKnowledge();
   const [focusId, setFocusId] = useState<string>();
@@ -199,7 +209,7 @@ function AcquisitionStage({
       title="Acquire bases"
       right={
         <div className="row">
-          <PriceStrip />
+          <PriceStrip league={league} />
           <button
             type="button"
             className="btn btn--primary"
@@ -318,9 +328,9 @@ function CraftingStage({
   items: Item[];
 }) {
   const craftSnap = useSnapshot(batch.craftSnapshotId);
-  const latest = useLatestSnapshot();
+  const league = batch.league;
+  const latest = useLatestSnapshot(league);
   const snapshot = craftSnap ?? latest;
-  const league = useLeague();
   const toast = useToast();
   const ready = useKnowledge();
   const [armedId, setArmedId] = useState<string>();
@@ -475,6 +485,7 @@ function CraftingStage({
             <RateEditor
               currencies={[EXALTED, ...materials.filter((m) => m !== EXALTED)]}
               snapshot={snapshot}
+              league={league}
               onClose={() => setEditingRates(false)}
               onCommitted={(s) => updateBatch(batch.id, { craftSnapshotId: s.id })}
             />

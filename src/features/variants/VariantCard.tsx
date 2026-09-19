@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Variant } from "@/domain/entities";
 import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
+import { SwitchBackButton } from "@/features/league/LeagueLens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
@@ -18,7 +19,8 @@ export function VariantCard({
   batchCount,
 }: {
   variant: Variant;
-  onStartBatch: () => void;
+  /** Absent while the lens is on another league: batches start only in the selected one. */
+  onStartBatch: (() => void) | undefined;
   batchCount: number;
 }) {
   const [open, setOpen] = useState(variant.standard.length === 0);
@@ -31,9 +33,13 @@ export function VariantCard({
       onToggle={() => setOpen((o) => !o)}
       actions={
         <>
-          <button type="button" className="btn btn--sm btn--primary" onClick={onStartBatch}>
-            Start batch
-          </button>
+          {onStartBatch ? (
+            <button type="button" className="btn btn--sm btn--primary" onClick={onStartBatch}>
+              Start batch
+            </button>
+          ) : (
+            <SwitchBackButton />
+          )}
           <button
             type="button"
             className="btn btn--ghost btn--sm btn--icon"

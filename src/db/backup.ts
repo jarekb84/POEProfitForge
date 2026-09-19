@@ -3,7 +3,14 @@
  * with the schema version so an old backup can be migrated on import.
  */
 import type Dexie from "dexie";
-import { CURRENT_SCHEMA_VERSION, type ForgeDB, TABLE_NAMES, type TableName } from "./schema";
+import {
+  CURRENT_SCHEMA_VERSION,
+  type ForgeDB,
+  leagueForLegacyRows,
+  SETTING_LEAGUE_KEY,
+  TABLE_NAMES,
+  type TableName,
+} from "./schema";
 
 export interface BackupFile {
   app: "poe-profit-forge";
@@ -81,6 +88,20 @@ export function migrateBackup(backup: BackupFile): BackupFile {
     throw new Error("Backup is from schema 1 (pre-release test data) and cannot be imported.");
   }
   const out = { ...backup, tables: { ...backup.tables } };
+  if (backup.schemaVersion < 3) {
+    // v3: every batch and snapshot belongs to a league. The file's own league
+    // setting is what its rows were recorded under.
+    const setting = (out.tables.settings ?? []).find(
+      (s) => (s as { key?: string }).key === SETTING_LEAGUE_KEY,
+    ) as { value?: unknown } | undefined;
+    const league = leagueForLegacyRows(setting?.value);
+    const stamp = (row: unknown) => {
+      const r = row as { league?: string };
+      return r.league ? r : { ...r, league };
+    };
+    out.tables.batches = (out.tables.batches ?? []).map(stamp);
+    out.tables.snapshots = (out.tables.snapshots ?? []).map(stamp);
+  }
   out.schemaVersion = CURRENT_SCHEMA_VERSION;
   return out;
 }

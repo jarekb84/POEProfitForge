@@ -19,10 +19,21 @@ import { commitManualRates, revertManualRate, useMarketRefresh } from "./market"
 import { isOverridden } from "./overrides";
 import { useLatestSnapshot } from "./snapshot.repo";
 
-/** Compact "1 div = …" readout with a refresh button. Lives in page headers. */
-export function PriceStrip({ extra = [] }: { extra?: CurrencyName[] }) {
-  const league = useLeague();
-  const snap = useLatestSnapshot();
+/**
+ * Compact "1 div = …" readout with a refresh button. Lives in page headers.
+ * Prices the selected league unless a `league` is given (a batch page prices
+ * its batch's league, whatever is selected).
+ */
+export function PriceStrip({
+  extra = [],
+  league: leagueProp,
+}: {
+  extra?: CurrencyName[];
+  league?: string;
+}) {
+  const selected = useLeague();
+  const league = leagueProp ?? selected;
+  const snap = useLatestSnapshot(league);
   const { refresh, busy, error } = useMarketRefresh(league);
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -63,7 +74,12 @@ export function PriceStrip({ extra = [] }: { extra?: CurrencyName[] }) {
         <IconRefresh /> {busy ? "…" : "Refresh"}
       </button>
       {editing && (
-        <RateEditor currencies={shown} onClose={() => setEditing(false)} snapshot={snap} />
+        <RateEditor
+          currencies={shown}
+          league={league}
+          onClose={() => setEditing(false)}
+          snapshot={snap}
+        />
       )}
     </div>
   );
@@ -120,15 +136,19 @@ const NO_RATES: Rates = {};
 export function RateEditor({
   currencies,
   snapshot,
+  league: leagueProp,
   onClose,
   onCommitted,
 }: {
   currencies: CurrencyName[];
   snapshot: PriceSnapshot | undefined;
+  /** League the new snapshot belongs to; the selected league by default. */
+  league?: string;
   onClose: () => void;
   onCommitted?: (s: PriceSnapshot) => void;
 }) {
-  const league = useLeague();
+  const selected = useLeague();
+  const league = leagueProp ?? selected;
   const toast = useToast();
   const base = snapshot?.rates ?? NO_RATES;
   const [drafts, setDrafts] = useState<Record<string, Money>>(() => {

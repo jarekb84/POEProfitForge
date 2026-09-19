@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
-import { useAllBatches } from "@/features/batches/batch.repo";
-import { useAllItems } from "@/features/items/item.repo";
+import { craftStatsByLeague } from "@/features/league/league";
+import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
-import { groupBy } from "@/features/summary/profit";
+import type { ProfitLine } from "@/features/summary/profit";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
@@ -14,11 +14,22 @@ import { createCraft, deleteCraft, useCrafts } from "./craft.repo";
 export function CraftsPage() {
   const crafts = useCrafts();
   const variants = useAllVariants();
-  const batches = useAllBatches();
-  const items = useAllItems();
+  const { batches, items, viewing, all } = useViewedData();
   const [name, setName] = useState("");
 
-  const byCraft = useMemo(() => groupBy(items ?? [], (i) => i.craftId), [items]);
+  // Per league so nothing is ever summed across leagues; a craft with no
+  // batches in a league has no line there ("untried"), not a zero line.
+  const statsByLeague = useMemo(
+    () => craftStatsByLeague(batches ?? [], items ?? []),
+    [batches, items],
+  );
+  const linesFor = (craftId: string): Array<[string, ProfitLine]> => {
+    const leagues = all ? [...statsByLeague.keys()] : viewing ? [viewing] : [];
+    return leagues.flatMap((l) => {
+      const line = statsByLeague.get(l)?.get(craftId);
+      return line ? [[l, line] as [string, ProfitLine]] : [];
+    });
+  };
   const openBatches = useMemo(() => {
     const m = new Map<string, number>();
     for (const b of batches ?? [])
@@ -60,9 +71,9 @@ export function CraftsPage() {
         )}
         <div className="list">
           {crafts?.map((c) => {
-            const p = byCraft.get(c.id);
             const vCount = variants?.filter((v) => v.craftId === c.id).length ?? 0;
             const open = openBatches.get(c.id) ?? 0;
+            const lines = linesFor(c.id);
             return (
               <ListRow
                 key={c.id}
@@ -88,23 +99,42 @@ export function CraftsPage() {
                 <span className="lrow__meta">
                   {vCount} variant{vCount === 1 ? "" : "s"}
                   {open > 0 && ` · ${open} open batch${open === 1 ? "" : "es"}`}
-                  {p && ` · ${p.items} items`}
+                  {!all && lines[0] && ` · ${lines[0][1].items} items`}
+                  {!all && lines.length === 0 && viewing && (
+                    <span className="dim"> · untried this league</span>
+                  )}
                 </span>
-                {p && p.items > 0 && (
-                  <Pill
-                    tone={p.profit >= 0 ? "gain" : "loss"}
-                    title="Profit to date, normalized to divine"
-                  >
-                    <MoneyText divine={p.profit} signed tone="none" />
-                    {p.profit >= 0 ? "Profit" : "Loss"}
-                  </Pill>
-                )}
-                {p && p.unsold > 0 && <Pill tone="muted">{p.unsold} unsold</Pill>}
+                {lines.map(([league, p]) => (
+                  <CraftStats key={league} league={all ? league : undefined} line={p} />
+                ))}
               </ListRow>
             );
           })}
         </div>
       </Panel>
     </>
+  );
+}
+
+/** Profit / unsold pills for one league's line; labelled with the league only under "All leagues". */
+function CraftStats({ league, line: p }: { league: string | undefined; line: ProfitLine }) {
+  return (
+    <span className="row" style={{ gap: 6 }}>
+      {league && (
+        <span className="lrow__meta">
+          {league} · {p.items} items
+        </span>
+      )}
+      {p.items > 0 && (
+        <Pill
+          tone={p.profit >= 0 ? "gain" : "loss"}
+          title={`Profit to date in ${league ?? "this league"}'s divines`}
+        >
+          <MoneyText divine={p.profit} signed tone="none" />
+          {p.profit >= 0 ? "Profit" : "Loss"}
+        </Pill>
+      )}
+      {p.unsold > 0 && <Pill tone="muted">{p.unsold} unsold</Pill>}
+    </span>
   );
 }

@@ -1,8 +1,8 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "@/db/schema";
+import { db, SETTING_LEAGUE_KEY } from "@/db/schema";
 
 export const SETTING_KEYS = {
-  league: "league",
+  league: SETTING_LEAGUE_KEY,
   smallUnit: "smallUnit",
   lastView: "lastView",
 } as const;

@@ -51,6 +51,7 @@ export async function commitManualRates(
   league: string | undefined,
   base?: PriceSnapshot,
 ): Promise<PriceSnapshot> {
+  if (!league) throw new Error("No league selected.");
   const from = base ?? (await latestSnapshot(league));
   return commitSnapshot({
     ...withOverrides(from, typed),
@@ -65,6 +66,7 @@ export async function revertManualRate(
   league: string | undefined,
   base?: PriceSnapshot,
 ): Promise<PriceSnapshot> {
+  if (!league) throw new Error("No league selected.");
   const from = base ?? (await latestSnapshot(league));
   return commitSnapshot({
     ...withoutOverride(from, currency),

@@ -2,7 +2,7 @@
 title: League support — the league as a first-class dimension
 created: 2026-09-19 09:20 CDT
 source: verbal feedback while adding a fourth craft, three weeks into Forbidden Rites
-status: proposed
+status: implemented 2026-09-19
 builds-on: docs/prds/2026-09-17/craft-profitability-tracker.md, docs/prds/2026-09-18/feedback-round-2.md
 ---
 

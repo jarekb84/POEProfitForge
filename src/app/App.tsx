@@ -4,6 +4,7 @@ import { BatchPage } from "@/features/batches/BatchPage";
 import { CraftPage } from "@/features/crafts/CraftPage";
 import { CraftsPage } from "@/features/crafts/CraftsPage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
+import { LeagueLensControl } from "@/features/league/LeagueLens";
 import { priceSource, refreshIfStale } from "@/features/prices/market";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { getSetting, SETTING_KEYS, setSetting, useLeague } from "@/features/settings/settings.repo";
@@ -86,6 +87,7 @@ function Rail({ route }: { route: Route }) {
         </a>
       ))}
       <div className="rail__spacer" />
+      <LeagueLensControl />
       <a
         href={href({ view: "settings" })}
         className={`rail__btn ${route.view === "settings" ? "rail__btn--active" : ""}`}

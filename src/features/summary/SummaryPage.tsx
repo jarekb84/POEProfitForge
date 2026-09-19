@@ -2,17 +2,17 @@ import { Fragment, useMemo, useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
-import { useAllBatches } from "@/features/batches/batch.repo";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
-import { useAllItems } from "@/features/items/item.repo";
+import { itemsByLeague } from "@/features/league/league";
+import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { IconChevron } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { Empty, ListRow, PageTitle, Panel, Pill, Tabs } from "@/ui/primitives";
+import { Empty, LeagueHeading, ListRow, PageTitle, Panel, Pill, Tabs } from "@/ui/primitives";
 import { costComposition, gradeBuckets, saleVsTier, sellThrough } from "./analytics";
 import { ProfitChart } from "./ProfitChart";
 import { daysToSell, groupBy, type ProfitLine, summarize, weekKey } from "./profit";
@@ -20,10 +20,11 @@ import { daysToSell, groupBy, type ProfitLine, summarize, weekKey } from "./prof
 type Grouping = "batch" | "craft" | "variant" | "week";
 
 export function SummaryPage({ craftId }: { craftId?: string }) {
-  const items = useAllItems();
+  // The lens decides the league. Under "All leagues" every section below is
+  // one league's figures; there is deliberately no grand total across them.
+  const { items, batches, viewing, all } = useViewedData();
   const crafts = useCrafts();
   const variants = useAllVariants();
-  const batches = useAllBatches();
   const [grouping, setGrouping] = useState<Grouping>("batch");
   const [filterCraft, setFilterCraft] = useState(craftId ?? "");
 
@@ -31,11 +32,97 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
     () => (items ?? []).filter((i) => !filterCraft || i.craftId === filterCraft),
     [items, filterCraft],
   );
-  const total = useMemo(() => summarize(scoped), [scoped]);
+  const sections = useMemo(
+    () =>
+      all
+        ? [...itemsByLeague(scoped, batches ?? [])]
+        : viewing
+          ? [[viewing, scoped] as [string, Item[]]]
+          : [],
+    [all, viewing, scoped, batches],
+  );
 
   const craftById = useMemo(() => new Map((crafts ?? []).map((c) => [c.id, c])), [crafts]);
   const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
   const batchById = useMemo(() => new Map((batches ?? []).map((b) => [b.id, b])), [batches]);
+
+  const controls = (
+    <span className="row" style={{ gap: 12 }}>
+      <select
+        className="input input--sm"
+        value={filterCraft}
+        onChange={(e) => setFilterCraft(e.target.value)}
+      >
+        <option value="">All crafts</option>
+        {(crafts ?? []).map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+  const groupingTabs = (
+    <Tabs<Grouping>
+      value={grouping}
+      onChange={setGrouping}
+      tabs={[
+        { id: "batch", label: "Batch" },
+        { id: "craft", label: "Craft" },
+        { id: "variant", label: "Variant" },
+        { id: "week", label: "Week" },
+      ]}
+    />
+  );
+
+  return (
+    <>
+      <PageTitle right={<PriceStrip />}>Summary</PageTitle>
+      {all && (
+        <div className="row row--between mb">
+          {groupingTabs}
+          {controls}
+        </div>
+      )}
+      {all && sections.length === 0 && <Empty title="Nothing to report yet" />}
+      {sections.map(([league, list]) => (
+        <Fragment key={league}>
+          {all && <LeagueHeading league={league} />}
+          <LeagueSummary
+            items={list}
+            grouping={grouping}
+            craftById={craftById}
+            variantById={variantById}
+            batchById={batchById}
+            controls={all ? undefined : controls}
+            groupingTabs={all ? undefined : groupingTabs}
+          />
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** One league's tiles, chart and grouped rows. Never receives items from two leagues. */
+function LeagueSummary({
+  items: scoped,
+  grouping,
+  craftById,
+  variantById,
+  batchById,
+  controls,
+  groupingTabs,
+}: {
+  items: Item[];
+  grouping: Grouping;
+  craftById: Map<string, Craft>;
+  variantById: Map<string, Variant>;
+  batchById: Map<string, Batch>;
+  /** Page-level controls, rendered inside the panel when there is a single section. */
+  controls?: React.ReactNode;
+  groupingTabs?: React.ReactNode;
+}) {
+  const total = useMemo(() => summarize(scoped), [scoped]);
 
   const groups = useMemo(() => {
     const keyOf = (i: Item) =>
@@ -65,8 +152,6 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
 
   return (
     <>
-      <PageTitle right={<PriceStrip />}>Summary</PageTitle>
-
       <div className="tiles mb" style={{ marginBottom: 16 }}>
         <Tile label="Revenue" divine={total.revenue} sub={`${total.sold} sold`} />
         <Tile
@@ -101,34 +186,8 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
         )}
       </div>
 
-      <Panel
-        flourish
-        title="Profit by"
-        right={
-          <select
-            className="input input--sm"
-            value={filterCraft}
-            onChange={(e) => setFilterCraft(e.target.value)}
-          >
-            <option value="">All crafts</option>
-            {(crafts ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        }
-      >
-        <Tabs<Grouping>
-          value={grouping}
-          onChange={setGrouping}
-          tabs={[
-            { id: "batch", label: "Batch" },
-            { id: "craft", label: "Craft" },
-            { id: "variant", label: "Variant" },
-            { id: "week", label: "Week" },
-          ]}
-        />
+      <Panel flourish title="Profit by" right={controls}>
+        {groupingTabs}
         {groups.length === 0 && (
           <Empty title="Nothing to report yet">Sell something and it shows up here.</Empty>
         )}
