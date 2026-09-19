@@ -4,6 +4,7 @@ import {
   type ParsedItem,
   type ParsedModifier,
   prefixCount,
+  scaledValuesText,
   suffixCount,
 } from "@/domain/item-text/types";
 import { AffixTag, Pill } from "@/ui/primitives";
@@ -120,6 +121,15 @@ function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit"
       <span className={kind === "implicit" ? "implicit" : "mod"}>
         {m.lines.map((l) => l.text).join(" / ")}
         {extra && <span className="dim">{extra}</span>}
+        {m.increasedPct !== undefined && (
+          <span
+            className="gain"
+            style={{ marginLeft: 6 }}
+            title={`Shown in-game with +${m.increasedPct}% catalyst quality; the raw roll is what the tier and range describe`}
+          >
+            → {m.lines.map((l) => scaledValuesText(l, m.increasedPct as number)).join(" / ")}
+          </span>
+        )}
       </span>
     </li>
   );
@@ -132,7 +142,16 @@ export function ItemDetail({ item }: { item: ParsedItem }) {
     <div className="stack" style={{ gap: 6 }}>
       <div className="row row--wrap" style={{ gap: 8 }}>
         {item.itemClass && <span className="dim">{item.itemClass}</span>}
-        {item.quality !== undefined && <span className="dim">Q{item.quality}</span>}
+        {item.catalyst ? (
+          <span
+            className="gain"
+            title={`Catalyst quality: every ${item.catalyst.scope.replace(/ Modifiers$/, "")} modifier is ${item.catalyst.pct}% stronger than its raw roll`}
+          >
+            +{item.catalyst.pct}% {item.catalyst.scope}
+          </span>
+        ) : (
+          item.quality !== undefined && <span className="dim">Q{item.quality}</span>
+        )}
         {item.requirements && <span className="dim">Req: {item.requirements}</span>}
         {item.sockets && <span className="dim">Sockets: {item.sockets}</span>}
         {item.corrupted && <span className="loss">Corrupted</span>}

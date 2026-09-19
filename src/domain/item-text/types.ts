@@ -45,6 +45,12 @@ export interface ParsedModifier {
   lines: ModifierLine[];
   /** The full "{ ... }" info line, when present. */
   infoLine?: string;
+  /**
+   * Catalyst quality applying to this modifier, from the info line's
+   * "— 20% Increased". The stat lines stay at their raw roll; the game shows
+   * the scaled value (see `scaledValuesText`).
+   */
+  increasedPct?: number;
 }
 
 export interface ItemProperty {
@@ -66,6 +72,11 @@ export interface ParsedItem {
   fullName: string;
   itemLevel?: number;
   quality?: number;
+  /**
+   * Catalyst quality: "Quality (Mana Modifiers): +20%". `scope` is the game's
+   * wording ("Mana Modifiers"); `pct` also lands in `quality`.
+   */
+  catalyst?: { scope: string; pct: number };
   requirements?: string;
   sockets?: string;
   properties: ItemProperty[];
@@ -100,4 +111,22 @@ export function suffixCount(item: ParsedItem): number {
 /** Stable, human-friendly display name: the given name, or the base for normal/magic. */
 export function displayName(item: ParsedItem): string {
   return item.name ?? item.fullName ?? item.baseType ?? "Unknown item";
+}
+
+/**
+ * The numbers a stat line shows in-game once catalyst quality applies —
+ * "+170" at 20% → "+204" — keeping each number's sign and unit so it can be
+ * read next to the raw line. Several numbers ("Adds 12 to 22") join with " / ".
+ * The game rounds to whole numbers; a decimal roll keeps one decimal.
+ */
+export function scaledValuesText(line: ModifierLine, pct: number): string {
+  const tokens: string[] = [];
+  const factor = 1 + pct / 100;
+  for (const m of line.text.matchAll(/([+-]?)(\d+(?:\.\d+)?)(%?)/g)) {
+    const [, sign = "", num = "", unit = ""] = m;
+    const scaled = Number(num) * factor;
+    const rounded = num.includes(".") ? Math.round(scaled * 10) / 10 : Math.round(scaled);
+    tokens.push(`${sign}${rounded}${unit}`);
+  }
+  return tokens.join(" / ");
 }

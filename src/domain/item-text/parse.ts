@@ -208,7 +208,7 @@ function classifySection(section: string[], seenItemLevel: boolean): SectionKind
   if (section.some((l) => l.startsWith("{") && l.endsWith("}"))) return "modifiers";
   if (section.some((l) => LINE_MARKERS.some(([suffix]) => l.endsWith(suffix)))) return "modifiers";
   if (first.startsWith("Requires") || first.startsWith("Sockets: ")) return "keyValues";
-  if (!seenItemLevel && section.every((l) => /^[A-Za-z' ]+: /.test(l))) return "keyValues";
+  if (!seenItemLevel && section.every((l) => /^[A-Za-z' ()]+: /.test(l))) return "keyValues";
   // After item level, anything not recognized above is modifier text in
   // non-advanced pastes (or unique flavour text, which we can't distinguish
   // here — it is kept as a modifier so nothing is lost).
@@ -228,7 +228,12 @@ function parseKeyValues(section: string[], item: ParsedItem): void {
     const clean = value.replace(/\s*\(augmented\)/g, "").trim();
     if (key === "Item Level") item.itemLevel = Number.parseInt(clean, 10);
     else if (key === "Quality") item.quality = Number.parseInt(clean.replace(/[+%]/g, ""), 10);
-    else if (key.startsWith("Requires")) item.requirements = clean;
+    else if (key.startsWith("Quality (")) {
+      // Catalyst quality: "Quality (Mana Modifiers): +20%".
+      const pct = Number.parseInt(clean.replace(/[+%]/g, ""), 10);
+      item.quality = pct;
+      item.catalyst = { scope: key.slice("Quality (".length).replace(/\)$/, ""), pct };
+    } else if (key.startsWith("Requires")) item.requirements = clean;
     else if (key === "Sockets") item.sockets = clean;
     else item.properties.push({ name: key, value: clean, augmented });
   }
@@ -266,14 +271,16 @@ function parseModifierSection(section: string[], warnings: string[]): ParsedModi
 }
 
 function parseInfoLine(body: string, infoLine: string, warnings: string[]): ParsedModifier {
-  // Body: `Prefix Modifier "Blazing" (Tier: 3) — Damage, Elemental, Fire`
+  // Body: `Prefix Modifier "Blazing" (Tier: 3) — Damage, Elemental, Fire — 20% Increased`
   const [head = "", ...restParts] = body.split("—").map((s) => s.trim());
+  const increased = restParts.map((p) => /^(\d+)% Increased$/.exec(p)?.[1]).find(Boolean);
   const tags = restParts
     .filter((p) => !/^\d+% Increased$/.test(p))
     .flatMap((p) => p.split(",").map((t) => t.trim()))
     .filter(Boolean);
 
   const mod: ParsedModifier = { kind: "explicit", tags, lines: [], infoLine };
+  if (increased) mod.increasedPct = Number.parseInt(increased, 10);
   const m = INFO_HEAD.exec(head);
   if (!m?.groups) {
     warnings.push(`Unrecognized modifier info line: ${infoLine}`);

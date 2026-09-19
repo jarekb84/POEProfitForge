@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseItemText, parseListedPrice, toTemplate } from "./parse";
-import { displayName, prefixCount, suffixCount } from "./types";
+import { parseItemText, parseListedPrice, parseModifierLine, toTemplate } from "./parse";
+import { displayName, prefixCount, scaledValuesText, suffixCount } from "./types";
 
 const RARE_ADVANCED = `Item Class: Rings
 Rarity: Rare
@@ -211,5 +211,69 @@ describe("parseListedPrice", () => {
     expect(parseListedPrice("keep")).toBeUndefined();
     expect(parseListedPrice("~b/o 0 divine")).toBeUndefined();
     expect(parseListedPrice("~b/o divine")).toBeUndefined();
+  });
+});
+
+const CATALYSED = `Item Class: Rings
+Rarity: Rare
+Agony Knuckle
+Gold Ring
+--------
+Quality (Mana Modifiers): +20% (augmented)
+--------
+Requires: Level 63
+--------
+Item Level: 82
+--------
+{ Implicit Modifier }
+15(6-15)% increased Rarity of Items found
+--------
+{ Prefix Modifier "Zaffre" (Tier: 1) — Mana — 20% Increased }
++170(165-179) to maximum Mana
+{ Prefix Modifier "Coursing" (Tier: 3) — Damage, Elemental, Lightning }
+22(18-22)% increased Lightning Damage
+{ Crafted Prefix Modifier "Essences" — Mana — 20% Increased }
+6(4-6)% increased maximum Mana
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++40(36-40)% to Fire Resistance
+{ Suffix Modifier "of Convalescence" (Tier: 1) — Life }
+17(13.1-18) Life Regeneration per second
+{ Suffix Modifier "of Nirvana" (Tier: 1) — Mana — 20% Increased }
+67(60-69)% increased Mana Regeneration Rate
+--------
+Note: ~b/o 15 divine
+`;
+
+describe("parseItemText — catalyst quality", () => {
+  const item = parseItemText(CATALYSED);
+
+  it("reads the catalyst's scope and which modifiers it scales, leaving raw rolls alone", () => {
+    expect(item.catalyst).toEqual({ scope: "Mana Modifiers", pct: 20 });
+    expect(item.quality).toBe(20);
+    expect(item.unparsedSections).toEqual([]);
+    expect(item.warnings).toEqual([]);
+    expect(item.modifiers.map((m) => m.increasedPct)).toEqual([
+      20,
+      undefined,
+      20,
+      undefined,
+      undefined,
+      20,
+    ]);
+    expect(item.modifiers[0]?.tags).toEqual(["Mana"]);
+    expect(item.modifiers[0]?.lines[0]?.values).toEqual([170]);
+    expect(item.modifiers[2]).toMatchObject({ kind: "crafted", affix: "prefix", name: "Essences" });
+    expect(item.implicits[0]?.lines[0]?.ranges).toEqual([{ min: 6, max: 15 }]);
+    expect(item.listedPrice).toEqual({ amount: 15, tag: "divine" });
+  });
+
+  it("shows the in-game (scaled) numbers next to the raw line, as the game rounds them", () => {
+    const scaled = (i: number) => scaledValuesText(item.modifiers[i]?.lines[0] as never, 20);
+    expect(scaled(0)).toBe("+204"); // +170 to maximum Mana
+    expect(scaled(2)).toBe("7%"); // 6% increased maximum Mana
+    expect(scaled(5)).toBe("80%"); // 67% increased Mana Regeneration Rate
+    expect(scaledValuesText(parseModifierLine("Adds 12(11-16) to 22(19-24) Fire Damage"), 20)).toBe(
+      "14 / 26",
+    );
   });
 });
