@@ -181,7 +181,7 @@ function AcquisitionStage({
       try {
         snap = await refreshMarketSnapshot(league);
       } catch {
-        snap = await latestSnapshot();
+        snap = await latestSnapshot(league);
         toast.error(
           "Market refresh failed — using the last known prices for this batch. Edit them if needed.",
         );

@@ -46,7 +46,8 @@ export function SettingsPage() {
     }
   };
 
-  const options = leagues.length > 0 ? leagues : [league || DEFAULT_LEAGUE];
+  const selected = league ?? "";
+  const options = leagues.length > 0 ? leagues : [DEFAULT_LEAGUE];
 
   return (
     <>
@@ -58,10 +59,13 @@ export function SettingsPage() {
               <span className="label">League (for market prices and trade links)</span>
               <select
                 className="input"
-                value={league}
+                value={selected}
                 onChange={(e) => setSetting(SETTING_KEYS.league, e.target.value)}
               >
-                {!options.includes(league) && <option value={league}>{league}</option>}
+                {!selected && <option value="">Select a league…</option>}
+                {selected && !options.includes(selected) && (
+                  <option value={selected}>{selected}</option>
+                )}
                 {options.map((l) => (
                   <option key={l} value={l}>
                     {l}

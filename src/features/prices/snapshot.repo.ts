@@ -1,15 +1,20 @@
 /**
  * Price snapshots: frozen currency→divine ratios as of a moment. Every frozen
- * money figure in the app points at one of these by id.
+ * money figure in the app points at one of these by id. Snapshots belong to
+ * the league they were fetched for; "latest" is always asked per league so
+ * one league's prices never stand in for another's.
  */
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { db } from "@/db/schema";
 import type { PriceSnapshot, SnapshotSource } from "@/domain/entities";
 import type { Rates } from "@/domain/money";
+import { useLeague } from "@/features/settings/settings.repo";
 
-export async function latestSnapshot(): Promise<PriceSnapshot | undefined> {
-  return db.snapshots.orderBy("takenAt").last();
+/** Newest snapshot for `league`, or newest of any league when none is given. */
+export async function latestSnapshot(league?: string): Promise<PriceSnapshot | undefined> {
+  const newestFirst = db.snapshots.orderBy("takenAt").reverse();
+  return league ? newestFirst.filter((s) => s.league === league).first() : newestFirst.first();
 }
 
 export async function getSnapshot(id: string): Promise<PriceSnapshot | undefined> {
@@ -26,11 +31,12 @@ export interface CommitSnapshotInput {
 }
 
 /**
- * Persists a snapshot. If the latest snapshot already has exactly these
- * effective rates and overrides, it is reused instead of creating a duplicate.
+ * Persists a snapshot. If the league's latest snapshot already has exactly
+ * these effective rates and overrides, it is reused instead of creating a
+ * duplicate.
  */
 export async function commitSnapshot(input: CommitSnapshotInput): Promise<PriceSnapshot> {
-  const latest = await latestSnapshot();
+  const latest = await latestSnapshot(input.league);
   if (
     latest &&
     sameRates(latest.rates, input.rates) &&
@@ -59,11 +65,13 @@ export function sameRates(a: Rates, b: Rates): boolean {
   return true;
 }
 
+/** Latest snapshot for the selected league; undefined until the league is known or before any exist. */
 export function useLatestSnapshot(): PriceSnapshot | undefined {
-  return useLiveQuery(() => latestSnapshot(), []);
+  const league = useLeague();
+  return useLiveQuery(() => (league ? latestSnapshot(league) : undefined), [league]);
 }
 
-/** Current display rates: the latest snapshot's, or undefined before any exist. */
+/** Current display rates: the selected league's latest snapshot's, or undefined before any exist. */
 export function useRates(): Rates | undefined {
   return useLatestSnapshot()?.rates;
 }

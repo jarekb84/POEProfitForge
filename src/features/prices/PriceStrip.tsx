@@ -47,9 +47,11 @@ export function PriceStrip({ extra = [] }: { extra?: CurrencyName[] }) {
       ))}
       <span
         className={`kbd-hint ${snap ? "" : "warn"}`}
-        title={snap ? `${snap.source} · ${snap.league ?? ""}` : ""}
+        title={snap ? `${snap.source} prices for ${snap.league ?? league ?? "?"}` : ""}
       >
-        {snap ? `${snap.source} · ${relativeTime(snap.takenAt)}` : "no prices yet"}
+        {snap
+          ? `${snap.league ?? snap.source} · ${relativeTime(snap.takenAt)}`
+          : `no ${league ?? ""} prices yet`}
       </span>
       <button
         type="button"

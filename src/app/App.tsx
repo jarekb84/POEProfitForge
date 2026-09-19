@@ -6,7 +6,7 @@ import { CraftsPage } from "@/features/crafts/CraftsPage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
 import { priceSource, refreshIfStale } from "@/features/prices/market";
 import { SettingsPage } from "@/features/settings/SettingsPage";
-import { getSetting, SETTING_KEYS, setSetting } from "@/features/settings/settings.repo";
+import { getSetting, SETTING_KEYS, setSetting, useLeague } from "@/features/settings/settings.repo";
 import { SummaryPage } from "@/features/summary/SummaryPage";
 import { IconAnvil, IconChart, IconChest, IconGear, LogoMark } from "@/ui/icons";
 import { ensureKnowledge } from "@/ui/primitives";
@@ -100,29 +100,31 @@ function Rail({ route }: { route: Route }) {
 
 /**
  * Startup: pick the current league from the price source on first run, and
- * make sure a reasonably fresh market snapshot exists so money can be
- * normalized from the first paste. Failures are silent here — the price
- * strip surfaces them on demand.
+ * make sure a reasonably fresh market snapshot exists for the selected league
+ * so money can be normalized from the first paste. Re-runs whenever the
+ * league changes, so switching in Settings pulls that league's prices.
+ * Failures are silent here — the price strip surfaces them on demand.
  */
 function useBootstrap(): void {
   const ran = useRef(false);
+  const league = useLeague();
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
     ensureKnowledge();
     (async () => {
       await db.open();
-      let league = await getSetting<string | undefined>(SETTING_KEYS.league, undefined);
-      if (!league) {
-        try {
-          const leagues = await priceSource.leagues();
-          league = leagues[0];
-        } catch {
-          league = undefined;
-        }
-        if (league) await setSetting(SETTING_KEYS.league, league);
+      const stored = await getSetting<string | undefined>(SETTING_KEYS.league, undefined);
+      if (stored) return;
+      try {
+        const leagues = await priceSource.leagues();
+        if (leagues[0]) await setSetting(SETTING_KEYS.league, leagues[0]);
+      } catch {
+        /* the user can pick a league in Settings */
       }
-      if (league) await refreshIfStale(league);
     })();
   }, []);
+  useEffect(() => {
+    refreshIfStale(league);
+  }, [league]);
 }

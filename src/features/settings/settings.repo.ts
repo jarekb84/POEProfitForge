@@ -24,6 +24,12 @@ export function useSetting<T>(key: string, fallback: T): T {
   return row === undefined ? fallback : (row.value as T);
 }
 
-export function useLeague(): string {
-  return useSetting<string>(SETTING_KEYS.league, DEFAULT_LEAGUE);
+/**
+ * The selected league, or `undefined` while the setting is still being read
+ * or before one has been chosen. Never a placeholder: anything that fetches
+ * or freezes prices must wait for the real value rather than act on a
+ * league the user did not pick.
+ */
+export function useLeague(): string | undefined {
+  return useSetting<string | undefined>(SETTING_KEYS.league, undefined);
 }

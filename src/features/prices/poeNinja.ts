@@ -29,7 +29,7 @@ interface NinjaOverview {
 }
 
 interface NinjaIndexState {
-  economyLeagues: Array<{ name: string; indexed: boolean; hardcore: boolean }>;
+  economyLeagues: Array<{ name: string; hardcore: boolean }>;
 }
 
 export const poeNinjaSource: PriceSource = {
@@ -65,10 +65,10 @@ export const poeNinjaSource: PriceSource = {
     const res = await fetch(`${proxyBaseUrl()}/ninja/poe2/api/data/index-state`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const state = (await res.json()) as NinjaIndexState;
-    return state.economyLeagues
-      .filter((l) => l.indexed || !l.hardcore)
-      .sort((a, b) => Number(b.indexed) - Number(a.indexed))
-      .map((l) => l.name);
+    // poe.ninja lists the current challenge league first, then its
+    // predecessor, the hardcore variants, and finally Standard/Hardcore.
+    // That order is what the user expects; `indexed` is unrelated to it.
+    return state.economyLeagues.map((l) => l.name);
   },
 };
 

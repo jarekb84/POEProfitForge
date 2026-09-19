@@ -14,9 +14,10 @@ export const priceSource: PriceSource = poeNinjaSource;
  * overrides in the latest snapshot are carried forward — a refresh updates
  * the market, it does not undo what the user said a currency is worth.
  */
-export async function refreshMarketSnapshot(league: string): Promise<PriceSnapshot> {
+export async function refreshMarketSnapshot(league: string | undefined): Promise<PriceSnapshot> {
+  if (!league) throw new Error("No league selected.");
   const market = await priceSource.fetchRates(league);
-  const latest = await latestSnapshot();
+  const latest = await latestSnapshot(league);
   return commitSnapshot({
     ...withMarket(latest, market.rates),
     league,
@@ -29,8 +30,12 @@ export async function refreshMarketSnapshot(league: string): Promise<PriceSnapsh
  * Used before high-frequency price-sensitive work (sales) so the pre-filled
  * sale-time snapshot is current without the user thinking about it.
  */
-export async function refreshIfStale(league: string, maxAgeMs = 30 * 60 * 1000): Promise<void> {
-  const latest = await latestSnapshot();
+export async function refreshIfStale(
+  league: string | undefined,
+  maxAgeMs = 30 * 60 * 1000,
+): Promise<void> {
+  if (!league) return;
+  const latest = await latestSnapshot(league);
   const age = latest ? Date.now() - new Date(latest.takenAt).getTime() : Number.POSITIVE_INFINITY;
   if (age < maxAgeMs) return;
   try {
@@ -40,13 +45,13 @@ export async function refreshIfStale(league: string, maxAgeMs = 30 * 60 * 1000):
   }
 }
 
-/** Stores user-edited rates on top of `base` (default: the latest snapshot). */
+/** Stores user-edited rates on top of `base` (default: the league's latest snapshot). */
 export async function commitManualRates(
   typed: Rates,
-  league: string,
+  league: string | undefined,
   base?: PriceSnapshot,
 ): Promise<PriceSnapshot> {
-  const from = base ?? (await latestSnapshot());
+  const from = base ?? (await latestSnapshot(league));
   return commitSnapshot({
     ...withOverrides(from, typed),
     league,
@@ -57,10 +62,10 @@ export async function commitManualRates(
 /** Drops a manual override; the currency goes back to its market rate. */
 export async function revertManualRate(
   currency: CurrencyName,
-  league: string,
+  league: string | undefined,
   base?: PriceSnapshot,
 ): Promise<PriceSnapshot> {
-  const from = base ?? (await latestSnapshot());
+  const from = base ?? (await latestSnapshot(league));
   return commitSnapshot({
     ...withoutOverride(from, currency),
     league,
@@ -68,7 +73,7 @@ export async function revertManualRate(
   });
 }
 
-export function useMarketRefresh(league: string): {
+export function useMarketRefresh(league: string | undefined): {
   refresh: () => Promise<PriceSnapshot | undefined>;
   busy: boolean;
   error: string | undefined;
