@@ -17,4 +17,4 @@
 | 2026-09-18 | [Idea: automatic modifier desirability](ideas/automatic-modifier-desirability.md) | idea |
 | 2026-09-19 | [League support — the league as a first-class dimension](prds/2026-09-19/league-support.md) | implemented |
 | 2026-09-19 | [Craft tags — build, skill, ascendancy, slot](prds/2026-09-19/craft-tags.md) | proposed — needs thought |
-| 2026-09-19 | [Currency display — anchors and denominations](prds/2026-09-19/currency-display.md) | proposed |
+| 2026-09-19 | [Currency display — anchors and denominations](prds/2026-09-19/currency-display.md) | implemented |

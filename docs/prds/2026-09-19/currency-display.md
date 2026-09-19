@@ -2,7 +2,7 @@
 title: Currency display — anchors, denominations, and "what does 17 mean?"
 created: 2026-09-19 09:20 CDT
 source: verbal feedback while adding a variant; poe.ninja's currency page as the reference
-status: proposed
+status: implemented 2026-09-19 (see Implementation notes)
 builds-on: docs/prds/2026-09-18/feedback-round-1.md (rates entered as money), docs/prds/2026-09-18/feedback-round-2.md §C
 ---
 
@@ -136,3 +136,18 @@ exalts-until-one-divine is simpler to read. The user leaned toward chaos in
 the middle band but was unsure. Ship with the constant and the three-band
 rule; flip the constant to 1 if the chaos band turns out to add reading
 effort rather than remove it.
+
+## Implementation notes (2026-09-19)
+
+- `denominationFor` / `CHAOS_BAND_DIVINE` in `src/domain/money.ts`;
+  `formatDivine` uses it by default, so every `<MoneyText>` inherits the
+  three bands. A band whose currency has no rate falls through (chaos → ex
+  → div); zero shows in exalts.
+- `anchorsOf`, `unitsPerDivine`, `perDivineEntry`, `ANCHOR_CURRENCIES` live
+  beside it. `1 c = N ex` is only ever derived.
+- `src/features/prices/PriceStrip.tsx`: `AnchorPills` (header strip and the
+  batch's craft-time panel), `PriceChip` (per-unit price via `<MoneyText>`,
+  other readings in the hover title), `MaterialPrices` (chips without
+  anchors, for the variant card and the profitability panel), and the
+  rewritten `RateEditor`.
+- Open question §8 stands: the band constant is `1/5`.
