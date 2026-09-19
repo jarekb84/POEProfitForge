@@ -25,6 +25,8 @@ export interface RefLink {
 }
 
 export type AffixKind = "prefix" | "suffix";
+/** Where a modifier actually sits on an item. A wished-for stat can land in any of them. */
+export type ModifierSlot = AffixKind | "implicit";
 
 /**
  * One modifier the craft is trying to hit. Desirability is *derived* from
@@ -129,17 +131,21 @@ export interface MaterialApplication {
 export interface GradeMatch {
   desiredId: Id;
   template: string;
-  /** Affix the wish list asked for. */
+  /** Affix the wish list files it under — a categorization, not a requirement. */
   affix: AffixKind;
-  /** Affix the modifier actually landed as; differs from `affix` when the guess was wrong. */
-  landedAffix?: AffixKind;
+  /** Where the stat actually landed: prefix, suffix or the implicit. */
+  landedAffix?: ModifierSlot;
+  /** The game's tier. Implicits have none. */
   tier?: number;
   /**
-   * Where the roll sits inside its tier's range, 0 (worst) to 1 (best), when
+   * Where the roll sits inside its range, 0 (worst) to 1 (best), when
    * Advanced Mod Descriptions gave the range. Hybrids average their lines.
    */
   roll?: number;
-  /** Tier adjusted by roll: a bottom-of-range T2 is a "T2.5". Equals `tier` when the roll is unknown. */
+  /**
+   * Tier adjusted by roll: a bottom-of-range T2 is a "T2.5". Equals `tier`
+   * when the roll is unknown. An implicit's roll is read across T1–T3.
+   */
   effectiveTier?: number;
   /** buildPct / 100 (or the default when unknown). */
   desirability: number;
@@ -148,7 +154,7 @@ export interface GradeMatch {
   /** Points: round(desirability × tierFactor × 100). */
   credit: number;
   key: boolean;
-  /** Index into `result.modifiers`. */
+  /** Index into `result.modifiers`, or into `result.implicits` when `landedAffix` is "implicit". */
   modifierIndex: number;
 }
 
@@ -165,7 +171,7 @@ export interface GradeResult {
   matches: GradeMatch[];
   /** Desired modifiers that did not land. */
   missed: Array<{ desiredId: Id; template: string; affix: AffixKind }>;
-  /** Tier → how many matched desirable mods landed there. */
+  /** Tier → how many matched desirable mods landed there ("?" unknown, "implicit" for implicits). */
   tierCounts: Record<string, number>;
   /** Mods on the item that are not in the desired list. */
   extraCount: number;

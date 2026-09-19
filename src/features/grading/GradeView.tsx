@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { GradeMatch, GradeResult } from "@/domain/entities";
 import { IconChevron } from "@/ui/icons";
-import { Pill } from "@/ui/primitives";
+import { Pill, SlotPill } from "@/ui/primitives";
+import { isGoodTier } from "./grade";
 
 /** Tone follows the good-mod count; the theoretical max score is never reachable. */
 export function gradeTone(g: GradeResult): "gain" | "gold" | "muted" | "loss" {
@@ -14,10 +15,7 @@ export function gradeTone(g: GradeResult): "gain" | "gold" | "muted" | "loss" {
 /** Compact grade: "★ 3 good · 127" with the tier spread on hover. */
 export function GradePill({ grade }: { grade: GradeResult | undefined }) {
   if (!grade) return <Pill tone="muted">ungraded</Pill>;
-  const tiers = Object.entries(grade.tierCounts)
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([t, n]) => `T${t}×${n}`)
-    .join(" ");
+  const tiers = tierCountsText(grade.tierCounts);
   return (
     <Pill
       tone={gradeTone(grade)}
@@ -32,11 +30,27 @@ export function GradePill({ grade }: { grade: GradeResult | undefined }) {
   );
 }
 
-/** "T2.3" — the tier, nudged by how low the roll sat in its range. */
+/** "T1×2 T3×1 impl×1" — matched mods by tier, best first; implicits (no tier) last. */
+export function tierCountsText(counts: Record<string, number>): string {
+  const order = (k: string) => (k === "implicit" ? 1000 : k === "?" ? 999 : Number(k));
+  return Object.entries(counts)
+    .sort(([a], [b]) => order(a) - order(b))
+    .map(([t, n]) => `${t === "implicit" ? "impl" : `T${t}`}×${n}`)
+    .join(" ");
+}
+
+/** "T2.3" — the tier, nudged by how low the roll sat in its range; an implicit by its roll alone. */
 function landedText(m: GradeMatch): string {
-  if (m.tier === undefined) return "?";
-  if (m.effectiveTier === undefined || m.effectiveTier === m.tier) return `T${m.tier}`;
+  if (m.effectiveTier === undefined) return "?";
+  if (m.effectiveTier === m.tier) return `T${m.tier}`;
   return `T${m.effectiveTier.toFixed(1)}`;
+}
+
+function landedTitle(m: GradeMatch): string | undefined {
+  if (m.landedAffix !== "implicit") return undefined;
+  return m.effectiveTier === undefined
+    ? "Implicit without a roll range — no tier to read"
+    : "Implicit: no tier, so its roll is read across T1 (max) to T3 (min)";
 }
 
 /**
@@ -54,7 +68,7 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
       <thead>
         <tr>
           <th>Wanted</th>
-          <th>Affix</th>
+          <th title="Where the stat landed: prefix, suffix or implicit">Slot</th>
           <th title="Tier it landed at, nudged toward the next tier by a low roll">Landed</th>
           <th title="Where the roll sits in its tier's range">Roll</th>
           <th className="r" title="Build usage share">
@@ -80,22 +94,9 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
               {m.template}
             </td>
             <td>
-              <span className="row" style={{ gap: 3 }}>
-                <Pill tone={m.landedAffix ?? m.affix} size="xs">
-                  {(m.landedAffix ?? m.affix)[0]?.toUpperCase()}
-                </Pill>
-                {m.landedAffix && m.landedAffix !== m.affix && (
-                  <span
-                    className="warn"
-                    style={{ fontSize: 10.5 }}
-                    title={`Landed as a ${m.landedAffix}; the wish list says ${m.affix}`}
-                  >
-                    (wanted {m.affix[0]?.toUpperCase()})
-                  </span>
-                )}
-              </span>
+              <SlotPill slot={m.landedAffix ?? m.affix} />
             </td>
-            <td className={m.tier !== undefined && m.tier <= 2 ? "gain num" : "num"}>
+            <td className={isGoodTier(m.effectiveTier) ? "gain num" : "num"} title={landedTitle(m)}>
               {landedText(m)}
             </td>
             <td>
@@ -126,9 +127,7 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
             <tr key={m.desiredId} className="dim">
               <td>{m.template}</td>
               <td>
-                <Pill tone={m.affix} size="xs">
-                  {m.affix[0]?.toUpperCase()}
-                </Pill>
+                <SlotPill slot={m.affix} />
               </td>
               <td>missed</td>
               <td />

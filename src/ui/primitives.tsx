@@ -156,7 +156,7 @@ export function Pill({
   title,
   size,
 }: {
-  tone?: "default" | "gain" | "loss" | "gold" | "warn" | "muted" | "prefix" | "suffix";
+  tone?: "default" | "gain" | "loss" | "gold" | "warn" | "muted" | "prefix" | "suffix" | "implicit";
   children: ReactNode;
   title?: string;
   size?: "xs";
@@ -170,16 +170,26 @@ export function Pill({
     </span>
   );
 }
+/** "P" / "S" / "I" badge in the slot's colour. */
+export function SlotPill({ slot }: { slot: "prefix" | "suffix" | "implicit" }) {
+  return (
+    <Pill tone={slot} size="xs">
+      {slot === "prefix" ? "P" : slot === "suffix" ? "S" : "I"}
+    </Pill>
+  );
+}
 
-/** "P" / "S" badge in the affix colour, followed by "T2" with a space. */
-export function AffixTag({ affix, tier }: { affix?: "prefix" | "suffix"; tier?: number }) {
+/** Slot badge followed by "T2" with a space. */
+export function AffixTag({
+  affix,
+  tier,
+}: {
+  affix?: "prefix" | "suffix" | "implicit";
+  tier?: number;
+}) {
   return (
     <span className="affix-tag">
-      {affix && (
-        <Pill tone={affix} size="xs">
-          {affix === "prefix" ? "P" : "S"}
-        </Pill>
-      )}
+      {affix && <SlotPill slot={affix} />}
       {tier !== undefined && <span className="tier">T{tier}</span>}
     </span>
   );

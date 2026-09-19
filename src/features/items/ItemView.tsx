@@ -115,7 +115,7 @@ function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit"
       <span
         title={m.name ? `${m.name}${m.tags.length ? ` — ${m.tags.join(", ")}` : ""}` : undefined}
       >
-        <AffixTag affix={m.affix} tier={m.tier} />
+        <AffixTag affix={kind === "implicit" ? "implicit" : m.affix} tier={m.tier} />
       </span>
       <span className={kind === "implicit" ? "implicit" : "mod"}>
         {m.lines.map((l) => l.text).join(" / ")}

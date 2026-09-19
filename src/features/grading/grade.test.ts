@@ -4,6 +4,7 @@ import { parseItemText } from "@/domain/item-text/parse";
 import {
   effectiveTierOf,
   gradeWithRules,
+  implicitEffectiveTier,
   rollPosition,
   rulesVersion,
   tierFactor,
@@ -228,5 +229,72 @@ describe("tierFactor", () => {
     expect(tierFactorAt(2.5)).toBeCloseTo(0.7);
     expect(tierFactorAt(1.5)).toBeCloseTo(0.925);
     expect(tierFactorAt(undefined)).toBe(0.7);
+  });
+});
+
+describe("implicits", () => {
+  const goldRing = (rarity: number, suffixRarity?: number) =>
+    parseItemText(
+      [
+        "Item Class: Rings",
+        "Rarity: Rare",
+        "Agony Knuckle",
+        "Gold Ring",
+        "--------",
+        "Item Level: 82",
+        "--------",
+        "{ Implicit Modifier }",
+        `${rarity}(6-15)% increased Rarity of Items found`,
+        "--------",
+        '{ Prefix Modifier "Zaffre" (Tier: 1) — Mana }',
+        "+170(165-179) to maximum Mana",
+        ...(suffixRarity === undefined
+          ? []
+          : [
+              '{ Suffix Modifier "of Plunder" (Tier: 3) }',
+              `${suffixRarity}(11-14)% increased Rarity of Items found`,
+            ]),
+      ].join("\n"),
+    );
+  const rules = {
+    desiredMods: [
+      mod({ template: "#% increased Rarity of Items found", affix: "suffix", buildPct: 100 }),
+    ],
+  };
+
+  it("matches a desired stat that landed as the implicit, reading a max roll as T1", () => {
+    const g = gradeWithRules(rules, goldRing(15), noResolve);
+    expect(g.missed).toEqual([]);
+    expect(g.matches[0]?.tier).toBeUndefined();
+    expect(g.matches[0]).toMatchObject({
+      landedAffix: "implicit",
+      roll: 1,
+      effectiveTier: 1,
+      credit: 100,
+      modifierIndex: 0,
+    });
+    expect(g.goodCount).toBe(1);
+    expect(g.tierCounts).toEqual({ implicit: 1 });
+    expect(g.extraCount).toBe(1); // the mana prefix, not the implicit
+  });
+
+  it("reads a minimum-roll implicit as T3 — not good, but still a hit", () => {
+    expect(implicitEffectiveTier(1)).toBe(1);
+    expect(implicitEffectiveTier(0.5)).toBe(2);
+    expect(implicitEffectiveTier(0)).toBe(3);
+    const g = gradeWithRules(rules, goldRing(6), noResolve);
+    expect(g.matches[0]).toMatchObject({ landedAffix: "implicit", effectiveTier: 3, credit: 55 });
+    expect(g.goodCount).toBe(0);
+  });
+
+  it("credits the better slot when both the implicit and an explicit carry the stat", () => {
+    // Max-roll implicit (read as T1) beats a T3 suffix; the suffix stays an extra.
+    const g = gradeWithRules(rules, goldRing(15, 14), noResolve);
+    expect(g.matches).toHaveLength(1);
+    expect(g.matches[0]).toMatchObject({ landedAffix: "implicit", credit: 100 });
+    expect(g.extraCount).toBe(2);
+    // A weak implicit loses to the suffix.
+    const h = gradeWithRules(rules, goldRing(6, 14), noResolve);
+    expect(h.matches[0]).toMatchObject({ landedAffix: "suffix", tier: 3 });
   });
 });

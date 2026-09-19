@@ -2,16 +2,19 @@
  * Rule-driven modifier grading. Pure: the same rules and the same item always
  * produce the same grade, and every point is traceable to a matched modifier.
  *
- * Scheme (v3 — nothing is weighted by hand; integer points):
+ * Scheme (v4 — nothing is weighted by hand; integer points):
  *  - Each desired modifier's *desirability* is its build usage share
  *    (`buildPct / 100`, `DEFAULT_DESIRABILITY` when unknown).
  *  - Landing it earns `round(desirability × tierFactor × 100)` points. The
  *    tier factor is steep near the top (T1 1, T2 0.85, T3 0.55 …) and the
  *    *roll within the tier* nudges it: a bottom-of-range T2 is treated as a
  *    "T2.5", halfway to T3 — a real but not gigantic effect.
- *  - A desired stat is matched wherever it landed; the wish list's affix is a
- *    guess and a wrong guess must not hide a hit (`landedAffix` records the
- *    truth).
+ *  - A desired stat is matched wherever it landed — prefix, suffix or the
+ *    implicit. The wish list's affix only files the wish (a stat like item
+ *    rarity rolls as either, and a base's implicit can carry it too);
+ *    `landedAffix` records where it actually sits. An implicit has no tier,
+ *    so its roll is read across T1–T3: a max roll counts as T1, the minimum
+ *    as T3.
  *  - `score` is the sum, × `keyMultiplier` when a modifier flagged `key`
  *    landed.
  *  - The displayed grade is derived: `goodCount` (desired mods at T1/T2) plus
@@ -21,7 +24,6 @@
  * when the rules change; re-grading is an explicit action.
  */
 import type {
-  AffixKind,
   Craft,
   DesiredModifier,
   GradeMatch,
@@ -55,6 +57,8 @@ export const TIER_FACTOR_UNKNOWN = 0.7;
 export const GOOD_TIER = 2;
 /** How far a worst-possible roll pushes a tier toward the next one (0.5 → "T2.5"). */
 export const ROLL_SPAN = 0.5;
+/** An implicit's range is read as spanning this many tiers below T1: min roll → T3. */
+export const IMPLICIT_TIER_SPAN = 2;
 
 /** Factor at an integer tier. */
 export function tierFactor(tier: number | undefined): number {
@@ -101,6 +105,17 @@ export function effectiveTierOf(
   return Math.round((tier + (1 - roll) * ROLL_SPAN) * 100) / 100;
 }
 
+/** An implicit has no tier: its roll alone places it, T1 at max down to T3 at min. */
+export function implicitEffectiveTier(roll: number | undefined): number | undefined {
+  if (roll === undefined) return undefined;
+  return Math.round((1 + (1 - roll) * IMPLICIT_TIER_SPAN) * 100) / 100;
+}
+
+/** A landed desired modifier is "good" at T1/T2 — a bottom-roll T2 ("T2.5") still counts. */
+export function isGoodTier(effectiveTier: number | undefined): boolean {
+  return effectiveTier !== undefined && effectiveTier <= GOOD_TIER + ROLL_SPAN;
+}
+
 export function desirability(mod: Pick<DesiredModifier, "buildPct">): number {
   return mod.buildPct === undefined ? DEFAULT_DESIRABILITY : mod.buildPct / 100;
 }
@@ -115,7 +130,7 @@ export function gradeLabel(goodCount: number, keyPresent: boolean): string {
 
 export function rulesVersion(rules: GradeRules): string {
   const canon = JSON.stringify({
-    v: 3,
+    v: 4,
     mods: rules.desiredMods.map((m) => [
       m.template,
       m.statRef ?? "",
@@ -131,7 +146,48 @@ export function rulesVersion(rules: GradeRules): string {
   return (h >>> 0).toString(16);
 }
 
-const SKIP_KINDS = new Set<ParsedModifier["kind"]>(["implicit", "rune", "enchant"]);
+const SKIP_KINDS = new Set<ParsedModifier["kind"]>(["rune", "enchant"]);
+
+/** One place a desired stat could have landed, with what it would be worth there. */
+interface Candidate {
+  slot: "explicit" | "implicit";
+  /** Index into `item.modifiers` or, for the implicit slot, `item.implicits`. */
+  index: number;
+  mod: ParsedModifier;
+  roll: number | undefined;
+  effectiveTier: number | undefined;
+  tierFactor: number;
+}
+
+function candidatesOf(item: ParsedItem): Candidate[] {
+  const out: Candidate[] = [];
+  item.modifiers.forEach((mod, index) => {
+    if (SKIP_KINDS.has(mod.kind) || mod.kind === "implicit") return;
+    const roll = rollPosition(mod);
+    const effectiveTier = effectiveTierOf(mod.tier, roll);
+    out.push({
+      slot: "explicit",
+      index,
+      mod,
+      roll,
+      effectiveTier,
+      tierFactor: tierFactorAt(effectiveTier),
+    });
+  });
+  item.implicits.forEach((mod, index) => {
+    const roll = rollPosition(mod);
+    const effectiveTier = implicitEffectiveTier(roll);
+    out.push({
+      slot: "implicit",
+      index,
+      mod,
+      roll,
+      effectiveTier,
+      tierFactor: tierFactorAt(effectiveTier),
+    });
+  });
+  return out;
+}
 
 export function gradeWithRules(
   rules: GradeRules,
@@ -139,55 +195,49 @@ export function gradeWithRules(
   resolve: StatResolver = defaultResolver,
   now: () => string = () => new Date().toISOString(),
 ): GradeResult {
-  const used = new Set<number>();
+  const candidates = candidatesOf(item);
+  const used = new Set<Candidate>();
   const matches: GradeMatch[] = [];
   const missed: GradeResult["missed"] = [];
 
   for (const desired of rules.desiredMods) {
     const desiredRef = desired.statRef ?? resolve(desired.template);
-    // Every unused modifier carrying the stat; the one with the wished-for
-    // affix wins, otherwise the first. A guessed affix never hides a hit.
-    let found = -1;
-    for (let i = 0; i < item.modifiers.length; i++) {
-      if (used.has(i)) continue;
-      const mod = item.modifiers[i];
-      if (!mod || SKIP_KINDS.has(mod.kind)) continue;
-      const hit = mod.lines.some((l) => {
+    // Every unused slot carrying the stat is a hit; the best-tiered one is
+    // credited. Where the wish list filed the stat never hides a hit.
+    let found: Candidate | undefined;
+    for (const c of candidates) {
+      if (used.has(c)) continue;
+      const hit = c.mod.lines.some((l) => {
         if (templateKey(l.template) === templateKey(desired.template)) return true;
         const ref = resolve(l.template);
         return ref !== undefined && ref === desiredRef;
       });
       if (!hit) continue;
-      if (found < 0) found = i;
-      if (mod.affix === desired.affix) {
-        found = i;
-        break;
-      }
+      if (!found || c.tierFactor > found.tierFactor) found = c;
     }
-    if (found < 0) {
+    if (!found) {
       missed.push({ desiredId: desired.id, template: desired.template, affix: desired.affix });
       continue;
     }
     used.add(found);
-    const mod = item.modifiers[found] as ParsedModifier;
-    const roll = rollPosition(mod);
-    const effectiveTier = effectiveTierOf(mod.tier, roll);
     const d = desirability(desired);
-    const tf = tierFactorAt(effectiveTier);
-    matches.push({
+    const tf = found.tierFactor;
+    const mod = found.mod;
+    const match: GradeMatch = {
       desiredId: desired.id,
       template: desired.template,
       affix: desired.affix,
-      landedAffix: mod.affix as AffixKind | undefined,
-      tier: mod.tier,
-      roll,
-      effectiveTier,
+      landedAffix: found.slot === "implicit" ? "implicit" : mod.affix,
+      roll: found.roll,
+      effectiveTier: found.effectiveTier,
       desirability: d,
       tierFactor: Math.round(tf * 100) / 100,
       credit: Math.round(d * tf * 100),
       key: desired.key === true,
-      modifierIndex: found,
-    });
+      modifierIndex: found.index,
+    };
+    if (mod.tier !== undefined) match.tier = mod.tier;
+    matches.push(match);
   }
 
   const mult = keyMultiplierOf(rules);
@@ -198,15 +248,17 @@ export function gradeWithRules(
   const maxScore = Math.round(
     rules.desiredMods.reduce((s, m) => s + desirability(m) * 100, 0) * (anyKeyDefined ? mult : 1),
   );
-  const goodCount = matches.filter((m) => m.tier !== undefined && m.tier <= GOOD_TIER).length;
+  const goodCount = matches.filter((m) => isGoodTier(m.effectiveTier)).length;
 
   const tierCounts: Record<string, number> = {};
   for (const m of matches) {
-    const k = m.tier === undefined ? "?" : String(m.tier);
+    const k =
+      m.landedAffix === "implicit" ? "implicit" : m.tier === undefined ? "?" : String(m.tier);
     tierCounts[k] = (tierCounts[k] ?? 0) + 1;
   }
+  const usedExplicit = new Set([...used].filter((c) => c.slot !== "implicit").map((c) => c.index));
   const extraCount = item.modifiers.filter(
-    (m, i) => !used.has(i) && m.kind !== "rune" && m.kind !== "enchant",
+    (m, i) => !usedExplicit.has(i) && m.kind !== "rune" && m.kind !== "enchant",
   ).length;
 
   const suggestedTierId = (rules.outcomeTiers ?? [])

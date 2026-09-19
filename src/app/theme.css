@@ -599,6 +599,11 @@ select.input {
   border-color: rgba(158, 197, 255, 0.35);
   background: rgba(158, 197, 255, 0.08);
 }
+.pill--implicit {
+  color: var(--text-muted);
+  border-color: rgba(148, 134, 114, 0.4);
+  background: rgba(148, 134, 114, 0.1);
+}
 .pill--suffix {
   color: #d9a4ff;
   border-color: rgba(217, 164, 255, 0.35);

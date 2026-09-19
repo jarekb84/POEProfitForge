@@ -303,7 +303,7 @@ function DesiredModsTable({
                 type="button"
                 className="btn btn--ghost btn--sm"
                 style={{ padding: 0 }}
-                title="Toggle prefix / suffix"
+                title="Toggle prefix / suffix — how the wish is filed; the stat counts wherever it lands (prefix, suffix or implicit)"
                 onClick={() => onPatch(m.id, { affix: m.affix === "prefix" ? "suffix" : "prefix" })}
               >
                 <Pill tone={m.affix}>{m.affix}</Pill>
