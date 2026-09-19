@@ -4,7 +4,7 @@ import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entiti
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { ANCHOR_CURRENCIES, type CurrencyName } from "@/domain/money";
+import type { CurrencyName } from "@/domain/money";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { GradePill } from "@/features/grading/GradeView";
@@ -487,7 +487,7 @@ function CraftingStage({
         {editingRates && (
           <div className="mt">
             <RateEditor
-              currencies={[...ANCHOR_CURRENCIES, ...materialsOf(materials)]}
+              materials={materials}
               snapshot={snapshot}
               league={league}
               onClose={() => setEditingRates(false)}
