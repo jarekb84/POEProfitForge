@@ -140,7 +140,24 @@ export async function captureResult(
   await db.transaction("rw", db.items, async () => {
     const item = await db.items.get(itemId);
     if (!item) return;
-    const next = { ...item, result, resultCapturedAt: now(), grade, updatedAt: now() };
+    // A re-paste keeps what it replaces, so removed modifiers stay visible.
+    // The same text pasted twice is not a new version.
+    const history = [...(item.resultHistory ?? [])];
+    if (item.result && item.result.raw.trim() !== result.raw.trim()) {
+      history.push({
+        parsed: item.result,
+        capturedAt: item.resultCapturedAt ?? item.updatedAt,
+        grade: item.grade,
+      });
+    }
+    const next = {
+      ...item,
+      result,
+      resultCapturedAt: now(),
+      grade,
+      resultHistory: history,
+      updatedAt: now(),
+    };
     await db.items.update(itemId, { ...next, status: itemStatus(next) });
   });
 }

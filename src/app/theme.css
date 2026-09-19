@@ -1294,3 +1294,10 @@ select.input {
   color: var(--text-muted);
   font-weight: 400;
 }
+
+/* A modifier the latest capture no longer has: struck through, in the loss colour. */
+.mod-list .mod-removed .mod-removed__text {
+  color: var(--loss);
+  text-decoration: line-through;
+  opacity: 0.85;
+}

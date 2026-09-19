@@ -188,6 +188,13 @@ export interface Sale {
 
 export type ItemStatus = "base" | "crafted" | "sold";
 
+/** A result as it stood before a later re-paste replaced it, with the grade it had then. */
+export interface ResultCapture {
+  parsed: ParsedItem;
+  capturedAt: Timestamp;
+  grade?: GradeResult;
+}
+
 export interface Item {
   id: Id;
   batchId: Id;
@@ -200,10 +207,17 @@ export interface Item {
   basePrice?: FrozenMoney;
   acquiredAt: Timestamp;
   applications: MaterialApplication[];
-  /** The item as crafted. */
+  /** The item as crafted — the latest capture. */
   result?: ParsedItem;
   resultCapturedAt?: Timestamp;
   grade?: GradeResult;
+  /**
+   * Every earlier capture, oldest first, kept when a re-paste replaces
+   * `result`: a rare pasted after the additive crafting, then again after an
+   * essence or desecration that may have removed something. Optional and
+   * additive — items from before it simply have none.
+   */
+  resultHistory?: ResultCapture[];
   sale?: Sale;
   createdAt: Timestamp;
   updatedAt: Timestamp;

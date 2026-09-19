@@ -42,7 +42,7 @@ export function tierCountsText(counts: Record<string, number>): string {
 /** "T2.3" — the tier, nudged by how low the roll sat in its range; an implicit by its roll alone. */
 function landedText(m: GradeMatch): string {
   if (m.effectiveTier === undefined) return "?";
-  if (m.effectiveTier === m.tier) return `T${m.tier}`;
+  if (Number.isInteger(m.effectiveTier)) return `T${m.effectiveTier}`;
   return `T${m.effectiveTier.toFixed(1)}`;
 }
 
