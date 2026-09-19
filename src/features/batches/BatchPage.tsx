@@ -4,7 +4,7 @@ import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entiti
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { type CurrencyName, EXALTED } from "@/domain/money";
+import { ANCHOR_CURRENCIES, type CurrencyName } from "@/domain/money";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { GradePill } from "@/features/grading/GradeView";
@@ -24,7 +24,13 @@ import { matchResultToBases } from "@/features/items/match";
 import { PriceCell } from "@/features/items/PriceCell";
 import { useLeagueView } from "@/features/league/lens";
 import { refreshMarketSnapshot } from "@/features/prices/market";
-import { PriceStrip, RateChip, RateEditor } from "@/features/prices/PriceStrip";
+import {
+  AnchorPills,
+  materialsOf,
+  PriceChip,
+  PriceStrip,
+  RateEditor,
+} from "@/features/prices/PriceStrip";
 import { latestSnapshot, useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { summarize } from "@/features/summary/profit";
 import { useVariant } from "@/features/variants/variant.repo";
@@ -468,11 +474,9 @@ function CraftingStage({
         }
       >
         <div className="row row--wrap" style={{ gap: 8 }}>
-          <span className="subtle" style={{ fontSize: 12 }}>
-            1 <CurrencyIcon currency="Divine Orb" size={16} /> =
-          </span>
-          {[EXALTED, ...materials.filter((m) => m !== EXALTED)].map((c) => (
-            <RateChip
+          <AnchorPills snapshot={snapshot} onClick={() => setEditingRates(true)} />
+          {materialsOf(materials).map((c) => (
+            <PriceChip
               key={c}
               currency={c}
               snapshot={snapshot}
@@ -483,7 +487,7 @@ function CraftingStage({
         {editingRates && (
           <div className="mt">
             <RateEditor
-              currencies={[EXALTED, ...materials.filter((m) => m !== EXALTED)]}
+              currencies={[...ANCHOR_CURRENCIES, ...materialsOf(materials)]}
               snapshot={snapshot}
               league={league}
               onClose={() => setEditingRates(false)}

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { href } from "@/app/router";
 import type { Craft, Item, Variant } from "@/domain/entities";
-import { PriceStrip } from "@/features/prices/PriceStrip";
+import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
 import { MoneyText } from "@/ui/money";
 import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
@@ -51,7 +51,15 @@ export function ProfitabilityTab({
   return (
     <>
       <OutcomeTiersPanel craft={craft} />
-      <Panel flourish title="Still profitable?" right={<PriceStrip extra={materialCurrencies} />}>
+      <Panel
+        flourish
+        title="Still profitable?"
+        right={
+          <div className="row row--wrap" style={{ gap: 8 }}>
+            <MaterialPrices currencies={materialCurrencies} />
+          </div>
+        }
+      >
         {variants.length === 0 && <Empty title="No variants to price" />}
         {craft.outcomeTiers.length === 0 && variants.length > 0 && (
           <div className="warn mb" style={{ fontSize: 12.5 }}>

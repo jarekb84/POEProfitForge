@@ -1283,3 +1283,9 @@ select.input {
   flex: none;
   margin-left: 0;
 }
+
+/* The "1" and "=" inside a price or anchor pill: read as grammar, not as a value. */
+.pill__op {
+  color: var(--text-muted);
+  font-weight: 400;
+}

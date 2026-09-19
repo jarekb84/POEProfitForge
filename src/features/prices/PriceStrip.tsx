@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PriceSnapshot } from "@/domain/entities";
 import {
+  ANCHOR_CURRENCIES,
+  anchorsOf,
   CHAOS,
   type CurrencyName,
+  currencyAbbrev,
   DIVINE,
   EXALTED,
+  formatDivine,
   type Money,
   type Rates,
   rateOf,
@@ -12,17 +16,24 @@ import {
 } from "@/domain/money";
 import { useLeague } from "@/features/settings/settings.repo";
 import { IconRefresh, IconX } from "@/ui/icons";
-import { MoneyInput, SALE_CURRENCIES } from "@/ui/money";
+import { MoneyInput, MoneyText, SALE_CURRENCIES } from "@/ui/money";
 import { CurrencyIcon, relativeTime } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { commitManualRates, revertManualRate, useMarketRefresh } from "./market";
 import { isOverridden } from "./overrides";
 import { useLatestSnapshot } from "./snapshot.repo";
 
+/** Drops divine and the anchor currencies: what is left is priced per unit. */
+export function materialsOf(currencies: CurrencyName[]): CurrencyName[] {
+  return [...new Set(currencies)].filter((c) => c !== DIVINE && !ANCHOR_CURRENCIES.includes(c));
+}
+
 /**
- * Compact "1 div = …" readout with a refresh button. Lives in page headers.
- * Prices the selected league unless a `league` is given (a batch page prices
- * its batch's league, whatever is selected).
+ * The page-header price readout: the three anchors that locate any price
+ * (`1 div = N ex`, `1 div = N c`, `1 c = N ex`), any `extra` materials as
+ * per-unit prices, the league and age, and a refresh button. Clicking a pill
+ * opens the rate editor. Prices the selected league unless a `league` is
+ * given (a batch page prices its batch's league, whatever is selected).
  */
 export function PriceStrip({
   extra = [],
@@ -42,19 +53,14 @@ export function PriceStrip({
     if (error) toast.error(`Price refresh failed: ${error}`);
   }, [error, toast]);
 
-  const shown = [
-    EXALTED,
-    CHAOS,
-    ...extra.filter((c) => c !== EXALTED && c !== CHAOS && c !== DIVINE),
-  ];
+  const materials = materialsOf(extra);
+  const edit = () => setEditing(true);
 
   return (
     <div className="row row--wrap" style={{ gap: 10 }}>
-      <span className="subtle" style={{ fontSize: 12 }}>
-        1 <CurrencyIcon currency={DIVINE} size={16} /> =
-      </span>
-      {shown.map((c) => (
-        <RateChip key={c} currency={c} snapshot={snap} onClick={() => setEditing(true)} />
+      <AnchorPills snapshot={snap} onClick={edit} />
+      {materials.map((c) => (
+        <PriceChip key={c} currency={c} snapshot={snap} onClick={edit} />
       ))}
       <span
         className={`kbd-hint ${snap ? "" : "warn"}`}
@@ -75,7 +81,7 @@ export function PriceStrip({
       </button>
       {editing && (
         <RateEditor
-          currencies={shown}
+          currencies={[...ANCHOR_CURRENCIES, ...materials]}
           league={league}
           onClose={() => setEditing(false)}
           snapshot={snap}
@@ -85,21 +91,95 @@ export function PriceStrip({
   );
 }
 
-export function RateChip({
-  currency,
+/**
+ * Just the per-unit prices of some materials, for surfaces whose page header
+ * already shows the anchors (a variant card, the profitability panel).
+ * Clicking a chip opens the same rate editor.
+ */
+export function MaterialPrices({ currencies }: { currencies: CurrencyName[] }) {
+  const league = useLeague();
+  const snap = useLatestSnapshot(league);
+  const [editing, setEditing] = useState(false);
+  const materials = materialsOf(currencies);
+  if (materials.length === 0) return <span className="dim">—</span>;
+  return (
+    <>
+      {materials.map((c) => (
+        <PriceChip key={c} currency={c} snapshot={snap} onClick={() => setEditing(true)} />
+      ))}
+      {editing && (
+        <RateEditor
+          currencies={[...ANCHOR_CURRENCIES, ...materials]}
+          league={league}
+          onClose={() => setEditing(false)}
+          snapshot={snap}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * `1 div = N ex` · `1 div = N c` · `1 c = N ex`. The third is derived from
+ * the first two and has no override of its own.
+ */
+export function AnchorPills({
   snapshot,
   onClick,
 }: {
-  currency: CurrencyName;
   snapshot: PriceSnapshot | undefined;
   onClick: () => void;
 }) {
-  const r = snapshot ? rateOf(snapshot.rates, currency) : undefined;
-  const overridden = isOverridden(snapshot, currency);
-  const market = snapshot?.market ? rateOf(snapshot.market, currency) : undefined;
-  const title = overridden
-    ? `${currency}: manual override${market ? ` (market: ${perDivText(market)} / div)` : ""} — click to edit`
-    : `${currency}: ${snapshot?.market ? "market" : "manual"} rate — click to edit`;
+  const a = anchorsOf(snapshot?.rates);
+  const market = anchorsOf(snapshot?.market);
+  const state = (c: CurrencyName, marketN: number | undefined) =>
+    isOverridden(snapshot, c)
+      ? `manual override${marketN ? ` (market: ${ratioText(marketN)})` : ""}`
+      : `${snapshot?.market ? "market" : "manual"} rate`;
+  return (
+    <>
+      <AnchorPill
+        base={DIVINE}
+        unit={EXALTED}
+        n={a.exPerDiv}
+        overridden={isOverridden(snapshot, EXALTED)}
+        title={`${EXALTED}: ${state(EXALTED, market.exPerDiv)} — click to edit`}
+        onClick={onClick}
+      />
+      <AnchorPill
+        base={DIVINE}
+        unit={CHAOS}
+        n={a.chaosPerDiv}
+        overridden={isOverridden(snapshot, CHAOS)}
+        title={`${CHAOS}: ${state(CHAOS, market.chaosPerDiv)} — click to edit`}
+        onClick={onClick}
+      />
+      <AnchorPill
+        base={CHAOS}
+        unit={EXALTED}
+        n={a.exPerChaos}
+        title="Exalts per chaos — derived from the two rates beside it"
+        onClick={onClick}
+      />
+    </>
+  );
+}
+
+function AnchorPill({
+  base,
+  unit,
+  n,
+  overridden,
+  title,
+  onClick,
+}: {
+  base: CurrencyName;
+  unit: CurrencyName;
+  n: number | undefined;
+  overridden?: boolean;
+  title: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -108,18 +188,80 @@ export function RateChip({
       title={title}
       style={{ cursor: "pointer" }}
     >
-      <span className={r ? "" : "warn"}>{r ? perDivText(r) : "?"}</span>
-      <CurrencyIcon currency={currency} size={16} />
+      <span className="pill__op">1</span>
+      <CurrencyIcon currency={base} size={16} />
+      <span className="pill__op">=</span>
+      <span className={n ? "" : "warn"}>{n ? ratioText(n) : "?"}</span>
+      <CurrencyIcon currency={unit} size={16} />
     </button>
   );
 }
 
-/** "567" for cheap currencies (units per divine) or "3.2 div" for expensive ones. */
-export function perDivText(rate: number): string {
-  if (rate >= 1) return `${trim(rate)} div`;
-  return trim(1 / rate);
+/**
+ * One material as "icon = price": `[regal] = 22 ex`, with "1 ×" implied. The
+ * price is stated in whatever denomination `formatDivine` picks; the other
+ * readings (per div, in the other anchors) sit in the hover title.
+ */
+export function PriceChip({
+  currency,
+  snapshot,
+  onClick,
+}: {
+  currency: CurrencyName;
+  snapshot: PriceSnapshot | undefined;
+  onClick: () => void;
+}) {
+  const rates = snapshot?.rates;
+  const r = rates ? rateOf(rates, currency) : undefined;
+  const overridden = isOverridden(snapshot, currency);
+  const market = snapshot?.market ? rateOf(snapshot.market, currency) : undefined;
+  const state = overridden
+    ? `manual override${market && snapshot?.market ? ` (market: ${priceReadings(market, snapshot.market)[0]})` : ""}`
+    : `${snapshot?.market ? "market" : "manual"} rate`;
+  const title = [
+    currency,
+    ...(r && rates ? priceReadings(r, rates) : []),
+    `${state} — click to edit`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <button
+      type="button"
+      className={`pill ${overridden ? "pill--override" : ""}`}
+      onClick={onClick}
+      title={title}
+      style={{ cursor: "pointer" }}
+    >
+      <CurrencyIcon currency={currency} size={16} />
+      <span className="pill__op">=</span>
+      {r && rates ? (
+        <MoneyText divine={r} rates={rates} title={title} />
+      ) : (
+        <span className="warn">?</span>
+      )}
+    </button>
+  );
 }
-function trim(n: number): string {
+
+/**
+ * Every way of reading a unit price, chosen denomination first: "22 ex",
+ * "0.4 c", "0.05 div", "18 per div". Only readings with a known rate.
+ */
+export function priceReadings(divine: number, rates: Rates): string[] {
+  const shown = formatDivine(divine, rates).currency;
+  const order = [shown, ...[EXALTED, CHAOS, DIVINE].filter((c) => c !== shown)];
+  const out = order
+    .filter((c) => rateOf(rates, c) !== undefined)
+    .map((c) => `${formatDivine(divine, rates, { currency: c }).text} ${currencyAbbrev(c)}`);
+  const perDiv = 1 / divine;
+  if (perDiv >= 1) out.push(`${ratioText(perDiv)} per div`);
+  return out;
+}
+
+/** A ratio such as "476" or "8.25": enough digits to read, no trailing zeros. */
+export function ratioText(n: number): string {
+  if (!Number.isFinite(n)) return "?";
   if (n >= 100) return String(Math.round(n));
   if (n >= 10) return n.toFixed(1).replace(/\.0$/, "");
   return n.toFixed(2).replace(/\.?0+$/, "");
@@ -214,14 +356,14 @@ export function RateEditor({
               placeholder="?"
             />
             <span className="dim" style={{ fontSize: 11, minWidth: 64 }}>
-              {r && r < 1 ? `${perDivText(r)} / div` : ""}
+              {r && r < 1 ? `${ratioText(1 / r)} per div` : ""}
             </span>
             {overridden && (
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
                 style={{ padding: "1px 6px", fontSize: 11 }}
-                title={`Manual override — revert to the market rate${market ? ` (${perDivText(market)} / div)` : ""}`}
+                title={`Manual override — revert to the market rate${market ? ` (${ratioText(1 / market)} per div)` : ""}`}
                 onClick={async () => {
                   const s = await revertManualRate(c, league, snapshot);
                   onCommitted?.(s);

@@ -3,7 +3,7 @@ import type { Variant } from "@/domain/entities";
 import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
 import { SwitchBackButton } from "@/features/league/LeagueLens";
-import { PriceStrip } from "@/features/prices/PriceStrip";
+import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
 import { IconCopy, IconPlus, IconTrash, IconX } from "@/ui/icons";
@@ -143,7 +143,7 @@ function VariantDetail({ variant }: { variant: Variant }) {
 
       <div className="row row--wrap" style={{ gap: 10 }}>
         <span className="label">Material prices</span>
-        <PriceStrip extra={materials} />
+        <MaterialPrices currencies={materials} />
       </div>
 
       <div className="row row--wrap" style={{ gap: 14 }}>
