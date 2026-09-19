@@ -127,6 +127,7 @@ class Knowledge {
   private baseByName = new Map<string, BaseEntry>();
   private currencies: CurrencyEntry[] = [];
   private currencyByName = new Map<string, CurrencyEntry>();
+  private currencyByTradeTag = new Map<string, CurrencyEntry>();
 
   /** Resolves once the vendored data is parsed. Safe to call repeatedly. */
   load(): Promise<void> {
@@ -181,6 +182,7 @@ class Knowledge {
         const entry: CurrencyEntry = { name: raw.name, category, icon, tradeTag: raw.tradeTag };
         this.currencies.push(entry);
         this.currencyByName.set(raw.name, entry);
+        if (raw.tradeTag) this.currencyByTradeTag.set(raw.tradeTag, entry);
       }
     }
     const rank = new Map(COMMON_CURRENCY.map((n, i) => [n, i]));
@@ -263,6 +265,11 @@ class Knowledge {
 
   currencyIcon(name: CurrencyName): string | undefined {
     return this.currencyByName.get(name)?.icon;
+  }
+
+  /** The currency behind a trade tag as typed in item notes ("~b/o 15 divine"). */
+  currencyForTradeTag(tag: string): CurrencyEntry | undefined {
+    return this.currencyByTradeTag.get(tag.toLowerCase());
   }
 }
 

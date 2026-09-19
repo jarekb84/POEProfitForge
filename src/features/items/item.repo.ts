@@ -37,7 +37,13 @@ export async function addBaseItem(input: {
     createdAt: ts,
     updatedAt: ts,
   };
-  if (input.price && input.price.amount > 0 && input.snapshot) {
+  // A listed price whose currency has no rate stays unfrozen: the cell shows it for editing.
+  if (
+    input.price &&
+    input.price.amount > 0 &&
+    input.snapshot &&
+    rateOf(input.snapshot.rates, input.price.currency) !== undefined
+  ) {
     item.basePrice = freeze(input.price, input.snapshot.rates, input.snapshot.id);
   }
   await db.items.add(item);

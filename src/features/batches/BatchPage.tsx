@@ -20,6 +20,7 @@ import {
   removeApplication,
   useItemsInBatch,
 } from "@/features/items/item.repo";
+import { listedMoney } from "@/features/items/listing";
 import { matchResultToBases } from "@/features/items/match";
 import { PriceCell } from "@/features/items/PriceCell";
 import { useLeagueView } from "@/features/league/lens";
@@ -176,17 +177,20 @@ function AcquisitionStage({
       const parsed = parseItemText(text, {
         resolveMagicBase: ready ? (n, c) => knowledge.resolveMagicBase(n, c) : undefined,
       });
+      // A merchant-tab paste carries its buyout in the note: that is what was paid.
       const item = await addBaseItem({
         batchId: batch.id,
         variantId: variant.id,
         craftId: craft.id,
         base: parsed,
+        price: listedMoney(parsed),
+        snapshot,
       });
       setFocusId(item.id);
       if (parsed.warnings.length > 0 && parsed.rarity === "Unknown")
         toast.error("That didn't look like an item; kept it anyway.");
     },
-    [batch.id, variant.id, craft.id, ready, toast],
+    [batch.id, variant.id, craft.id, ready, snapshot, toast],
   );
   usePageItemPaste(onPaste);
 
@@ -242,7 +246,7 @@ function AcquisitionStage({
       {items.length === 0 && (
         <Empty title="No bases yet">
           Buy a base, copy it in-game (Ctrl+C with Advanced Mod Descriptions on), paste it here,
-          type what you paid.
+          type what you paid. A merchant-tab copy brings its buyout note along as the price.
         </Empty>
       )}
       <div className="list">

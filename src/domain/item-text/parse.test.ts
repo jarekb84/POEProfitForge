@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseItemText, toTemplate } from "./parse";
+import { parseItemText, parseListedPrice, toTemplate } from "./parse";
 import { displayName, prefixCount, suffixCount } from "./types";
 
 const RARE_ADVANCED = `Item Class: Rings
@@ -90,6 +90,7 @@ describe("parseItemText — advanced rare", () => {
     expect(item.requirements).toBe("Level 55");
     expect(item.corrupted).toBe(true);
     expect(item.note).toBe("~price 2 divine");
+    expect(item.listedPrice).toEqual({ amount: 2, tag: "divine" });
     expect(item.raw).toBe(RARE_ADVANCED);
     expect(item.hasAdvancedInfo).toBe(true);
     expect(item.warnings).toEqual([]);
@@ -197,5 +198,18 @@ describe("toTemplate", () => {
     expect(toTemplate("+31(31-35)% to Cold Resistance")).toBe("#% to Cold Resistance");
     expect(toTemplate("-5% to Fire Resistance")).toBe("#% to Fire Resistance");
     expect(toTemplate("12.5% increased Attack Speed")).toBe("#% increased Attack Speed");
+  });
+});
+
+describe("parseListedPrice", () => {
+  it("reads buyout and price notes and lowercases the tag", () => {
+    expect(parseListedPrice("~b/o 15 divine")).toEqual({ amount: 15, tag: "divine" });
+    expect(parseListedPrice("~price 2.5 Exalted")).toEqual({ amount: 2.5, tag: "exalted" });
+    expect(parseListedPrice("~b/o 5 chaos extra words")).toEqual({ amount: 5, tag: "chaos" });
+  });
+  it("yields nothing for non-price notes and zero prices", () => {
+    expect(parseListedPrice("keep")).toBeUndefined();
+    expect(parseListedPrice("~b/o 0 divine")).toBeUndefined();
+    expect(parseListedPrice("~b/o divine")).toBeUndefined();
   });
 });

@@ -100,9 +100,12 @@ export function parseItemText(raw: string, opts: ParseOptions = {}): ParsedItem 
           else if (line.startsWith("Unidentified")) item.unidentified = true;
         }
         break;
-      case "note":
+      case "note": {
         item.note = section.join("\n").replace(/^Note:\s*/, "");
+        const listed = parseListedPrice(item.note);
+        if (listed) item.listedPrice = listed;
         break;
+      }
       case "modifiers": {
         for (const m of parseModifierSection(section, warnings)) {
           if (m.infoLine) item.hasAdvancedInfo = true;
@@ -344,4 +347,15 @@ export function toTemplate(text: string): string {
 /** Quick check used by paste handlers: does this clipboard text look like an item? */
 export function looksLikeItemText(text: string): boolean {
   return /^\s*Item Class: /m.test(text) || /^\s*Rarity: /m.test(text);
+}
+
+/** `~b/o 15 divine` / `~price 2.5 exalted` — the trade site's note grammar. */
+const LISTED_PRICE = /^~(?:b\/o|price)\s+(\d+(?:\.\d+)?)\s+([a-z][a-z0-9-]*)/i;
+
+export function parseListedPrice(note: string): { amount: number; tag: string } | undefined {
+  const m = LISTED_PRICE.exec(note.trim());
+  if (!m?.[1] || !m[2]) return undefined;
+  const amount = Number(m[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return undefined;
+  return { amount, tag: m[2].toLowerCase() };
 }

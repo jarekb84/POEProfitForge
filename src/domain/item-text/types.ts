@@ -75,6 +75,12 @@ export interface ParsedItem {
   mirrored: boolean;
   unidentified: boolean;
   note?: string;
+  /**
+   * The asking price in the note ("~b/o 15 divine", "~price 60 exalted"),
+   * with the currency as the trade tag the note used. The knowledge seam
+   * turns the tag into a currency name.
+   */
+  listedPrice?: { amount: number; tag: string };
   /** True when the paste carried "{ Prefix Modifier ... (Tier: N) }" info lines. */
   hasAdvancedInfo: boolean;
   /** Sections we could not classify. Kept so nothing is lost. */

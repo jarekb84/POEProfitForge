@@ -4,6 +4,7 @@ import { EXALTED, type Money } from "@/domain/money";
 import { MoneyInput, MoneyText } from "@/ui/money";
 import { useToast } from "@/ui/toast";
 import { setBasePrice } from "./item.repo";
+import { listedMoney } from "./listing";
 
 /** Inline purchase price: type, Enter. Frozen against the current snapshot on commit. */
 export function PriceCell({
@@ -18,10 +19,14 @@ export function PriceCell({
   onFocused: () => void;
 }) {
   const toast = useToast();
-  const [draft, setDraft] = useState<Money>(item.basePrice ?? { amount: 0, currency: EXALTED });
-  const [dirty, setDirty] = useState(false);
+  // Nothing frozen yet but a buyout on the paste: offer it, ready to commit on Enter.
+  const listed = item.basePrice ? undefined : listedMoney(item.base);
+  const [draft, setDraft] = useState<Money>(
+    item.basePrice ?? listed ?? { amount: 0, currency: EXALTED },
+  );
+  const [dirty, setDirty] = useState(listed !== undefined);
   // Enter commits and then blurs; the ref stops the blur from committing again.
-  const dirtyRef = useRef(false);
+  const dirtyRef = useRef(listed !== undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // The row may mount (via the live query) before the parent knows which
