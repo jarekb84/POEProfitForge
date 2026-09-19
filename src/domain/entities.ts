@@ -123,13 +123,23 @@ export interface MaterialApplication {
 export interface GradeMatch {
   desiredId: Id;
   template: string;
+  /** Affix the wish list asked for. */
   affix: AffixKind;
+  /** Affix the modifier actually landed as; differs from `affix` when the guess was wrong. */
+  landedAffix?: AffixKind;
   tier?: number;
+  /**
+   * Where the roll sits inside its tier's range, 0 (worst) to 1 (best), when
+   * Advanced Mod Descriptions gave the range. Hybrids average their lines.
+   */
+  roll?: number;
+  /** Tier adjusted by roll: a bottom-of-range T2 is a "T2.5". Equals `tier` when the roll is unknown. */
+  effectiveTier?: number;
   /** buildPct / 100 (or the default when unknown). */
   desirability: number;
-  /** Multiplier for the tier it landed at (T1 = 1). */
+  /** Multiplier for the effective tier (T1 = 1). */
   tierFactor: number;
-  /** desirability × tierFactor. */
+  /** Points: round(desirability × tierFactor × 100). */
   credit: number;
   key: boolean;
   /** Index into `result.modifiers`. */
@@ -137,9 +147,9 @@ export interface GradeMatch {
 }
 
 export interface GradeResult {
-  /** Σ credit, × keyMultiplier when a key modifier landed. */
+  /** Σ credit, × keyMultiplier when a key modifier landed. Integer points. */
   score: number;
-  /** Score if every desired modifier had landed at T1. */
+  /** Score if every desired modifier had landed at a max-roll T1. Rarely reachable; not shown. */
   maxScore: number;
   /** The displayed grade: "3 good ★" — good-mod count plus the key flag. */
   label: string;

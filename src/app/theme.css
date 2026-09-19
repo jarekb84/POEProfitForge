@@ -1147,3 +1147,31 @@ select.input {
 .table tr.items__detail:hover td {
   background: var(--bg-1);
 }
+
+/* Grade explanation: inline roll bars. */
+.explain .bar {
+  display: inline-block;
+  vertical-align: middle;
+}
+.explain__missed td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* Craft rows: costs form a column regardless of what sits to their left. */
+.craft-cost {
+  margin-left: auto;
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  min-width: 250px;
+  flex: none;
+}
+.craft-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 140px;
+  flex: none;
+  margin-left: 0;
+}

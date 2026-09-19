@@ -145,10 +145,12 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
             {explain && (
               <>
                 {" "}
-                Its <b>score</b> (used to suggest an outcome tier) adds up each landed modifier's
-                build % scaled by tier — T1 full, T2 {TIER_FACTORS[2]}, T3 {TIER_FACTORS[3]}, T4{" "}
-                {TIER_FACTORS[4]}, worse {TIER_FACTOR_FLOOR}; no tier data {TIER_FACTOR_UNKNOWN} —
-                and is multiplied when a key modifier lands. Unknown build % counts as{" "}
+                Its <b>score</b> (used to suggest an outcome tier) is a sum of points: each landed
+                modifier earns its build % scaled by tier — T1 full, T2 {TIER_FACTORS[2]}, T3{" "}
+                {TIER_FACTORS[3]}, T4 {TIER_FACTORS[4]}, worse {TIER_FACTOR_FLOOR}; no tier data{" "}
+                {TIER_FACTOR_UNKNOWN} — so a 90% mod at T1 is 90 points, at T2 77. A low roll nudges
+                the tier toward the next one (a bottom-of-range T2 counts as a T2.5). The sum is
+                multiplied when a key modifier lands. Unknown build % counts as{" "}
                 {Math.round(DEFAULT_DESIRABILITY * 100)}%. Paste an item on the right to see the
                 arithmetic.
               </>

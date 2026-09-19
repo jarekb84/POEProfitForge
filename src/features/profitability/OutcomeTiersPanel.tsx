@@ -265,7 +265,7 @@ function TierEditRow({
             <NumberField
               value={score}
               min={0}
-              step={0.5}
+              step={10}
               width={60}
               onCommit={(v) => {
                 scoreRef.current = v;

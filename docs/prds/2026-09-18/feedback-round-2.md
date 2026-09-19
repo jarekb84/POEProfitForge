@@ -85,3 +85,32 @@ reopening the batch. It freezes against the current snapshot.
   for; rows expand (one at a time) into the dossier.
 - **After pasting a result**, the matched row is the only one expanded and
   is scrolled into view, so what just landed is read immediately.
+
+## H. Second batch: grading legibility, roll within tier, read-only closed batches
+
+- **Affix never hides a hit.** `+1 to Level of all Melee Skills` landed as a
+  desecrated suffix while the wish list had guessed prefix, so it was
+  "missed". A desired stat is now matched wherever it landed (same affix
+  preferred); the explain table shows the landed badge plus "(wanted P)".
+- **Integer points.** Credit is `round(build% × tierFactor × 100)`; the
+  score is the sum (× key multiplier). "0.153" reads as "15". The "/ max"
+  is gone — the maximum assumes every wished-for mod on one item and is
+  never reachable. **Outcome-tier `score ≥` values are on the new scale**
+  (×100); existing tiers need re-setting. Grades carry `rulesVersion` v3 so
+  the Re-grade button offers to redo old ones.
+- **Roll within tier.** Advanced Mod Descriptions give each value's range;
+  the roll position (0 = minimum, 1 = maximum, hybrids averaged) nudges the
+  tier toward the next one by up to `ROLL_SPAN` = 0.5: a bottom-of-range T2
+  is a "T2.5" and its factor is interpolated (0.70 instead of 0.85). A
+  max-roll T2 still scores 85, a min-roll T2 70, a max-roll T3 55. The
+  explain table shows "Landed T2.3", a roll bar with the %, and the factor.
+  Fixed-value mods have no range and keep their integer tier.
+- **Misses are a count** ("2 wanted, not on the item") that expands on click;
+  hits are what the table is for.
+- **Grade tone** follows the good-mod count / key flag, not score ÷ max.
+- **Craft rows**: the cost column has a fixed width and the paste-result
+  button sits after it, so costs line up whatever the name and pills to
+  their left.
+- **Closed batches are read-only**: no paste box or page-wide paste, no
+  apply-plan, no +material or × buttons, dossier without price editing or
+  removal. Reopen restores everything.

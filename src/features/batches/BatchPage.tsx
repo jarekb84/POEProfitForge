@@ -384,7 +384,8 @@ function CraftingStage({
     },
     [armedId, items, craft, ready, toast],
   );
-  usePageItemPaste(onPaste);
+  const readOnly = batch.stage === "done";
+  usePageItemPaste(readOnly ? undefined : onPaste);
 
   useEffect(() => {
     if (armedId === undefined) return;
@@ -486,16 +487,18 @@ function CraftingStage({
         title="Craft"
         right={
           <div className="row">
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => applyAll(false)}
-              disabled={variant.standard.length === 0 || items.length === 0}
-              title="Apply the variant's standard material plan to every item"
-            >
-              Apply plan to all {items.length}
-            </button>
-            {untouched > 0 && untouched < items.length && (
+            {!readOnly && (
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => applyAll(false)}
+                disabled={variant.standard.length === 0 || items.length === 0}
+                title="Apply the variant's standard material plan to every item"
+              >
+                Apply plan to all {items.length}
+              </button>
+            )}
+            {!readOnly && untouched > 0 && untouched < items.length && (
               <button type="button" className="btn" onClick={() => applyAll(true)}>
                 Apply to {untouched} untouched
               </button>
@@ -526,22 +529,29 @@ function CraftingStage({
           </div>
         }
       >
-        <div className="mb">
-          <PasteBox onItemText={onPaste} active={armedId !== undefined}>
-            {armedId ? (
-              <span>
-                Paste the crafted result for <b>{itemLabel(items.find((i) => i.id === armedId))}</b>
-                … (Esc to cancel)
-              </span>
-            ) : (
-              <span>
-                Paste a crafted result anywhere — it is matched to its base by base type, item
-                level, implicit roll and the modifiers (with their rolls) it kept.
-              </span>
-            )}
-          </PasteBox>
-        </div>
-        {variant.standard.length === 0 && (
+        {readOnly && (
+          <div className="subtle mb" style={{ fontSize: 12.5 }}>
+            This batch is closed — read-only. Reopen it to paste results or apply materials.
+          </div>
+        )}
+        {!readOnly && (
+          <div className="mb">
+            <PasteBox onItemText={onPaste} active={armedId !== undefined}>
+              {armedId ? (
+                <span>
+                  Paste the crafted result for{" "}
+                  <b>{itemLabel(items.find((i) => i.id === armedId))}</b>… (Esc to cancel)
+                </span>
+              ) : (
+                <span>
+                  Paste a crafted result anywhere — it is matched to its base by base type, item
+                  level, implicit roll and the modifiers (with their rolls) it kept.
+                </span>
+              )}
+            </PasteBox>
+          </div>
+        )}
+        {!readOnly && variant.standard.length === 0 && (
           <div className="warn mb" style={{ fontSize: 12 }}>
             This variant has no standard material plan.{" "}
             <a href={href({ view: "craft", craftId: craft.id, tab: "variants" })}>Define one</a> to
@@ -559,6 +569,7 @@ function CraftingStage({
               onArm={() => setArmedId((a) => (a === it.id ? undefined : it.id))}
               open={openId === it.id}
               onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
+              readOnly={readOnly}
             />
           ))}
         </div>
@@ -581,6 +592,7 @@ function CraftRow({
   onArm,
   open,
   onToggle,
+  readOnly,
 }: {
   item: Item;
   variant: Variant;
@@ -589,6 +601,8 @@ function CraftRow({
   onArm: () => void;
   open: boolean;
   onToggle: () => void;
+  /** Closed batch: no material buttons, no removal, no pasting. */
+  readOnly: boolean;
 }) {
   const toast = useToast();
   const shown = item.result ?? item.base;
@@ -619,19 +633,8 @@ function CraftRow({
     <ListRow
       open={open}
       onToggle={onToggle}
-      detail={<CraftRowDetail item={item} snapshot={snapshot} />}
+      detail={<CraftRowDetail item={item} snapshot={snapshot} readOnly={readOnly} />}
       id={`item-${item.id}`}
-      actions={
-        <button
-          type="button"
-          className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
-          onClick={onArm}
-          title="Send the next paste to this item"
-        >
-          {item.result ? "Re-paste result" : "Paste result"}
-        </button>
-      }
-      alwaysShowActions={!item.result || armed}
     >
       <ItemTitle item={shown} />
       {item.result ? <GradePill grade={item.grade} /> : <AffixPills item={item.base} />}
@@ -651,66 +654,96 @@ function CraftRow({
           >
             <CurrencyIcon currency={currency} size={16} />
             <span className="mat-chip__qty">{g.qty}</span>
-            <button
-              type="button"
-              className="mat-chip__x"
-              title={`Remove one ${currency}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                removeApplication(item.id, g.lastId);
-              }}
-            >
-              ×
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="mat-chip__x"
+                title={`Remove one ${currency}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeApplication(item.id, g.lastId);
+                }}
+              >
+                ×
+              </button>
+            )}
           </span>
         ))}
-        <span
-          className="mat-add"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          role="presentation"
-        >
-          {variant.standard.map((s) => (
-            <button
-              key={s.currency}
-              type="button"
-              className="mat-add__btn"
-              title={`+1 ${s.currency}`}
-              onClick={() => add(s.currency)}
-            >
-              <CurrencyIcon currency={s.currency} size={16} />
-            </button>
-          ))}
-          {variant.situational.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="mat-add__btn mat-add__btn--situational"
-              title={`+1 ${c} (situational)`}
-              onClick={() => add(c)}
-            >
-              <CurrencyIcon currency={c} size={16} />
-            </button>
-          ))}
-        </span>
+        {!readOnly && (
+          <span
+            className="mat-add"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            role="presentation"
+          >
+            {variant.standard.map((s) => (
+              <button
+                key={s.currency}
+                type="button"
+                className="mat-add__btn"
+                title={`+1 ${s.currency}`}
+                onClick={() => add(s.currency)}
+              >
+                <CurrencyIcon currency={s.currency} size={16} />
+              </button>
+            ))}
+            {variant.situational.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="mat-add__btn mat-add__btn--situational"
+                title={`+1 ${c} (situational)`}
+                onClick={() => add(c)}
+              >
+                <CurrencyIcon currency={c} size={16} />
+              </button>
+            ))}
+          </span>
+        )}
       </span>
 
-      <span className="lrow__meta" style={{ marginLeft: "auto" }} title="Base cost + crafting cost">
+      <span className="lrow__meta craft-cost" title="Base cost + crafting cost">
         <MoneyText divine={itemBaseCost(item)} /> <span className="dim">+</span>{" "}
         <MoneyText divine={itemCraftCost(item)} /> <span className="dim">=</span>{" "}
         <MoneyText divine={itemTotalCost(item)} />
+        {!readOnly && (
+          <span
+            className={`lrow__actions craft-actions ${!item.result || armed ? "lrow__actions--always" : ""}`}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            role="presentation"
+          >
+            <button
+              type="button"
+              className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
+              onClick={onArm}
+              title="Send the next paste to this item"
+            >
+              {item.result ? "Re-paste result" : "Paste result"}
+            </button>
+          </span>
+        )}
       </span>
     </ListRow>
   );
 }
 
-function CraftRowDetail({ item, snapshot }: { item: Item; snapshot: PriceSnapshot | undefined }) {
+function CraftRowDetail({
+  item,
+  snapshot,
+  readOnly,
+}: {
+  item: Item;
+  snapshot: PriceSnapshot | undefined;
+  readOnly: boolean;
+}) {
   return (
     <ItemDossier
       item={item}
-      mode="crafting"
+      mode={readOnly ? "readonly" : "crafting"}
       snapshot={snapshot}
       actions={
+        !readOnly &&
         !item.sale && (
           <ConfirmButton
             className="btn btn--ghost btn--sm btn--danger"

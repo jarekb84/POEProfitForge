@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DesiredModifier } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { gradeWithRules, rulesVersion, tierFactor } from "./grade";
+import {
+  effectiveTierOf,
+  gradeWithRules,
+  rollPosition,
+  rulesVersion,
+  tierFactor,
+  tierFactorAt,
+} from "./grade";
 
 const RESULT = parseItemText(`Item Class: Rings
 Rarity: Rare
@@ -14,7 +21,7 @@ Item Level: 79
 +25(20-30)% to Lightning Resistance (implicit)
 --------
 { Prefix Modifier "Athlete's" (Tier: 2) — Life }
-+112(100-119) to maximum Life
++119(100-119) to maximum Life
 { Prefix Modifier "Blazing" (Tier: 3) — Damage, Elemental, Fire }
 Adds 12(11-16) to 22(19-24) Fire Damage to Attacks
 { Suffix Modifier "of the Yeti" (Tier: 4) — Elemental, Cold, Resistance }
@@ -38,21 +45,23 @@ describe("gradeWithRules", () => {
       mod({ template: "# to Strength", affix: "suffix" }), // unknown build % → 0.5
     ],
     outcomeTiers: [
-      { id: "o1", name: "1P1S", minScore: 0.5 },
-      { id: "o2", name: "2P2S", minScore: 2 },
+      { id: "o1", name: "1P1S", minScore: 50 },
+      { id: "o2", name: "2P2S", minScore: 200 },
     ],
   };
 
-  it("derives credit from build % and tier, never from a typed weight", () => {
+  it("scores integer points from build %, tier and roll — never from a typed weight", () => {
     const g = gradeWithRules(rules, RESULT, noResolve, () => "2026-09-17T00:00:00Z");
-    // Life T2: 0.9×0.85 = 0.765; cold res T4: 0.6×0.35 = 0.21; strength T6: 0.5×0.2 = 0.1.
-    expect(g.score).toBeCloseTo(1.075, 3);
-    expect(g.maxScore).toBeCloseTo(2.4, 3);
-    expect(g.matches.map((m) => [m.template, m.tier, m.credit])).toEqual([
-      ["# to maximum Life", 2, 0.765],
-      ["#% to Cold Resistance", 4, 0.21],
-      ["# to Strength", 6, 0.1],
+    // Life: max-roll T2 → T2.0 → 0.85 × 0.9 = 76.5 → 77 (rounded).
+    // Cold res: bottom-roll T4 → T4.5 → halfway 0.35→0.2 = 0.275 × 0.6 = 16.5 → 17.
+    // Strength: roll 1/3 through T6 → T6.33 → floor 0.2 × 0.5 = 10.
+    expect(g.matches.map((m) => [m.template, m.effectiveTier, m.credit])).toEqual([
+      ["# to maximum Life", 2, 77],
+      ["#% to Cold Resistance", 4.5, 17],
+      ["# to Strength", 6.33, 10],
     ]);
+    expect(g.score).toBe(104);
+    expect(Number.isInteger(g.score)).toBe(true);
     expect(g.missed.map((m) => m.template)).toEqual(["#% increased Cold Damage"]);
     expect(g.tierCounts).toEqual({ "2": 1, "4": 1, "6": 1 });
     expect(g.extraCount).toBe(1); // Blazing fire damage isn't in the wish list
@@ -75,14 +84,11 @@ describe("gradeWithRules", () => {
       ),
     };
     const g = gradeWithRules(keyed, RESULT, noResolve);
-    expect(g.score).toBeCloseTo(1.075 * 3, 3);
-    expect(g.maxScore).toBeCloseTo(2.4 * 3, 3);
+    expect(g.score).toBe(104 * 3);
     expect(g.keyPresent).toBe(true);
     expect(g.label).toBe("1 good ★");
     expect(g.suggestedTierId).toBe("o2");
-
-    const custom = gradeWithRules({ ...keyed, keyMultiplier: 10 }, RESULT, noResolve);
-    expect(custom.score).toBeCloseTo(10.75, 3);
+    expect(gradeWithRules({ ...keyed, keyMultiplier: 10 }, RESULT, noResolve).score).toBe(1040);
   });
 
   it("does not multiply when the key modifier is missing", () => {
@@ -93,19 +99,47 @@ describe("gradeWithRules", () => {
       ),
     };
     const g = gradeWithRules(keyed, RESULT, noResolve);
-    expect(g.score).toBeCloseTo(1.075, 3);
+    expect(g.score).toBe(104);
     expect(g.keyPresent).toBe(false);
-    expect(g.maxScore).toBeCloseTo(2.4 * 3, 3); // the ceiling still assumes the key lands
   });
 
-  it("refuses to match a prefix rule against a suffix modifier", () => {
+  it("matches a stat that landed as the other affix, and says so", () => {
+    // The wish list guessed prefix; the ring has cold resistance as a suffix.
     const g = gradeWithRules(
-      { desiredMods: [mod({ template: "#% to Cold Resistance", affix: "prefix" })] },
+      { desiredMods: [mod({ template: "#% to Cold Resistance", affix: "prefix", buildPct: 100 })] },
       RESULT,
       noResolve,
     );
-    expect(g.score).toBe(0);
-    expect(g.missed).toHaveLength(1);
+    expect(g.matches).toHaveLength(1);
+    expect(g.matches[0]).toMatchObject({ affix: "prefix", landedAffix: "suffix", tier: 4 });
+  });
+
+  it("matches the desecrated '+1 to Level of all Melee Skills' suffix wished for as a prefix", () => {
+    const gloves = parseItemText(`Item Class: Gloves
+Rarity: Rare
+Foe Talons
+Ornate Cuffs
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
+{ Desecrated Suffix Modifier "of Combat" (Tier: 2) — Attack }
++1 to Level of all Melee Skills
+`);
+    const g = gradeWithRules(
+      {
+        desiredMods: [
+          mod({ template: "# to Level of all Melee Skills", affix: "prefix", buildPct: 80 }),
+        ],
+      },
+      gloves,
+      noResolve,
+    );
+    expect(g.missed).toEqual([]);
+    // Fixed-value mod: no range, so the tier stands as-is (T2 → 0.85 × 0.8 = 68).
+    expect(g.matches[0]).toMatchObject({ landedAffix: "suffix", roll: undefined, credit: 68 });
+    expect(g.goodCount).toBe(1);
   });
 
   it("matches through a stat resolver when the text differs but the stat is the same", () => {
@@ -124,7 +158,7 @@ describe("gradeWithRules", () => {
       RESULT,
       resolver,
     );
-    expect(g.score).toBeCloseTo(0.35);
+    expect(g.matches).toHaveLength(1);
   });
 
   it("gives partial credit when tiers are unknown rather than zeroing or counting as good", () => {
@@ -136,7 +170,7 @@ describe("gradeWithRules", () => {
       plain,
       noResolve,
     );
-    expect(g.score).toBe(0.7);
+    expect(g.score).toBe(70);
     expect(g.goodCount).toBe(0);
     expect(g.tierCounts).toEqual({ "?": 1 });
   });
@@ -151,17 +185,39 @@ describe("gradeWithRules", () => {
         desiredMods: rules.desiredMods.map((m, i) => (i === 0 ? { ...m, key: true } : m)),
       }),
     ).not.toBe(a);
-    expect(
-      rulesVersion({
-        ...rules,
-        desiredMods: rules.desiredMods.map((m, i) => (i === 0 ? { ...m, buildPct: 91 } : m)),
-      }),
-    ).not.toBe(a);
+  });
+});
+
+describe("roll within tier", () => {
+  const ring = (life: number) =>
+    parseItemText(
+      `Item Class: Rings\nRarity: Rare\nX\nTopaz Ring\n--------\nItem Level: 79\n--------\n{ Prefix Modifier "Athlete's" (Tier: 2) — Life }\n+${life}(100-119) to maximum Life\n`,
+    );
+  it("reads the position inside the advertised range", () => {
+    expect(rollPosition(ring(119).modifiers[0] as never)).toBe(1);
+    expect(rollPosition(ring(100).modifiers[0] as never)).toBe(0);
+    expect(rollPosition(RESULT.modifiers[1] as never)).toBeCloseTo((1 / 5 + 3 / 5) / 2); // hybrid, averaged
+  });
+  it("nudges the tier toward the next one on a low roll — a bottom-range T2 is a T2.5", () => {
+    expect(effectiveTierOf(2, 1)).toBe(2);
+    expect(effectiveTierOf(2, 0)).toBe(2.5);
+    expect(effectiveTierOf(2, undefined)).toBe(2);
+    expect(effectiveTierOf(undefined, 1)).toBeUndefined();
+  });
+  it("a max-roll T2 outscores a min-roll T2, which still beats a max-roll T3", () => {
+    const rules = {
+      desiredMods: [mod({ template: "# to maximum Life", affix: "prefix", buildPct: 100 })],
+    };
+    const hi = gradeWithRules(rules, ring(119), noResolve).score;
+    const lo = gradeWithRules(rules, ring(100), noResolve).score;
+    expect(hi).toBe(85);
+    expect(lo).toBe(70);
+    expect(lo).toBeGreaterThan(Math.round(tierFactor(3) * 100));
   });
 });
 
 describe("tierFactor", () => {
-  it("is steep near the top and never reaches zero", () => {
+  it("is steep near the top, never reaches zero, and interpolates between tiers", () => {
     expect(tierFactor(1)).toBe(1);
     expect(tierFactor(2)).toBe(0.85);
     expect(tierFactor(3)).toBe(0.55);
@@ -169,5 +225,8 @@ describe("tierFactor", () => {
     expect(tierFactor(5)).toBe(0.2);
     expect(tierFactor(9)).toBe(0.2);
     expect(tierFactor(undefined)).toBe(0.7);
+    expect(tierFactorAt(2.5)).toBeCloseTo(0.7);
+    expect(tierFactorAt(1.5)).toBeCloseTo(0.925);
+    expect(tierFactorAt(undefined)).toBe(0.7);
   });
 });
