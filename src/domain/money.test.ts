@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  anchorsOf,
   CHAOS,
+  CHAOS_BAND_DIVINE,
   DIVINE,
+  denominationFor,
   EXALTED,
   formatDivine,
   freeze,
   fromDivine,
   MissingRateError,
+  perDivineEntry,
   type Rates,
   ratio,
   resolveRateEntries,
   toDivine,
+  unitsPerDivine,
 } from "./money";
 
 // One exalt = 1/400 div, one chaos = 1/12 div. Deliberately unlike each other.
@@ -43,35 +48,126 @@ describe("toDivine / freeze", () => {
   });
 });
 
+describe("denominationFor", () => {
+  // League start: 1 div = 80 ex = 8 chaos.
+  const START: Rates = { [EXALTED]: 1 / 80, [CHAOS]: 1 / 8 };
+  const ex = (n: number, r: Rates) => n * (r[EXALTED] as number);
+
+  it("states divines from one divine up, chaos in the middle band, exalts below", () => {
+    expect(denominationFor(1, RATES)).toBe(DIVINE);
+    expect(denominationFor(0.99, RATES)).toBe(CHAOS);
+    expect(denominationFor(CHAOS_BAND_DIVINE, RATES)).toBe(CHAOS);
+    expect(denominationFor(CHAOS_BAND_DIVINE - 1e-9, RATES)).toBe(EXALTED);
+    expect(denominationFor(-0.5, RATES)).toBe(CHAOS);
+  });
+
+  it("uses ratios of a divine, so the bands hold at league-start rates too", () => {
+    expect(denominationFor(ex(12, START), START)).toBe(EXALTED);
+    expect(denominationFor(ex(30, START), START)).toBe(CHAOS);
+  });
+
+  it("shows zero in exalts", () => {
+    expect(denominationFor(0, RATES)).toBe(EXALTED);
+    expect(formatDivine(0, RATES)).toMatchObject({ text: "0", currency: EXALTED });
+  });
+
+  it("falls through when a band's currency has no rate", () => {
+    const noChaos: Rates = { [EXALTED]: 1 / 400 };
+    expect(denominationFor(0.5, noChaos)).toBe(EXALTED);
+    const noEx: Rates = { [CHAOS]: 1 / 12 };
+    expect(denominationFor(0.01, noEx)).toBe(CHAOS);
+    expect(denominationFor(0.5, undefined)).toBe(DIVINE);
+    expect(denominationFor(0, undefined)).toBe(DIVINE);
+  });
+
+  it("lets a caller force the sub-divine unit", () => {
+    expect(denominationFor(0.5, RATES, EXALTED)).toBe(EXALTED);
+    expect(denominationFor(0.01, RATES, CHAOS)).toBe(CHAOS);
+    expect(denominationFor(2, RATES, CHAOS)).toBe(DIVINE);
+  });
+});
+
 describe("formatDivine", () => {
-  it("shows divines at or above one divine", () => {
+  it("shows divines at or above one divine, whole numbers without decimals", () => {
     expect(formatDivine(12.345, RATES)).toMatchObject({ text: "12.3", currency: DIVINE });
     expect(formatDivine(1.005, RATES)).toMatchObject({ text: "1.01", currency: DIVINE });
     expect(formatDivine(250.4, RATES)).toMatchObject({ text: "250", currency: DIVINE });
+    expect(formatDivine(2, RATES)).toMatchObject({ text: "2", currency: DIVINE });
   });
 
-  it("falls back to exalts below one divine so 0.01 div never appears", () => {
+  it("uses chaos in the middle band and exalts below it, so 0.01 div never appears", () => {
     expect(formatDivine(0.01, RATES)).toMatchObject({ text: "4", currency: EXALTED });
-    expect(formatDivine(0.5, RATES)).toMatchObject({ text: "200", currency: EXALTED });
+    expect(formatDivine(0.5, RATES)).toMatchObject({ text: "6", currency: CHAOS });
     expect(formatDivine(0.00125, RATES)).toMatchObject({ text: "0.5", currency: EXALTED });
   });
 
   it("keeps sign, and shows divines when no small-unit rate is known", () => {
     expect(formatDivine(-0.5, RATES)).toMatchObject({
-      text: "-200",
-      currency: EXALTED,
+      text: "-6",
+      currency: CHAOS,
       negative: true,
     });
     expect(formatDivine(0.5, undefined)).toMatchObject({ text: "0.5", currency: DIVINE });
     expect(formatDivine(2, RATES, { signed: true }).text).toBe("+2");
-    expect(formatDivine(0, RATES)).toMatchObject({ text: "0", currency: DIVINE });
   });
 
-  it("honours an explicit small unit", () => {
-    expect(formatDivine(0.5, RATES, { smallUnit: CHAOS })).toMatchObject({
-      text: "6",
+  it("honours an explicit small unit or a forced currency", () => {
+    expect(formatDivine(0.5, RATES, { smallUnit: EXALTED })).toMatchObject({
+      text: "200",
+      currency: EXALTED,
+    });
+    expect(formatDivine(0.01, RATES, { currency: CHAOS })).toMatchObject({
+      text: "0.1",
       currency: CHAOS,
     });
+  });
+
+  it("round-trips a price through the display path without drift", () => {
+    // A material priced at 2.1 c reads as 2.1 c again from its divine rate.
+    const rates: Rates = { [CHAOS]: 1 / 8, "Perfect Essence of the Mind": 2.1 * (1 / 8) };
+    expect(formatDivine(rates["Perfect Essence of the Mind"] as number, rates)).toMatchObject({
+      text: "2.1",
+      currency: CHAOS,
+    });
+    // 3 × 79 ex reads as exalts, not "0.5 div".
+    expect(formatDivine(3 * 79 * (1 / 400), { [EXALTED]: 1 / 400 })).toMatchObject({
+      text: "237",
+      currency: EXALTED,
+    });
+  });
+});
+
+describe("anchors", () => {
+  it("derives exalts per chaos from the two per-divine rates", () => {
+    expect(anchorsOf(RATES)).toEqual({ exPerDiv: 400, chaosPerDiv: 12, exPerChaos: 400 / 12 });
+  });
+
+  it("is absent when either rate is missing", () => {
+    expect(anchorsOf({ [EXALTED]: 1 / 400 })).toEqual({
+      exPerDiv: 400,
+      chaosPerDiv: undefined,
+      exPerChaos: undefined,
+    });
+    expect(anchorsOf(undefined).exPerChaos).toBeUndefined();
+  });
+
+  it("maps '1 div = 480 ex' to ex = 1/480 and prices materials through it", () => {
+    const { rates } = resolveRateEntries(
+      [
+        perDivineEntry(EXALTED, 480),
+        { currency: "Perfect Regal Orb", value: { amount: 22, currency: EXALTED } },
+      ],
+      RATES,
+    );
+    expect(rates[EXALTED]).toBeCloseTo(1 / 480);
+    expect(rates["Perfect Regal Orb"]).toBeCloseTo(22 / 480);
+    expect(rates[CHAOS]).toBeUndefined(); // untouched rows do not commit
+    expect(unitsPerDivine(rates, EXALTED)).toBeCloseTo(480);
+  });
+
+  it("treats a blank or zero anchor as not typed", () => {
+    const { rates } = resolveRateEntries([perDivineEntry(EXALTED, 0)], RATES);
+    expect(rates).toEqual({});
   });
 });
 

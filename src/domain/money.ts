@@ -87,6 +87,47 @@ export function resolveRateEntries(
   return { rates, missing };
 }
 
+/**
+ * "1 div = N units" — the direction the user reads and types anchor rates in.
+ * Maps to the `RateEntry` `resolveRateEntries` expects (one unit = 1/N div).
+ */
+export function perDivineEntry(currency: CurrencyName, unitsPerDivine: number): RateEntry {
+  const amount =
+    Number.isFinite(unitsPerDivine) && unitsPerDivine > 0 ? 1 / unitsPerDivine : Number.NaN;
+  return { currency, value: { amount, currency: DIVINE } };
+}
+
+/** How many units of `currency` one divine buys, when its rate is known. */
+export function unitsPerDivine(
+  rates: Rates | undefined,
+  currency: CurrencyName,
+): number | undefined {
+  const r = rates ? rateOf(rates, currency) : undefined;
+  return r === undefined ? undefined : 1 / r;
+}
+
+/**
+ * The three ratios that locate any price: exalts and chaos per divine, and
+ * exalts per chaos. The last is derived from the first two, never stored, and
+ * absent when either is missing.
+ */
+export interface Anchors {
+  exPerDiv?: number;
+  chaosPerDiv?: number;
+  exPerChaos?: number;
+}
+
+export function anchorsOf(rates: Rates | undefined): Anchors {
+  const exPerDiv = unitsPerDivine(rates, EXALTED);
+  const chaosPerDiv = unitsPerDivine(rates, CHAOS);
+  const exPerChaos =
+    exPerDiv !== undefined && chaosPerDiv !== undefined ? exPerDiv / chaosPerDiv : undefined;
+  return { exPerDiv, chaosPerDiv, exPerChaos };
+}
+
+/** Currencies whose rates are read as anchors ("1 div = N"), never as prices. */
+export const ANCHOR_CURRENCIES: readonly CurrencyName[] = [EXALTED, CHAOS];
+
 export class MissingRateError extends Error {
   constructor(public readonly currency: CurrencyName) {
     super(`No rate for ${currency}`);
@@ -108,7 +149,11 @@ export interface FormattedMoney {
 }
 
 export interface FormatOptions {
-  /** Denomination to fall back to when the value is under one divine. */
+  /**
+   * Denomination for anything under one divine, instead of letting
+   * `denominationFor` choose between chaos and exalts. For callers that must
+   * echo a unit the user picked.
+   */
   smallUnit?: CurrencyName;
   /** Force a currency instead of choosing one. */
   currency?: CurrencyName;
@@ -117,9 +162,36 @@ export interface FormatOptions {
 }
 
 /**
- * Chooses how to show a divine figure: whole/fractional divines when it is at
- * least one divine, otherwise the equivalent in `smallUnit` (default: exalts)
- * when a rate for it is known. `0.01 div` is never shown when `45 ex` can be.
+ * Below this fraction of a divine a figure is stated in exalts; from here up
+ * to one divine it is stated in chaos (when a chaos rate is known). A ratio,
+ * not an absolute, so it holds at league start (1 div = 80 ex) as well as
+ * mid-league (1 div = 500 ex). Set from the user's own numbers (~80 ex of a
+ * 400-ex divine); flip to 1 to retire the chaos band altogether.
+ */
+export const CHAOS_BAND_DIVINE = 1 / 5;
+
+/**
+ * The one rule for how any figure is stated: divines from one divine up,
+ * chaos in the middle band, exalts below it and for zero. A band whose
+ * currency has no rate falls through to the next one that does; divines are
+ * the last resort. `smallUnit` replaces both sub-divine bands.
+ */
+export function denominationFor(
+  divine: number,
+  rates: Rates | undefined,
+  smallUnit?: CurrencyName,
+): CurrencyName {
+  const abs = Math.abs(divine);
+  if (abs >= 1) return DIVINE;
+  const known = (c: CurrencyName) => (rates && rateOf(rates, c) !== undefined ? c : undefined);
+  if (smallUnit) return known(smallUnit) ?? DIVINE;
+  const order = abs >= CHAOS_BAND_DIVINE ? [CHAOS, EXALTED] : [EXALTED, CHAOS];
+  return order.map(known).find((c) => c !== undefined) ?? DIVINE;
+}
+
+/**
+ * Renders a divine figure in the denomination `denominationFor` picks (or the
+ * one forced by `currency`). `0.01 div` is never shown when `45 ex` can be.
  */
 export function formatDivine(
   divine: number,
@@ -128,22 +200,9 @@ export function formatDivine(
 ): FormattedMoney {
   const negative = divine < 0;
   const abs = Math.abs(divine);
-  const smallUnit = opts.smallUnit ?? EXALTED;
-  const smallRate = rates ? rateOf(rates, smallUnit) : undefined;
-
-  let currency: CurrencyName;
-  let value: number;
-  if (opts.currency) {
-    currency = opts.currency;
-    const r = rates ? rateOf(rates, currency) : currency === DIVINE ? 1 : undefined;
-    value = r === undefined ? Number.NaN : abs / r;
-  } else if (abs >= 1 || abs === 0 || smallRate === undefined) {
-    currency = DIVINE;
-    value = abs;
-  } else {
-    currency = smallUnit;
-    value = abs / smallRate;
-  }
+  const currency = opts.currency ?? denominationFor(divine, rates, opts.smallUnit);
+  const r = rates ? rateOf(rates, currency) : currency === DIVINE ? 1 : undefined;
+  const value = r === undefined ? Number.NaN : abs / r;
 
   const rounded = roundForDisplay(value, currency);
   const sign = negative ? "-" : opts.signed && rounded > 0 ? "+" : "";
