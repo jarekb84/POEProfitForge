@@ -42,7 +42,7 @@ import { summarize } from "@/features/summary/profit";
 import { useVariant } from "@/features/variants/variant.repo";
 import { knowledge } from "@/knowledge";
 import { IconArrowRight, IconRefresh, IconTrash } from "@/ui/icons";
-import { ConfirmButton, InlineText } from "@/ui/inputs";
+import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
 import {
@@ -70,6 +70,13 @@ export function BatchPage({ batchId }: { batchId: string }) {
   return (
     <>
       <Header batch={batch} craft={craft} variant={variant} items={items} />
+      <div className="mb" style={{ marginTop: -6 }}>
+        <NotesField
+          value={batch.notes}
+          onCommit={(notes) => updateBatch(batch.id, { notes })}
+          placeholder="How this run went — what hit, what it cost, what you'd do differently…"
+        />
+      </div>
       {batch.stage === "acquisition" ? (
         <AcquisitionStage batch={batch} craft={craft} variant={variant} items={items} />
       ) : (

@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { IconEdit } from "./icons";
+import { IconEdit, IconPlus } from "./icons";
 
 /** Click-to-edit text. Enter commits, Escape reverts, blur commits. */
 export function InlineText({
@@ -64,6 +64,82 @@ export function InlineText({
       {value || <span className="dim">{placeholder}</span>}
       <IconEdit className="inline-edit__pen" />
     </Tag>
+  );
+}
+
+/**
+ * Optional free-text notes — learnings, why a variant was a bad idea, what to
+ * try next. Absent until asked for: a small "+ Notes" button when empty, the
+ * text itself (click to edit) once written. Multi-line: Enter is a newline,
+ * Ctrl+Enter or blur commits, Escape reverts. Emptying the text removes it.
+ */
+export function NotesField({
+  value,
+  onCommit,
+  placeholder = "What did this teach you? Why did it work, or not?",
+}: {
+  value: string | undefined;
+  onCommit: (v: string | undefined) => void;
+  placeholder?: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value ?? "");
+  useEffect(() => {
+    if (!editing) setDraft(value ?? "");
+  }, [value, editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const next = draft.trim();
+    if (next !== (value ?? "")) onCommit(next || undefined);
+  };
+
+  if (editing) {
+    return (
+      <textarea
+        className="input notes__editor"
+        value={draft}
+        placeholder={placeholder}
+        rows={Math.min(14, Math.max(4, draft.split("\n").length + 1))}
+        // biome-ignore lint/a11y/noAutofocus: entering edit mode should place the caret
+        autoFocus
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+            (e.target as HTMLTextAreaElement).blur();
+          if (e.key === "Escape") {
+            setDraft(value ?? "");
+            setEditing(false);
+          }
+        }}
+      />
+    );
+  }
+  if (!value) {
+    return (
+      <button
+        type="button"
+        className="btn btn--ghost btn--sm notes__add"
+        onClick={() => setEditing(true)}
+        title="Add notes"
+      >
+        <IconPlus /> Notes
+      </button>
+    );
+  }
+  return (
+    <div
+      className="notes inline-edit"
+      onClick={() => setEditing(true)}
+      onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
+      title="Click to edit"
+      role="button"
+      tabIndex={0}
+    >
+      <div className="notes__text">{value}</div>
+      <IconEdit className="inline-edit__pen" />
+    </div>
   );
 }
 

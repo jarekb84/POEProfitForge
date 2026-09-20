@@ -109,6 +109,8 @@ export interface Batch {
   /** Sequential per league, matching how batches were numbered in the spreadsheet. */
   number: number;
   label?: string;
+  /** Free text: what this run taught, why it went the way it did. */
+  notes?: string;
   stage: BatchStage;
   /** Rates currently used to price material applications. Refreshed deliberately. */
   craftSnapshotId?: Id;

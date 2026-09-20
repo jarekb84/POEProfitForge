@@ -1255,6 +1255,34 @@ select.input {
   opacity: 1;
 }
 
+/* Notes: prose, not data — body font, muted, wraps, keeps the author's line breaks. */
+.notes {
+  align-items: flex-start;
+  max-width: 78ch;
+  padding: 6px 8px;
+  margin-left: -8px;
+  cursor: text;
+}
+.notes__text {
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.notes:hover .notes__text {
+  color: var(--text);
+}
+.notes__editor {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 78ch;
+  width: 100%;
+}
+.notes__add {
+  align-self: flex-start;
+}
+
 /* Summary item table: rows expand into the item dossier. */
 .items__row {
   cursor: pointer;

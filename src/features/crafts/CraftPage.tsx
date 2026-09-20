@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Item, Variant } from "@/domain/entities";
-import { BatchTimes, VariantLabel } from "@/features/batches/BatchMeta";
-import { createBatch, deleteBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
+import { BatchLists } from "@/features/batches/BatchList";
+import { createBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
 import { ResearchTab } from "@/features/grading/ResearchTab";
 import { useItemsForCraft } from "@/features/items/item.repo";
 import { LensBadge, SwitchBackButton } from "@/features/league/LeagueLens";
@@ -14,9 +14,9 @@ import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
 import { AddVariantButton, VariantCard } from "@/features/variants/VariantCard";
 import { createVariant, useVariants } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
-import { ConfirmButton, InlineText } from "@/ui/inputs";
+import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
-import { Empty, LeagueHeading, ListRow, Panel, Pill, Tabs } from "@/ui/primitives";
+import { Empty, LeagueHeading, Panel, Tabs } from "@/ui/primitives";
 import { deleteCraft, updateCraft, useCraft } from "./craft.repo";
 import { LinksBar } from "./LinksBar";
 
@@ -103,6 +103,11 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
           links={craft.links}
           onChange={(links) => updateCraft(craft.id, { links })}
         />
+        <NotesField
+          value={craft.notes}
+          onCommit={(notes) => updateCraft(craft.id, { notes })}
+          placeholder="What this craft taught you — weights, what sold, what to try next…"
+        />
         {lastLeague && (
           <span className="subtle" style={{ fontSize: 12.5 }} title="Was this worth it before?">
             Last league — {lastLeague.league}: {lastLeague.line.items} items,{" "}
@@ -137,7 +142,8 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
                 key={v.id}
                 variant={v}
                 onStartBatch={startBatch && (() => startBatch(v))}
-                batchCount={(batches ?? []).filter((b) => b.variantId === v.id).length}
+                batches={(batches ?? []).filter((b) => b.variantId === v.id)}
+                byBatch={byBatch}
               />
             ))}
             {variants && variants.length === 0 && (
@@ -216,92 +222,4 @@ function lastLeagueLine(
   if (!first) return undefined;
   const [league, bs] = first;
   return { league, line: summarize(itemsInBatches(items, bs)) };
-}
-
-/** Open batches, then the closed ones under a "Closed" label. */
-function BatchLists({
-  batches,
-  variantById,
-  byBatch,
-}: {
-  batches: Batch[];
-  variantById: Map<string, Variant>;
-  byBatch: ReturnType<typeof groupBy<string>>;
-}) {
-  const open = batches.filter((b) => b.stage !== "done");
-  const done = batches.filter((b) => b.stage === "done");
-  return (
-    <>
-      <BatchList batches={open} variantById={variantById} byBatch={byBatch} />
-      {done.length > 0 && (
-        <>
-          <div className="label" style={{ margin: "14px 0 6px" }}>
-            Closed
-          </div>
-          <BatchList batches={done} variantById={variantById} byBatch={byBatch} />
-        </>
-      )}
-    </>
-  );
-}
-
-function BatchList({
-  batches,
-  variantById,
-  byBatch,
-}: {
-  batches: Batch[];
-  variantById: Map<string, Variant>;
-  byBatch: ReturnType<typeof groupBy<string>>;
-}) {
-  if (batches.length === 0) return null;
-  return (
-    <div className="list">
-      {batches.map((b) => {
-        const p = byBatch.get(b.id);
-        const stageTone =
-          b.stage === "acquisition" ? "prefix" : b.stage === "crafting" ? "gold" : "muted";
-        return (
-          <ListRow
-            key={b.id}
-            onActivate={() => navigate({ view: "batch", batchId: b.id })}
-            actions={
-              <ConfirmButton
-                className="btn btn--ghost btn--sm btn--icon btn--danger"
-                title="Delete this batch and its items"
-                confirmText="!"
-                onConfirm={() => deleteBatch(b.id)}
-              >
-                <IconTrash />
-              </ConfirmButton>
-            }
-          >
-            <a
-              className="lrow__title"
-              href={href({ view: "batch", batchId: b.id })}
-              style={{ color: "inherit" }}
-            >
-              Batch #{b.number}
-              {b.label ? ` — ${b.label}` : ""}
-            </a>
-            <Pill tone={stageTone}>{b.stage}</Pill>
-            <VariantLabel name={variantById.get(b.variantId)?.name} />
-            <span className="lrow__meta">{p ? `${p.items} items · ${p.sold} sold` : "empty"}</span>
-            <BatchTimes batch={b} />
-            {p && p.cost > 0 && (
-              <span className="lrow__meta">
-                cost <MoneyText divine={p.cost} />
-              </span>
-            )}
-            {p && p.sold > 0 && (
-              <Pill tone={p.profit >= 0 ? "gain" : "loss"}>
-                <MoneyText divine={p.profit} signed tone="none" />{" "}
-                {p.profit >= 0 ? "Profit" : "Loss"}
-              </Pill>
-            )}
-          </ListRow>
-        );
-      })}
-    </div>
-  );
 }

@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
-import type { Variant } from "@/domain/entities";
+import type { Batch, Variant } from "@/domain/entities";
 import { type CurrencyName, EXALTED, type Money } from "@/domain/money";
+import { BatchLists } from "@/features/batches/BatchList";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
 import { SwitchBackButton } from "@/features/league/LeagueLens";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
+import type { ProfitLine } from "@/features/summary/profit";
 import { knowledge } from "@/knowledge";
 import { IconCopy, IconPlus, IconTrash, IconX } from "@/ui/icons";
-import { Autocomplete, ConfirmButton, InlineText, NumberField } from "@/ui/inputs";
+import { Autocomplete, ConfirmButton, InlineText, NotesField, NumberField } from "@/ui/inputs";
 import { MoneyInput, MoneyText } from "@/ui/money";
 import { CurrencyIcon, ListRow, useKnowledge } from "@/ui/primitives";
 import { projectVariantCost } from "./projectedCost";
@@ -16,13 +18,17 @@ import { deleteVariant, duplicateVariant, updateVariant } from "./variant.repo";
 export function VariantCard({
   variant,
   onStartBatch,
-  batchCount,
+  batches,
+  byBatch,
 }: {
   variant: Variant;
   /** Absent while the lens is on another league: batches start only in the selected one. */
   onStartBatch: (() => void) | undefined;
-  batchCount: number;
+  /** This variant's batches in the viewed league, for the count and the list on request. */
+  batches: Batch[];
+  byBatch: Map<string, ProfitLine>;
 }) {
+  const batchCount = batches.length;
   const [open, setOpen] = useState(variant.standard.length === 0);
   const rates = useRates();
   const cost = useMemo(() => projectVariantCost(variant, rates), [variant, rates]);
@@ -59,7 +65,7 @@ export function VariantCard({
         </>
       }
       alwaysShowActions
-      detail={<VariantDetail variant={variant} />}
+      detail={<VariantDetail variant={variant} batches={batches} byBatch={byBatch} />}
     >
       <span className="lrow__title">{variant.name}</span>
       <span className="mat-icons" title="Standard material plan">
@@ -85,6 +91,11 @@ export function VariantCard({
       <span className="lrow__meta">
         {batchCount} batch{batchCount === 1 ? "" : "es"}
       </span>
+      {variant.notes && (
+        <span className="lrow__meta dim" title={variant.notes}>
+          notes
+        </span>
+      )}
       <span
         className="lrow__meta"
         title="Projected per-item cost at current prices (materials + base estimate)"
@@ -98,10 +109,20 @@ export function VariantCard({
   );
 }
 
-function VariantDetail({ variant }: { variant: Variant }) {
+function VariantDetail({
+  variant,
+  batches,
+  byBatch,
+}: {
+  variant: Variant;
+  batches: Batch[];
+  byBatch: Map<string, ProfitLine>;
+}) {
   const rates = useRates();
   const cost = useMemo(() => projectVariantCost(variant, rates), [variant, rates]);
   const [showShares, setShowShares] = useState(false);
+  // The theory next to the practice: this variant's batches, one click away while taking notes.
+  const [showBatches, setShowBatches] = useState(false);
   const materials = useMemo(
     () => [...new Set([...variant.standard.map((s) => s.currency), ...variant.situational])],
     [variant.standard, variant.situational],
@@ -202,6 +223,35 @@ function VariantDetail({ variant }: { variant: Variant }) {
             ))}
           </tbody>
         </table>
+      )}
+
+      <NotesField
+        value={variant.notes}
+        onCommit={(notes) => updateVariant(variant.id, { notes })}
+        placeholder="Why this variant, and what it taught you…"
+      />
+
+      {batches.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => setShowBatches((s) => !s)}
+          >
+            {showBatches
+              ? "Hide batches"
+              : `Show ${batches.length} batch${batches.length === 1 ? "" : "es"}`}
+          </button>
+          {showBatches && (
+            <BatchLists
+              batches={batches}
+              variantById={new Map([[variant.id, variant]])}
+              byBatch={byBatch}
+              showVariant={false}
+            />
+          )}
+        </div>
       )}
     </div>
   );
