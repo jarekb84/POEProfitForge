@@ -73,6 +73,39 @@ export function matchResultToBases(result: ParsedItem, pool: Item[]): Item[] {
   return out;
 }
 
+/**
+ * True when every item's base is the same item as far as the game shows it:
+ * name, base, item level, implicit roll, every modifier roll, quality and
+ * sockets. Eighteen white quarterstaffs bought for the same craft are exactly
+ * this, and a result pasted for one of them cannot be told from the others —
+ * so any of them may take it.
+ */
+export function indistinguishableBases(items: Item[]): boolean {
+  const first = items[0];
+  if (!first) return false;
+  const key = (p: ParsedItem) =>
+    [resultFingerprint(p), p.quality ?? "", p.sockets ?? "", p.corrupted].join("#");
+  const k = key(first.base);
+  return items.every((it) => key(it.base) === k);
+}
+
+const RARITY_RANK: Partial<Record<ParsedItem["rarity"], number>> = { Normal: 0, Magic: 1, Rare: 2 };
+
+/**
+ * Bases in `pool` that `pasted` looks like a *crafted* version of: it fits
+ * as a result (same base, ilvl, implicit, surviving mods) and its rarity is
+ * higher than theirs. A white base pasted again after a transmute is this,
+ * not a second purchase.
+ */
+export function craftedFromBases(pasted: ParsedItem, pool: Item[]): Item[] {
+  const rank = RARITY_RANK[pasted.rarity];
+  if (rank === undefined) return [];
+  return matchResultToBases(pasted, pool).filter((it) => {
+    const r = RARITY_RANK[it.base.rarity];
+    return r !== undefined && r < rank;
+  });
+}
+
 /** Items whose captured result (or base, if not yet crafted) is exactly this item. */
 export function matchExactItem(pasted: ParsedItem, pool: Item[]): Item[] {
   const key = resultFingerprint(pasted);

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { baseMatchScore, matchExactItem, matchResultToBases, textMatches } from "./match";
+import {
+  baseMatchScore,
+  craftedFromBases,
+  indistinguishableBases,
+  matchExactItem,
+  matchResultToBases,
+  textMatches,
+} from "./match";
 
 const base = (implicit: number, ilvl = 79) =>
   parseItemText(`Item Class: Rings
@@ -112,6 +119,64 @@ Item Level: 82
     // The amulet shares the modifier but not the base type; ilvl mismatch would also disqualify.
     expect(matchResultToBases(result(25), pool).map((i) => i.id)).toEqual(["a"]);
     expect(matchResultToBases(result(25), [item("c", base(25, 80))])).toEqual([]);
+  });
+});
+
+const white = (sockets = "S S") =>
+  parseItemText(`Item Class: Quarterstaves
+Rarity: Normal
+Bolting Quarterstaff
+--------
+Physical Damage: 44-90
+Critical Hit Chance: 10.00%
+--------
+Sockets: ${sockets}
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Damage, Elemental, Lightning }
+100% of Physical Damage Converted to Lightning Damage (implicit)
+`);
+
+const transmuted = parseItemText(`Item Class: Quarterstaves
+Rarity: Magic
+Bolting Quarterstaff of Stunning
+--------
+Physical Damage: 44-90
+Critical Hit Chance: 10.00%
+--------
+Sockets: S S
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Damage, Elemental, Lightning }
+100% of Physical Damage Converted to Lightning Damage (implicit)
+--------
+{ Suffix Modifier "of Stunning" (Tier: 1) — Stun }
+40(35-40)% increased Stun Buildup
+`);
+
+describe("bulk-bought white bases", () => {
+  it("are indistinguishable, so a transmuted one can go to any of them", () => {
+    const pool = [item("a", white()), item("b", white()), item("c", white())];
+    const hits = matchResultToBases(transmuted, pool);
+    expect(hits).toHaveLength(3);
+    expect(indistinguishableBases(hits)).toBe(true);
+  });
+
+  it("are told apart by sockets, so the user is asked", () => {
+    const hits = matchResultToBases(transmuted, [item("a", white()), item("b", white("S"))]);
+    expect(hits).toHaveLength(2);
+    expect(indistinguishableBases(hits)).toBe(false);
+  });
+
+  it("recognise their own crafted version pasted as if it were a new base", () => {
+    const pool = [item("a", white()), item("b", base(25))];
+    expect(craftedFromBases(transmuted, pool).map((i) => i.id)).toEqual(["a"]);
+    // A second white base of the same kind is a purchase, not a result.
+    expect(craftedFromBases(white(), pool)).toEqual([]);
+    // A rare pasted over a magic base is its crafted version too.
+    expect(craftedFromBases(result(25), pool).map((i) => i.id)).toEqual(["b"]);
   });
 });
 

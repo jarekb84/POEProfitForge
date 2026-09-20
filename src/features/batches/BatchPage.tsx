@@ -21,7 +21,11 @@ import {
   useItemsInBatch,
 } from "@/features/items/item.repo";
 import { listedMoney } from "@/features/items/listing";
-import { matchResultToBases } from "@/features/items/match";
+import {
+  craftedFromBases,
+  indistinguishableBases,
+  matchResultToBases,
+} from "@/features/items/match";
 import { PriceCell } from "@/features/items/PriceCell";
 import { useLeagueView } from "@/features/league/lens";
 import { refreshMarketSnapshot } from "@/features/prices/market";
@@ -177,6 +181,15 @@ function AcquisitionStage({
       const parsed = parseItemText(text, {
         resolveMagicBase: ready ? (n, c) => knowledge.resolveMagicBase(n, c) : undefined,
       });
+      // A base pasted again after its first orb is a result, not a purchase:
+      // recording it as a second base would double the spend.
+      const crafted = craftedFromBases(parsed, items);
+      if (crafted.length > 0) {
+        toast.error(
+          `That looks like ${itemLabel(crafted[0])} after crafting, not a new base. Start crafting, then paste it again to record it as the result.`,
+        );
+        return;
+      }
       // A merchant-tab paste carries its buyout in the note: that is what was paid.
       const item = await addBaseItem({
         batchId: batch.id,
@@ -190,7 +203,7 @@ function AcquisitionStage({
       if (parsed.warnings.length > 0 && parsed.rarity === "Unknown")
         toast.error("That didn't look like an item; kept it anyway.");
     },
-    [batch.id, variant.id, craft.id, ready, snapshot, toast],
+    [batch.id, variant.id, craft.id, items, ready, snapshot, toast],
   );
   usePageItemPaste(onPaste);
 
@@ -370,7 +383,14 @@ function CraftingStage({
           items.filter((i) => !i.result),
         );
         if (candidates.length === 1) target = candidates[0];
-        else if (candidates.length > 1) {
+        else if (candidates.length > 1 && indistinguishableBases(candidates)) {
+          // Identical bases (white quarterstaffs bought in bulk): the oldest
+          // takes the result — nothing on the item could tell them apart.
+          target = candidates[0];
+          toast.notify(
+            `${candidates.length} identical bases — recorded on the oldest. Use “Paste result” on a row to pick another.`,
+          );
+        } else if (candidates.length > 1) {
           toast.error(
             `${candidates.length} bases match this result — click “Paste result” on the right row first.`,
           );
