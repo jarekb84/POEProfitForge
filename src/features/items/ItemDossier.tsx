@@ -1,13 +1,13 @@
-import { type ReactNode, useState } from "react";
-import type { Item, PriceSnapshot, ResultCapture } from "@/domain/entities";
+import type { ReactNode } from "react";
+import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { GradeExplain } from "@/features/grading/GradeView";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { CurrencyIcon, relativeTime } from "@/ui/primitives";
-import { diffModifiers } from "./diff";
-import { ItemDetail, type PriorCapture } from "./ItemView";
+import { CurrencyIcon } from "@/ui/primitives";
+import { CaptureHistory } from "./CaptureHistory";
+import { ItemDetail } from "./ItemView";
 import { removeApplication, scrapItem } from "./item.repo";
 import { PriceCell } from "./PriceCell";
 
@@ -34,15 +34,7 @@ export function ItemDossier({
   const cost = itemTotalCost(item);
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
   const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
-  const history = item.resultHistory ?? [];
-  // What capture `i` (history index; history.length = the current result) is compared against.
-  const priorOf = (i: number): PriorCapture => {
-    const h = history[i - 1];
-    return h ? { item: h.parsed, grade: h.grade } : { item: item.base };
-  };
-  const removedNow = item.result
-    ? diffModifiers(priorOf(history.length).item, item.result).removed.length
-    : 0;
+  const captures = (item.resultHistory?.length ?? 0) + (item.result ? 1 : 0);
   return (
     <div className="stack">
       <div className="row row--between row--wrap">
@@ -80,20 +72,27 @@ export function ItemDossier({
 
       <div className="grid-2">
         <div className="stack" style={{ gap: 6 }}>
-          <div className="label row" style={{ gap: 8 }}>
-            Base as bought
-            {mode === "crafting" && snapshot ? (
-              <PriceCell item={item} snapshot={snapshot} autoFocus={false} onFocused={noop} />
-            ) : item.basePrice ? (
-              <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />
-            ) : (
-              <span className="dim">no price</span>
-            )}
-            <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>
-              {new Date(item.acquiredAt).toLocaleString()}
-            </span>
+          <div
+            className="label"
+            title="The base, then what each paste changed. Click a key for the whole capture."
+          >
+            History
           </div>
-          <ItemDetail item={item.base} />
+          <CaptureHistory
+            item={item}
+            baseHeader={
+              <>
+                {mode === "crafting" && snapshot ? (
+                  <PriceCell item={item} snapshot={snapshot} autoFocus={false} onFocused={noop} />
+                ) : item.basePrice ? (
+                  <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />
+                ) : (
+                  <span className="dim">no price</span>
+                )}
+                <span className="dim">{new Date(item.acquiredAt).toLocaleString()}</span>
+              </>
+            }
+          />
         </div>
         <div className="stack" style={{ gap: 6 }}>
           <div className="label row" style={{ gap: 8 }}>
@@ -103,27 +102,21 @@ export function ItemDossier({
                 {new Date(item.resultCapturedAt).toLocaleString()}
               </span>
             )}
-            {history.length > 0 && (
+            {captures > 1 && (
               <span
                 className="dim"
                 style={{ textTransform: "none", letterSpacing: 0 }}
-                title="Re-pasted results; every earlier capture is kept below"
+                title="Re-pasted results; every earlier capture is in the history"
               >
-                · capture {history.length + 1}
-              </span>
-            )}
-            {removedNow > 0 && (
-              <span className="loss" style={{ textTransform: "none", letterSpacing: 0 }}>
-                −{removedNow} removed
+                · capture {captures}
               </span>
             )}
           </div>
           {item.result ? (
-            <ItemDetail item={item.result} previous={priorOf(history.length)} />
+            <ItemDetail item={item.result} />
           ) : (
             <span className="dim">Not captured yet.</span>
           )}
-          {history.length > 0 && <EarlierCaptures history={history} priorOf={priorOf} />}
         </div>
       </div>
 
@@ -189,41 +182,5 @@ export function ScrapButton({ itemId }: { itemId: string }) {
     >
       Scrap
     </ConfirmButton>
-  );
-}
-
-/** The re-pasted results before the current one, one click from being read in full. */
-function EarlierCaptures({
-  history,
-  priorOf,
-}: {
-  history: ResultCapture[];
-  priorOf: (i: number) => PriorCapture;
-}) {
-  const [open, setOpen] = useState<number>();
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      <div className="row row--wrap" style={{ gap: 6 }}>
-        <span className="dim" style={{ fontSize: 11.5 }}>
-          Earlier captures
-        </span>
-        {history.map((h, i) => (
-          <button
-            key={h.capturedAt}
-            type="button"
-            className={`btn btn--sm ${open === i ? "" : "btn--ghost"}`}
-            onClick={() => setOpen((o) => (o === i ? undefined : i))}
-            title={new Date(h.capturedAt).toLocaleString()}
-          >
-            {i + 1} · {relativeTime(h.capturedAt)}
-          </button>
-        ))}
-      </div>
-      {open !== undefined && history[open] && (
-        <div className="inset" style={{ padding: 8 }}>
-          <ItemDetail item={history[open].parsed} previous={priorOf(open)} />
-        </div>
-      )}
-    </div>
   );
 }

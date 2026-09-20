@@ -1300,9 +1300,64 @@ select.input {
   font-weight: 400;
 }
 
-/* A modifier the latest capture no longer has: struck through, in the loss colour. */
-.mod-list .mod-removed .mod-removed__text {
+/* ---------------------------------------------------------------------------
+ * Capture history: the base, then one section per paste with what it changed.
+ * Key column on the left (a button that opens the whole capture), delta
+ * lines on the right. A thin rule between sections is the only chrome.
+ * ------------------------------------------------------------------------- */
+.hist {
+  display: flex;
+  flex-direction: column;
+}
+.hist__sec {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.hist__sec:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.hist__key {
+  justify-content: center;
+  min-width: 44px;
+  padding-left: 6px;
+  padding-right: 6px;
+  /* Body font: the display face draws a "1" that reads as a Roman I. */
+  font-family: var(--font-body);
+  font-variant: small-caps;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.hist__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* The +/−/~ column: a fixed-width glyph so lines align whatever the sign. */
+.hist__sign {
+  display: inline-block;
+  width: 12px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-dim);
+}
+.hist__sign--added {
+  color: var(--gain);
+}
+.hist__sign--removed {
   color: var(--loss);
+}
+.hist__sign--changed {
+  color: var(--text-muted);
+}
+.hist__gone {
   text-decoration: line-through;
-  opacity: 0.85;
+  opacity: 0.75;
 }
