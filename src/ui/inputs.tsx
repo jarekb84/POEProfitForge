@@ -84,9 +84,16 @@ export function NotesField({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
+  // Thirty bullet points are worth keeping, not worth the screen: long notes
+  // rest at two lines with a "more" toggle.
+  const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!editing) setDraft(value ?? "");
   }, [value, editing]);
+  // The peek skips blank lines: a heading and its first bullet, not a heading and a gap.
+  const lines = (value ?? "").split("\n").filter((l) => l.trim());
+  const long = lines.length > NOTES_PEEK_LINES || (value?.length ?? 0) > 220;
+  const shown = long && !expanded ? lines.slice(0, NOTES_PEEK_LINES).join("\n") : value;
 
   const commit = () => {
     setEditing(false);
@@ -129,19 +136,33 @@ export function NotesField({
     );
   }
   return (
-    <div
-      className="notes inline-edit"
-      onClick={() => setEditing(true)}
-      onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
-      title="Click to edit"
-      role="button"
-      tabIndex={0}
-    >
-      <div className="notes__text">{value}</div>
-      <IconEdit className="inline-edit__pen" />
+    <div className="stack" style={{ gap: 2 }}>
+      <div
+        className="notes inline-edit"
+        onClick={() => setEditing(true)}
+        onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
+        title="Click to edit"
+        role="button"
+        tabIndex={0}
+      >
+        <div className={`notes__text ${long && !expanded ? "notes__text--peek" : ""}`}>{shown}</div>
+        <IconEdit className="inline-edit__pen" />
+      </div>
+      {long && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm notes__more"
+          onClick={() => setExpanded((x) => !x)}
+        >
+          {expanded ? "less" : "… more"}
+        </button>
+      )}
     </div>
   );
 }
+
+/** Lines of a long note shown while collapsed. */
+const NOTES_PEEK_LINES = 2;
 
 /** Number field that commits on blur/Enter and never fights the user mid-typing. */
 export function NumberField({

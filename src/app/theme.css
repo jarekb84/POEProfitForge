@@ -1279,8 +1279,23 @@ select.input {
   max-width: 78ch;
   width: 100%;
 }
-.notes__add {
+.notes__add,
+.notes__more {
   align-self: flex-start;
+}
+.notes__more {
+  color: var(--text-dim);
+  padding: 0 4px;
+  min-height: 0;
+  line-height: 18px;
+}
+/* Collapsed: the first two lines, then the "more" control. */
+.notes__text--peek {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Summary item table: rows expand into the item dossier. */
