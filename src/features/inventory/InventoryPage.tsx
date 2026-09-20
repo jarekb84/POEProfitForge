@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { itemTotalCost } from "@/domain/entities";
+import { itemActive, itemTotalCost } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import {
   CHAOS,
@@ -13,9 +13,9 @@ import {
 } from "@/domain/money";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { GradePill } from "@/features/grading/GradeView";
-import { ItemDossier } from "@/features/items/ItemDossier";
+import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
-import { recordSale, undoSale } from "@/features/items/item.repo";
+import { recordSale, undoSale, unscrapItem } from "@/features/items/item.repo";
 import { matchExactItem, textMatches } from "@/features/items/match";
 import { itemsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";
@@ -39,7 +39,7 @@ import {
 } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 
-type Tab = "unsold" | "sold";
+type Tab = "unsold" | "sold" | "scrapped";
 
 export function InventoryPage() {
   // The lens decides which league's stock this is; under "All leagues" each
@@ -79,7 +79,7 @@ export function InventoryPage() {
       if (hits.length === 0) return toast.error("No tracked item matches that paste.");
       const hit = hits[0];
       if (!hit) return;
-      setTab(hit.sale ? "sold" : "unsold");
+      setTab(hit.sale ? "sold" : hit.scrapped ? "scrapped" : "unsold");
       setQ("");
       setCraftFilter("");
       setHighlight(hit.id);
@@ -90,7 +90,9 @@ export function InventoryPage() {
   usePageItemPaste(onPaste);
 
   const filtered = useMemo(() => {
-    const list = (items ?? []).filter((i) => (tab === "sold" ? !!i.sale : !i.sale));
+    const list = (items ?? []).filter((i) =>
+      tab === "sold" ? !!i.sale : tab === "scrapped" ? !!i.scrapped : itemActive(i),
+    );
     return list
       .filter((i) => !craftFilter || i.craftId === craftFilter)
       .filter((i) => !variantFilter || i.variantId === variantFilter)
@@ -109,8 +111,13 @@ export function InventoryPage() {
     [items],
   );
 
-  const unsoldCount = (items ?? []).filter((i) => !i.sale).length;
-  const soldCount = (items ?? []).length - unsoldCount;
+  const unsoldCount = (items ?? []).filter(itemActive).length;
+  const soldCount = (items ?? []).filter((i) => i.sale).length;
+  const scrappedCount = (items ?? []).filter((i) => i.scrapped).length;
+  // The scrapped tab exists only once something has been scrapped.
+  useEffect(() => {
+    if (tab === "scrapped" && scrappedCount === 0) setTab("unsold");
+  }, [tab, scrappedCount]);
 
   const context = (it: Item) =>
     `${craftName.get(it.craftId) ?? "?"} · ${variantName.get(it.variantId) ?? "?"} · #${batchNumber.get(it.batchId) ?? "?"}`;
@@ -222,10 +229,21 @@ export function InventoryPage() {
           tabs={[
             { id: "unsold", label: "Unsold", count: unsoldCount },
             { id: "sold", label: "Sold", count: soldCount },
+            ...(scrappedCount > 0
+              ? [{ id: "scrapped" as const, label: "Scrapped", count: scrappedCount }]
+              : []),
           ]}
         />
         {filtered.length === 0 && (
-          <Empty title={tab === "unsold" ? "Nothing waiting to sell" : "No sales yet"} />
+          <Empty
+            title={
+              tab === "unsold"
+                ? "Nothing waiting to sell"
+                : tab === "sold"
+                  ? "No sales yet"
+                  : "Nothing scrapped"
+            }
+          />
         )}
         {sections.map(([sectionLeague, list]) => (
           <LeagueSection
@@ -299,13 +317,14 @@ function InventoryRow({
   const [open, setOpen] = useState(highlighted);
   const shown = item.result ?? item.base;
   const cost = itemTotalCost(item);
-  const profit = item.sale ? item.sale.price.divine - cost : undefined;
+  const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
 
   return (
     <div style={highlighted ? { outline: "2px solid var(--gold)", borderRadius: 6 } : undefined}>
       <ListRow
         open={open}
         onToggle={() => setOpen((o) => !o)}
+        className={item.scrapped ? "lrow--scrapped" : undefined}
         detail={
           <ItemDossier
             item={item}
@@ -320,6 +339,17 @@ function InventoryRow({
                     Undo sale
                   </button>
                 )}
+                {item.scrapped && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => unscrapItem(item.id)}
+                    title="Put it back in play"
+                  >
+                    Unscrap
+                  </button>
+                )}
+                {itemActive(item) && <ScrapButton itemId={item.id} />}
                 <a
                   className="btn btn--ghost btn--sm"
                   href={href({ view: "batch", batchId: item.batchId })}
@@ -331,7 +361,7 @@ function InventoryRow({
           />
         }
         actions={
-          !item.sale ? (
+          itemActive(item) ? (
             <SaleEntry item={item} snapshot={snapshot} autoFocus={highlighted} onSold={onSold} />
           ) : undefined
         }
@@ -354,6 +384,15 @@ function InventoryRow({
             {profit !== undefined && (
               <Pill tone={profit >= 0 ? "gain" : "loss"}>
                 <MoneyText divine={profit} signed tone="none" /> {profit >= 0 ? "Profit" : "Loss"}
+              </Pill>
+            )}
+          </>
+        ) : item.scrapped ? (
+          <>
+            <span className="lrow__meta">scrapped · {relativeTime(item.scrapped.at)}</span>
+            {profit !== undefined && (
+              <Pill tone="loss">
+                <MoneyText divine={profit} signed tone="none" /> Loss
               </Pill>
             )}
           </>

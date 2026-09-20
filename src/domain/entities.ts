@@ -186,7 +186,12 @@ export interface Sale {
   soldAt: Timestamp;
 }
 
-export type ItemStatus = "base" | "crafted" | "sold";
+/**
+ * "scrapped": vendored for gold — not worth crafting further or never sold.
+ * Its costs stay in the batch as a loss; it leaves the crafting and selling
+ * lists. Reversible.
+ */
+export type ItemStatus = "base" | "crafted" | "sold" | "scrapped";
 
 /** A result as it stood before a later re-paste replaced it, with the grade it had then. */
 export interface ResultCapture {
@@ -219,6 +224,8 @@ export interface Item {
    */
   resultHistory?: ResultCapture[];
   sale?: Sale;
+  /** Set when the item was scrapped; cleared by un-scrapping. Never coexists with a sale. */
+  scrapped?: { at: Timestamp };
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -266,8 +273,14 @@ export function itemRevenue(item: Item): number | undefined {
   return item.sale?.price.divine;
 }
 
-export function itemStatus(item: Pick<Item, "result" | "sale">): ItemStatus {
+export function itemStatus(item: Pick<Item, "result" | "sale" | "scrapped">): ItemStatus {
   if (item.sale) return "sold";
+  if (item.scrapped) return "scrapped";
   if (item.result) return "crafted";
   return "base";
+}
+
+/** Still in play: neither sold nor scrapped. What crafting and selling lists show. */
+export function itemActive(item: Pick<Item, "sale" | "scrapped">): boolean {
+  return !item.sale && !item.scrapped;
 }

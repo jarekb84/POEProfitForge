@@ -88,6 +88,17 @@ describe("summarize — two-snapshot profit", () => {
     expect(line.profit).toBeCloseTo(-3);
   });
 
+  it("keeps a scrapped item's cost as a loss and does not count it as waiting to sell", () => {
+    const line = summarize([
+      item({ baseDiv: 1, craftDiv: 1, soldDiv: 5 }),
+      item({ baseDiv: 1, craftDiv: 0.5, scrapped: { at: "2026-09-03T00:00:00Z" } }),
+    ]);
+    expect(line.scrapped).toBe(1);
+    expect(line.unsold).toBe(0);
+    expect(line.cost).toBeCloseTo(3.5);
+    expect(line.profit).toBeCloseTo(1.5);
+  });
+
   it("has no multiple when nothing cost anything", () => {
     expect(summarize([item({ soldDiv: 2 })]).multiple).toBeUndefined();
     expect(summarize([]).profit).toBe(0);

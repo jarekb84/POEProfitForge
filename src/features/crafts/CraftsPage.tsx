@@ -135,6 +135,11 @@ function CraftStats({ league, line: p }: { league: string | undefined; line: Pro
         </Pill>
       )}
       {p.unsold > 0 && <Pill tone="muted">{p.unsold} unsold</Pill>}
+      {p.scrapped > 0 && (
+        <Pill tone="muted" title="Vendored for gold; their cost is in the profit figure">
+          {p.scrapped} scrapped
+        </Pill>
+      )}
     </span>
   );
 }

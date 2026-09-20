@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
 import type { GradeResult } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { addBaseItem, captureResult } from "./item.repo";
+import { addBaseItem, captureResult, scrapItem, unscrapItem } from "./item.repo";
 
 const ring = (mods: string) =>
   parseItemText(
@@ -47,6 +47,20 @@ describe("captureResult keeps every earlier capture", () => {
       grade: { score: 1 },
     });
     expect(stored?.base.raw).toBe(BASE.raw); // the base is never touched
+  });
+
+  it("scrapping leaves the item's costs and captures in place and is reversible", async () => {
+    const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
+    await captureResult(item.id, FULL, grade(1));
+    await scrapItem(item.id);
+    let stored = await db.items.get(item.id);
+    expect(stored?.status).toBe("scrapped");
+    expect(stored?.scrapped?.at).toBeTruthy();
+    expect(stored?.result?.raw).toBe(FULL.raw);
+    await unscrapItem(item.id);
+    stored = await db.items.get(item.id);
+    expect(stored?.status).toBe("crafted");
+    expect(stored?.scrapped).toBeUndefined();
   });
 
   it("does not record the same text pasted twice as a new version", async () => {

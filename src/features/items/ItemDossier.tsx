@@ -3,11 +3,12 @@ import type { Item, PriceSnapshot, ResultCapture } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { GradeExplain } from "@/features/grading/GradeView";
 import { IconTrash } from "@/ui/icons";
+import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { CurrencyIcon, relativeTime } from "@/ui/primitives";
 import { diffModifiers } from "./diff";
 import { ItemDetail, type PriorCapture } from "./ItemView";
-import { removeApplication } from "./item.repo";
+import { removeApplication, scrapItem } from "./item.repo";
 import { PriceCell } from "./PriceCell";
 
 /**
@@ -31,7 +32,8 @@ export function ItemDossier({
   actions?: ReactNode;
 }) {
   const cost = itemTotalCost(item);
-  const profit = item.sale ? item.sale.price.divine - cost : undefined;
+  // A scrapped item's cost is a realized loss, not sunk-until-sold.
+  const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
   const history = item.resultHistory ?? [];
   // What capture `i` (history index; history.length = the current result) is compared against.
   const priorOf = (i: number): PriorCapture => {
@@ -52,6 +54,12 @@ export function ItemDossier({
               <MoneyText divine={cost} />
             </b>
           </span>
+          {item.scrapped && profit !== undefined && (
+            <span className="loss" title="Vendored for gold; the cost stays as a loss">
+              scrapped {new Date(item.scrapped.at).toLocaleDateString()} ·{" "}
+              <MoneyText divine={profit} signed tone="none" /> loss
+            </span>
+          )}
           {item.sale && (
             <>
               <span className="subtle">
@@ -166,6 +174,23 @@ export function ItemDossier({
 }
 
 const noop = () => {};
+
+/**
+ * Vendor it for gold: out of the crafting and selling lists, costs kept as a
+ * loss. Two clicks, reversible — unlike Remove, which deletes the spend.
+ */
+export function ScrapButton({ itemId }: { itemId: string }) {
+  return (
+    <ConfirmButton
+      className="btn btn--ghost btn--sm"
+      title="Scrap: vendored for gold. Its cost stays in the batch as a loss; it leaves the lists. Reversible."
+      confirmText="Scrap?"
+      onConfirm={() => scrapItem(itemId)}
+    >
+      Scrap
+    </ConfirmButton>
+  );
+}
 
 /** The re-pasted results before the current one, one click from being read in full. */
 function EarlierCaptures({

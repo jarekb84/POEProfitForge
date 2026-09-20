@@ -174,7 +174,13 @@ function LeagueSummary({
         <Tile
           label="Unsold"
           text={String(total.unsold)}
-          sub={total.unsold > 0 ? "sunk cost until sold" : "all sold"}
+          sub={
+            total.unsold > 0
+              ? `sunk cost until sold${total.scrapped > 0 ? ` · ${total.scrapped} scrapped` : ""}`
+              : total.scrapped > 0
+                ? `all sold · ${total.scrapped} scrapped`
+                : "all sold"
+          }
         />
         {losses > 0 && (
           <Tile
@@ -316,6 +322,7 @@ function GroupRow({
       <span className="lrow__title">{label}</span>
       <span className="lrow__meta">
         {line.items} items · {line.sold} sold{line.unsold > 0 ? ` · ${line.unsold} unsold` : ""}
+        {line.scrapped > 0 ? ` · ${line.scrapped} scrapped` : ""}
       </span>
       <span className="lrow__meta">
         rev <MoneyText divine={line.revenue} />
@@ -422,7 +429,7 @@ function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string,
       <tbody>
         {items.map((it) => {
           const cost = itemTotalCost(it);
-          const profit = it.sale ? it.sale.price.divine - cost : undefined;
+          const profit = it.sale ? it.sale.price.divine - cost : it.scrapped ? -cost : undefined;
           const days = daysToSell(it);
           const vsTier = saleVsTier(it, craftById.get(it.craftId));
           const open = openId === it.id;
@@ -459,7 +466,7 @@ function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string,
                   {it.sale ? (
                     <MoneyAsPaid money={it.sale.price} divine={it.sale.price.divine} />
                   ) : (
-                    <span className="dim">unsold</span>
+                    <span className="dim">{it.scrapped ? "scrapped" : "unsold"}</span>
                   )}
                 </td>
                 <td className="r">

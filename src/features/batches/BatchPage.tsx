@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
+import { itemActive, itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import type { CurrencyName } from "@/domain/money";
@@ -9,7 +9,7 @@ import { useCraft } from "@/features/crafts/craft.repo";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { GradePill } from "@/features/grading/GradeView";
 import { gradeItem } from "@/features/grading/grade";
-import { ItemDossier } from "@/features/items/ItemDossier";
+import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemDetail, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import {
   addBaseItem,
@@ -18,6 +18,7 @@ import {
   captureResult,
   deleteItem,
   removeApplication,
+  unscrapItem,
   useItemsInBatch,
 } from "@/features/items/item.repo";
 import { listedMoney } from "@/features/items/listing";
@@ -51,6 +52,7 @@ import {
   Panel,
   Pill,
   relativeTime,
+  Tabs,
   useKnowledge,
 } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
@@ -123,6 +125,12 @@ function Header({
       <div className="row" style={{ gap: 14 }}>
         <span className="subtle">
           {totals.items} item{totals.items === 1 ? "" : "s"}
+          {totals.scrapped > 0 && (
+            <span className="dim" title="Vendored for gold; their cost stays in the batch">
+              {" "}
+              · {totals.scrapped} scrapped
+            </span>
+          )}
         </span>
         <span className="subtle" title="Base spend (frozen at purchase)">
           bases <MoneyText divine={totals.baseCost} />
@@ -361,6 +369,30 @@ function CraftingStage({
   const [openId, setOpenId] = useState<string>();
   const [editingRates, setEditingRates] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Sold and scrapped rows step aside: the resting list is what is still being worked on.
+  const [filter, setFilter] = useState<ItemFilter>("active");
+  const counts = useMemo(
+    () => ({
+      active: items.filter(itemActive).length,
+      sold: items.filter((i) => i.sale).length,
+      scrapped: items.filter((i) => i.scrapped).length,
+      all: items.length,
+    }),
+    [items],
+  );
+  const shownItems = useMemo(
+    () =>
+      items.filter((i) =>
+        filter === "all"
+          ? true
+          : filter === "sold"
+            ? !!i.sale
+            : filter === "scrapped"
+              ? !!i.scrapped
+              : itemActive(i),
+      ),
+    [items, filter],
+  );
 
   const materials = useMemo(
     () => [
@@ -380,7 +412,7 @@ function CraftingStage({
       if (!target) {
         const candidates = matchResultToBases(
           parsed,
-          items.filter((i) => !i.result),
+          items.filter((i) => !i.result && itemActive(i)),
         );
         if (candidates.length === 1) target = candidates[0];
         else if (candidates.length > 1 && indistinguishableBases(candidates)) {
@@ -452,7 +484,9 @@ function CraftingStage({
 
   const applyAll = async (onlyUntouched: boolean) => {
     if (!snapshot) return toast.error("No craft-time prices.");
-    const targets = items.filter((i) => !i.sale && (!onlyUntouched || i.applications.length === 0));
+    const targets = items.filter(
+      (i) => itemActive(i) && (!onlyUntouched || i.applications.length === 0),
+    );
     try {
       const n = await applyPlanToItems(
         targets.map((i) => i.id),
@@ -465,8 +499,9 @@ function CraftingStage({
     }
   };
 
-  const untouched = items.filter((i) => i.applications.length === 0).length;
-  const allCaptured = items.length > 0 && items.every((i) => i.result);
+  const active = items.filter(itemActive);
+  const untouched = active.filter((i) => i.applications.length === 0).length;
+  const allCaptured = active.length > 0 && active.every((i) => i.result);
 
   return (
     <>
@@ -531,13 +566,13 @@ function CraftingStage({
                 type="button"
                 className="btn btn--primary"
                 onClick={() => applyAll(false)}
-                disabled={variant.standard.length === 0 || items.length === 0}
-                title="Apply the variant's standard material plan to every item"
+                disabled={variant.standard.length === 0 || active.length === 0}
+                title="Apply the variant's standard material plan to every item still in play"
               >
-                Apply plan to all {items.length}
+                Apply plan to all {active.length}
               </button>
             )}
-            {!readOnly && untouched > 0 && untouched < items.length && (
+            {!readOnly && untouched > 0 && untouched < active.length && (
               <button type="button" className="btn" onClick={() => applyAll(true)}>
                 Apply to {untouched} untouched
               </button>
@@ -597,8 +632,25 @@ function CraftingStage({
             enable bulk apply.
           </div>
         )}
+        {counts.all > counts.active && (
+          <Tabs<ItemFilter>
+            value={filter}
+            onChange={setFilter}
+            tabs={[
+              { id: "active", label: "In play", count: counts.active },
+              ...(counts.sold > 0
+                ? [{ id: "sold" as const, label: "Sold", count: counts.sold }]
+                : []),
+              ...(counts.scrapped > 0
+                ? [{ id: "scrapped" as const, label: "Scrapped", count: counts.scrapped }]
+                : []),
+              { id: "all", label: "All", count: counts.all },
+            ]}
+          />
+        )}
+        {shownItems.length === 0 && <Empty title="Nothing here" />}
         <div className="list">
-          {items.map((it) => (
+          {shownItems.map((it) => (
             <CraftRow
               key={it.id}
               item={it}
@@ -616,6 +668,8 @@ function CraftingStage({
     </>
   );
 }
+
+type ItemFilter = "active" | "sold" | "scrapped" | "all";
 
 function itemLabel(item: Item | undefined): string {
   if (!item) return "?";
@@ -645,6 +699,8 @@ function CraftRow({
 }) {
   const toast = useToast();
   const shown = item.result ?? item.base;
+  // A scrapped or sold item takes no more materials and no more pastes.
+  const inert = readOnly || !itemActive(item);
 
   const add = async (currency: CurrencyName) => {
     if (!snapshot) return toast.error("No craft-time prices.");
@@ -674,10 +730,16 @@ function CraftRow({
       onToggle={onToggle}
       detail={<CraftRowDetail item={item} snapshot={snapshot} readOnly={readOnly} />}
       id={`item-${item.id}`}
+      className={item.scrapped ? "lrow--scrapped" : undefined}
     >
       <ItemTitle item={shown} />
       {item.result ? <GradePill grade={item.grade} /> : <AffixPills item={item.base} />}
       {item.result && <TierQualityPill item={item.result} />}
+      {item.scrapped && (
+        <Pill tone="muted" title={`Scrapped ${new Date(item.scrapped.at).toLocaleString()}`}>
+          scrapped
+        </Pill>
+      )}
       {item.sale && (
         <Pill tone="gain" title={`Sold ${new Date(item.sale.soldAt).toLocaleString()}`}>
           sold <MoneyAsPaid money={item.sale.price} divine={item.sale.price.divine} />
@@ -693,7 +755,7 @@ function CraftRow({
           >
             <CurrencyIcon currency={currency} size={16} />
             <span className="mat-chip__qty">{g.qty}</span>
-            {!readOnly && (
+            {!inert && (
               <button
                 type="button"
                 className="mat-chip__x"
@@ -708,7 +770,7 @@ function CraftRow({
             )}
           </span>
         ))}
-        {!readOnly && (
+        {!inert && (
           <span
             className="mat-add"
             onClick={(e) => e.stopPropagation()}
@@ -745,21 +807,35 @@ function CraftRow({
         <MoneyText divine={itemBaseCost(item)} /> <span className="dim">+</span>{" "}
         <MoneyText divine={itemCraftCost(item)} /> <span className="dim">=</span>{" "}
         <MoneyText divine={itemTotalCost(item)} />
-        {!readOnly && (
+        {!readOnly && !item.sale && (
           <span
-            className={`lrow__actions craft-actions ${!item.result || armed ? "lrow__actions--always" : ""}`}
+            className={`lrow__actions craft-actions ${(!item.result && !item.scrapped) || armed ? "lrow__actions--always" : ""}`}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             role="presentation"
           >
-            <button
-              type="button"
-              className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
-              onClick={onArm}
-              title="Send the next paste to this item"
-            >
-              {item.result ? "Re-paste result" : "Paste result"}
-            </button>
+            {item.scrapped ? (
+              <button
+                type="button"
+                className="btn btn--sm btn--ghost"
+                onClick={() => unscrapItem(item.id)}
+                title="Put it back in play"
+              >
+                Unscrap
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
+                  onClick={onArm}
+                  title="Send the next paste to this item"
+                >
+                  {item.result ? "Re-paste result" : "Paste result"}
+                </button>
+                <ScrapButton itemId={item.id} />
+              </>
+            )}
           </span>
         )}
       </span>
@@ -784,14 +860,27 @@ function CraftRowDetail({
       actions={
         !readOnly &&
         !item.sale && (
-          <ConfirmButton
-            className="btn btn--ghost btn--sm btn--danger"
-            title="Remove this item from the batch"
-            confirmText="Remove item?"
-            onConfirm={() => deleteItem(item.id)}
-          >
-            <IconTrash /> Remove
-          </ConfirmButton>
+          <>
+            {item.scrapped ? (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => unscrapItem(item.id)}
+              >
+                Unscrap
+              </button>
+            ) : (
+              <ScrapButton itemId={item.id} />
+            )}
+            <ConfirmButton
+              className="btn btn--ghost btn--sm btn--danger"
+              title="Delete this item and its costs from the batch"
+              confirmText="Remove item?"
+              onConfirm={() => deleteItem(item.id)}
+            >
+              <IconTrash /> Remove
+            </ConfirmButton>
+          </>
         )
       }
     />

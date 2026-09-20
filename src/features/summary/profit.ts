@@ -9,6 +9,9 @@ import { ratio } from "@/domain/money";
 export interface ProfitLine {
   items: number;
   sold: number;
+  /** Vendored for gold: cost sunk for good, no revenue. Not "unsold" — nothing is waiting. */
+  scrapped: number;
+  /** Still to sell: neither sold nor scrapped. */
   unsold: number;
   baseCost: number;
   craftCost: number;
@@ -26,6 +29,7 @@ export function summarize(items: Iterable<Item>): ProfitLine {
   const line: ProfitLine = {
     items: 0,
     sold: 0,
+    scrapped: 0,
     unsold: 0,
     baseCost: 0,
     craftCost: 0,
@@ -46,7 +50,8 @@ export function summarize(items: Iterable<Item>): ProfitLine {
       line.revenue += rev;
       const d = daysToSell(it);
       if (d !== undefined) sellDays += d;
-    } else line.unsold++;
+    } else if (it.scrapped) line.scrapped++;
+    else line.unsold++;
   }
   line.cost = line.baseCost + line.craftCost;
   line.profit = line.revenue - line.cost;

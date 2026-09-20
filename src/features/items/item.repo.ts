@@ -174,6 +174,7 @@ export async function recordSale(
   const frozen = freeze(price, snapshot.rates, snapshot.id);
   await db.items.update(itemId, {
     sale: { price: frozen, soldAt: now() },
+    scrapped: undefined,
     status: "sold",
     updatedAt: now(),
   });
@@ -185,6 +186,37 @@ export async function undoSale(itemId: string): Promise<void> {
     if (!item) return;
     const next = { ...item, sale: undefined };
     await db.items.update(itemId, { sale: undefined, status: itemStatus(next), updatedAt: now() });
+  });
+}
+
+/**
+ * Vendored for gold: the item leaves the crafting and selling lists but its
+ * base and material costs stay in the batch as a loss. As cheap to undo as
+ * to do.
+ */
+export async function scrapItem(itemId: string): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item || item.sale) return;
+    const next = { ...item, scrapped: { at: now() } };
+    await db.items.update(itemId, {
+      scrapped: next.scrapped,
+      status: itemStatus(next),
+      updatedAt: now(),
+    });
+  });
+}
+
+export async function unscrapItem(itemId: string): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    const next = { ...item, scrapped: undefined };
+    await db.items.update(itemId, {
+      scrapped: undefined,
+      status: itemStatus(next),
+      updatedAt: now(),
+    });
   });
 }
 
