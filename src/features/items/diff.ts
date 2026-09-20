@@ -6,6 +6,8 @@
  * A modifier's identity is its group, tier, affix and stat templates — not
  * its values — so a re-rolled value is a change while a different mod of
  * the same stat (a T2 replacing a T1) is a removal plus an addition.
+ * Catalyst quality landing on a modifier is a change too: the raw roll is
+ * the same but the game shows a bigger number.
  */
 import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 
@@ -29,7 +31,34 @@ function identity(m: ParsedModifier): string {
 }
 
 function values(m: ParsedModifier): string {
-  return m.lines.map((l) => l.values.join(",")).join(";");
+  return `${m.lines.map((l) => l.values.join(",")).join(";")}@${m.increasedPct ?? ""}`;
+}
+
+/** True when only the catalyst quality differs between two captures of a modifier. */
+export function onlyQualityChanged(before: ParsedModifier, after: ParsedModifier): boolean {
+  const raw = (m: ParsedModifier) => m.lines.map((l) => l.values.join(",")).join(";");
+  return raw(before) === raw(after) && before.increasedPct !== after.increasedPct;
+}
+
+export type CatalystChange =
+  | { kind: "added"; after: NonNullable<ParsedItem["catalyst"]> }
+  | { kind: "removed"; before: NonNullable<ParsedItem["catalyst"]> }
+  | {
+      kind: "changed";
+      before: NonNullable<ParsedItem["catalyst"]>;
+      after: NonNullable<ParsedItem["catalyst"]>;
+    };
+
+/** What happened to the item's catalyst quality between two captures, if anything. */
+export function diffCatalyst(before: ParsedItem, after: ParsedItem): CatalystChange | undefined {
+  const b = before.catalyst;
+  const a = after.catalyst;
+  if (!b && !a) return undefined;
+  if (!b && a) return { kind: "added", after: a };
+  if (b && !a) return { kind: "removed", before: b };
+  if (b && a && (b.pct !== a.pct || b.scope !== a.scope))
+    return { kind: "changed", before: b, after: a };
+  return undefined;
 }
 
 export function diffModifiers(before: ParsedItem, after: ParsedItem): ModifierDiff {

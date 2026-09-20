@@ -1,25 +1,31 @@
 import { type ReactNode, useState } from "react";
-import type { Item, ResultCapture } from "@/domain/entities";
-import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
-import { AffixTag, relativeTime } from "@/ui/primitives";
-import { diffModifiers } from "./diff";
-import { ItemDetail } from "./ItemView";
+import type { Craft, GradeResult, Item, ResultCapture } from "@/domain/entities";
+import { type ParsedItem, type ParsedModifier, scaledValuesText } from "@/domain/item-text/types";
+import { gradeItem } from "@/features/grading/grade";
+import { AffixTag, relativeTime, SlotPill } from "@/ui/primitives";
+import { diffCatalyst, diffModifiers, onlyQualityChanged } from "./diff";
+import { ItemDetail, kindNote, lineSlot } from "./ItemView";
 
 /**
  * The item's story, oldest first: the base as bought, then one section per
  * capture showing only what that craft changed — a green + for every
  * modifier it added, a red − for every one it removed, a ~ for a re-rolled
- * value. The full capture is one click away on the section's key. The end
- * result is not here; it sits beside this, in full.
+ * value or for catalyst quality landing on it. Every line the craft is
+ * chasing says "wanted", so "−1 wanted, +1 wanted" reads at a glance. The
+ * full capture is one click away on the section's key. The end result is
+ * not here; it sits beside this, in full.
  *
  * Each section is diffed against the capture before it (or the base), so a
  * base-to-rare paste reads as "+4" lines and a later essence as "−1 +1".
  */
 export function CaptureHistory({
   item,
+  craft,
   baseHeader,
 }: {
   item: Item;
+  /** For the "wanted" flags on the base, which has no stored grade. */
+  craft?: Craft;
   /** Price cell, purchase date — whatever the caller wants above the base. */
   baseHeader?: ReactNode;
 }) {
@@ -35,6 +41,17 @@ export function CaptureHistory({
         ]
       : []),
   ];
+  // Modifiers a grade counted, per capture; the base is graded on the fly.
+  const wantedOn = (p: ParsedItem, grade: GradeResult | undefined): Set<ParsedModifier> => {
+    const g = grade ?? (craft ? gradeItem(craft, p) : undefined);
+    return new Set(
+      (g?.matches ?? [])
+        .filter((m) => m.landedAffix !== "implicit")
+        .map((m) => p.modifiers[m.modifierIndex])
+        .filter((m): m is ParsedModifier => m !== undefined),
+    );
+  };
+  const baseWanted = wantedOn(item.base, undefined);
   return (
     <div className="hist">
       <Section
@@ -48,7 +65,7 @@ export function CaptureHistory({
         ) : (
           item.base.modifiers.map((m, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-            <DeltaLine key={i} m={m} />
+            <DeltaLine key={i} m={m} wanted={baseWanted.has(m)} />
           ))
         )}
       </Section>
@@ -56,13 +73,10 @@ export function CaptureHistory({
         const prev = captures[i - 1];
         const before = prev?.parsed ?? item.base;
         const d = diffModifiers(before, c.parsed);
-        // Removed modifiers the previous grade had counted.
-        const wanted = new Set(
-          (prev?.grade?.matches ?? [])
-            .filter((g) => g.landedAffix !== "implicit")
-            .map((g) => before.modifiers[g.modifierIndex]),
-        );
-        const empty = d.added.length + d.removed.length + d.changed.length === 0;
+        const q = diffCatalyst(before, c.parsed);
+        const wasWanted = prev ? wantedOn(before, prev.grade) : baseWanted;
+        const nowWanted = wantedOn(c.parsed, c.grade);
+        const empty = !q && d.added.length + d.removed.length + d.changed.length === 0;
         return (
           <Section
             key={c.capturedAt}
@@ -71,17 +85,24 @@ export function CaptureHistory({
             header={<span className="dim">{relativeTime(c.capturedAt)}</span>}
             full={c.parsed}
           >
+            {q && <CatalystLine change={q} />}
             {d.removed.map((m, j) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-              <DeltaLine key={`r${j}`} m={m} sign="removed" wanted={wanted.has(m)} />
+              <DeltaLine key={`r${j}`} m={m} sign="removed" wanted={wasWanted.has(m)} />
             ))}
             {d.added.map((m, j) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-              <DeltaLine key={`a${j}`} m={m} sign="added" />
+              <DeltaLine key={`a${j}`} m={m} sign="added" wanted={nowWanted.has(m)} />
             ))}
             {d.changed.map((ch, j) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-              <DeltaLine key={`c${j}`} m={ch.after} sign="changed" was={ch.before} />
+              <DeltaLine
+                // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
+                key={`c${j}`}
+                m={ch.after}
+                sign="changed"
+                wanted={nowWanted.has(ch.after)}
+                was={onlyQualityChanged(ch.before, ch.after) ? undefined : ch.before}
+              />
             ))}
             {empty && <li className="dim">no modifier changes</li>}
           </Section>
@@ -137,6 +158,14 @@ function Section({
 type Sign = "added" | "removed" | "changed";
 const GLYPH: Record<Sign, string> = { added: "+", removed: "−", changed: "~" };
 
+function SignGlyph({ sign }: { sign?: Sign }) {
+  return (
+    <span className={`hist__sign ${sign ? `hist__sign--${sign}` : ""}`} aria-hidden>
+      {sign ? GLYPH[sign] : ""}
+    </span>
+  );
+}
+
 function DeltaLine({
   m,
   sign,
@@ -145,30 +174,32 @@ function DeltaLine({
 }: {
   m: ParsedModifier;
   sign?: Sign;
+  /** The grade (of this capture, or the one before for a removal) counted it. */
   wanted?: boolean;
+  /** Changed roll: what it was. Absent for a pure catalyst change. */
   was?: ParsedModifier;
 }) {
   const text = (x: ParsedModifier) => x.lines.map((l) => l.text).join(" / ");
+  const note = kindNote(m);
   return (
     <li>
-      <span className={`hist__sign ${sign ? `hist__sign--${sign}` : ""}`} aria-hidden>
-        {sign ? GLYPH[sign] : ""}
-      </span>
+      <SignGlyph sign={sign} />
       <span
         title={m.name ? `${m.name}${m.tags.length ? ` — ${m.tags.join(", ")}` : ""}` : undefined}
       >
-        <AffixTag affix={m.affix} tier={m.tier} />
+        <AffixTag affix={lineSlot(m, "explicit")} tier={m.tier} />
       </span>
       <span className={`mod ${sign === "removed" ? "hist__gone" : ""}`}>
         {text(m)}
-        {wanted && (
-          <b
-            className="loss"
-            style={{ marginLeft: 6, fontSize: 11 }}
-            title="The grade had counted this one"
+        {note && <span className="dim">{note}</span>}
+        {sign === "changed" && !was && m.increasedPct !== undefined && (
+          <span
+            className="gain"
+            style={{ marginLeft: 6 }}
+            title={`Shown in-game with +${m.increasedPct}% catalyst quality`}
           >
-            wanted
-          </b>
+            → {m.lines.map((l) => scaledValuesText(l, m.increasedPct as number)).join(" / ")}
+          </span>
         )}
         {was && (
           <span
@@ -177,6 +208,41 @@ function DeltaLine({
             title="Roll before this capture"
           >
             was {text(was)}
+          </span>
+        )}
+        {wanted && (
+          <b
+            className={sign === "removed" ? "loss" : "gain"}
+            style={{ marginLeft: 6, fontSize: 11 }}
+            title={
+              sign === "removed"
+                ? "The grade had counted this one"
+                : "A modifier this craft is chasing"
+            }
+          >
+            wanted
+          </b>
+        )}
+      </span>
+    </li>
+  );
+}
+
+/** Catalyst quality arriving, leaving or changing — the line above the modifiers it scales. */
+function CatalystLine({ change }: { change: NonNullable<ReturnType<typeof diffCatalyst>> }) {
+  const sign: Sign = change.kind;
+  const now = change.kind === "removed" ? change.before : change.after;
+  return (
+    <li>
+      <SignGlyph sign={sign} />
+      <span className="affix-tag">
+        <SlotPill slot="quality" />
+      </span>
+      <span className={`gain ${change.kind === "removed" ? "hist__gone" : ""}`}>
+        +{now.pct}% {now.scope}
+        {change.kind === "changed" && (
+          <span className="dim" style={{ marginLeft: 6, fontSize: 11 }}>
+            was +{change.before.pct}% {change.before.scope}
           </span>
         )}
       </span>

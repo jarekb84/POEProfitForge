@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseItemText } from "@/domain/item-text/parse";
-import { diffModifiers } from "./diff";
+import { diffCatalyst, diffModifiers, onlyQualityChanged } from "./diff";
 
 const ring = (mods: string) =>
   parseItemText(
@@ -13,6 +13,33 @@ const FIRE =
   '{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }\n+40(36-40)% to Fire Resistance';
 const CRAFTED_MANA =
   '{ Crafted Prefix Modifier "Essences" — Mana }\n6(4-6)% increased maximum Mana';
+
+describe("catalyst quality between captures", () => {
+  const plain = ring([MANA, FIRE].join("\n"));
+  const catalysed = parseItemText(
+    `Item Class: Rings\nRarity: Rare\nX\nGold Ring\n--------\nQuality (Mana Modifiers): +20% (augmented)\n--------\nItem Level: 82\n--------\n${MANA.replace(" — Mana }", " — Mana — 20% Increased }")}\n${FIRE}\n`,
+  );
+
+  it("is a change on the affected modifier, with the raw roll untouched", () => {
+    const d = diffModifiers(plain, catalysed);
+    expect(d.added).toEqual([]);
+    expect(d.removed).toEqual([]);
+    expect(d.changed).toHaveLength(1);
+    const ch = d.changed[0];
+    if (!ch) throw new Error("no change");
+    expect(ch.after.increasedPct).toBe(20);
+    expect(onlyQualityChanged(ch.before, ch.after)).toBe(true);
+  });
+
+  it("is reported at the item level too", () => {
+    expect(diffCatalyst(plain, catalysed)).toEqual({
+      kind: "added",
+      after: { scope: "Mana Modifiers", pct: 20 },
+    });
+    expect(diffCatalyst(catalysed, catalysed)).toBeUndefined();
+    expect(diffCatalyst(catalysed, plain)?.kind).toBe("removed");
+  });
+});
 
 describe("diffModifiers", () => {
   it("sees an essence swap as one removed and one added modifier", () => {
@@ -42,12 +69,6 @@ describe("diffModifiers", () => {
     const d = diffModifiers(before, after);
     expect(d.removed).toHaveLength(1);
     expect(d.added).toHaveLength(1);
-  });
-
-  it("nothing changes when catalysts only scale the shown value", () => {
-    const before = ring(MANA);
-    const after = ring(MANA.replace("— Mana }", "— Mana — 20% Increased }"));
-    expect(diffModifiers(before, after)).toEqual({ removed: [], added: [], changed: [] });
   });
 
   it("handles duplicates of the same modifier (runes) by count", () => {

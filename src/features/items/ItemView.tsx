@@ -7,7 +7,9 @@ import {
   scaledValuesText,
   suffixCount,
 } from "@/domain/item-text/types";
-import { AffixTag, Pill } from "@/ui/primitives";
+import { IconCopy } from "@/ui/icons";
+import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
+import { useToast } from "@/ui/toast";
 
 export function rarityClass(p: ParsedItem): string {
   switch (p.rarity) {
@@ -109,14 +111,26 @@ export function AffixPills({ item, tiers = true }: { item: ParsedItem; tiers?: b
   );
 }
 
+/** The slot badge a modifier line gets: its affix, the implicit, or R for a socketed rune. */
+export function lineSlot(m: ParsedModifier, kind: "implicit" | "explicit"): LineSlot | undefined {
+  if (kind === "implicit") return "implicit";
+  if (m.kind === "rune") return "rune";
+  return m.affix;
+}
+
+/** "(desecrated)", "(crafted)" — the game's own marker, when the line has one worth showing. */
+export function kindNote(m: ParsedModifier): string {
+  return m.kind !== "explicit" && m.kind !== "implicit" && m.kind !== "rune" ? ` (${m.kind})` : "";
+}
+
 function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit" }) {
-  const extra = m.kind !== "explicit" && m.kind !== "implicit" ? ` (${m.kind})` : "";
+  const extra = kindNote(m);
   return (
     <li>
       <span
         title={m.name ? `${m.name}${m.tags.length ? ` — ${m.tags.join(", ")}` : ""}` : undefined}
       >
-        <AffixTag affix={kind === "implicit" ? "implicit" : m.affix} tier={m.tier} />
+        <AffixTag affix={lineSlot(m, kind)} tier={m.tier} />
       </span>
       <span className={kind === "implicit" ? "implicit" : "mod"}>
         {m.lines.map((l) => l.text).join(" / ")}
@@ -141,16 +155,26 @@ function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit"
  */
 export function ItemDetail({ item }: { item: ParsedItem }) {
   const [raw, setRaw] = useState(false);
+  const toast = useToast();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(item.raw);
+      toast.notify("Copied.");
+    } catch {
+      toast.error("Couldn't copy — select the raw text and copy it by hand.");
+    }
+  };
   return (
     <div className="stack" style={{ gap: 6 }}>
       <div className="row row--wrap" style={{ gap: 8 }}>
         {item.itemClass && <span className="dim">{item.itemClass}</span>}
         {item.catalyst ? (
           <span
-            className="gain"
+            className="gain row"
+            style={{ gap: 6 }}
             title={`Catalyst quality: every ${item.catalyst.scope.replace(/ Modifiers$/, "")} modifier is ${item.catalyst.pct}% stronger than its raw roll`}
           >
-            +{item.catalyst.pct}% {item.catalyst.scope}
+            <SlotPill slot="quality" />+{item.catalyst.pct}% {item.catalyst.scope}
           </span>
         ) : (
           item.quality !== undefined && <span className="dim">Q{item.quality}</span>
@@ -187,9 +211,23 @@ export function ItemDetail({ item }: { item: ParsedItem }) {
         </div>
       )}
       <div>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setRaw((r) => !r)}>
-          {raw ? "Hide raw text" : "Raw text"}
-        </button>
+        <div className="row" style={{ gap: 4 }}>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => setRaw((r) => !r)}
+          >
+            {raw ? "Hide raw text" : "Raw text"}
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={copy}
+            title="Copy the item text as pasted — for Path of Building or a trade message"
+          >
+            <IconCopy /> Copy
+          </button>
+        </div>
         {raw && (
           <pre className="inset" style={{ fontSize: 11, whiteSpace: "pre-wrap", marginTop: 6 }}>
             {item.raw}

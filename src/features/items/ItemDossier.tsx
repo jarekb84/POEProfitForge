@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
+import { useCraft } from "@/features/crafts/craft.repo";
 import { GradeExplain } from "@/features/grading/GradeView";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
@@ -35,6 +36,8 @@ export function ItemDossier({
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
   const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
   const captures = (item.resultHistory?.length ?? 0) + (item.result ? 1 : 0);
+  // The wish list, so the history can flag wanted modifiers on the base too.
+  const craft = useCraft(item.craftId);
   return (
     <div className="stack">
       <div className="row row--between row--wrap">
@@ -80,6 +83,7 @@ export function ItemDossier({
           </div>
           <CaptureHistory
             item={item}
+            craft={craft}
             baseHeader={
               <>
                 {mode === "crafting" && snapshot ? (

@@ -19,10 +19,17 @@ export function GradePill({ grade }: { grade: GradeResult | undefined }) {
   return (
     <Pill
       tone={gradeTone(grade)}
-      title={`${grade.goodCount} desired mods at T1/T2${grade.keyPresent ? ", key modifier present" : ""} · score ${grade.score}${tiers ? ` · ${tiers}` : ""}`}
+      title={`${grade.goodCount} desired mods at T1/T2, ${grade.matches.length} on the item at any tier${grade.keyPresent ? ", key modifier present" : ""} · score ${grade.score}${tiers ? ` · ${tiers}` : ""}`}
     >
       {grade.keyPresent && <span title="Key modifier landed">★</span>}
       {grade.goodCount} good
+      <span
+        className="dim"
+        style={{ fontWeight: 400 }}
+        title="Desired modifiers on the item, any tier"
+      >
+        · {grade.matches.length} wanted
+      </span>
       <span className="dim" style={{ fontWeight: 400 }}>
         · {grade.score}
       </span>

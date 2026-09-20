@@ -156,7 +156,18 @@ export function Pill({
   title,
   size,
 }: {
-  tone?: "default" | "gain" | "loss" | "gold" | "warn" | "muted" | "prefix" | "suffix" | "implicit";
+  tone?:
+    | "default"
+    | "gain"
+    | "loss"
+    | "gold"
+    | "warn"
+    | "muted"
+    | "prefix"
+    | "suffix"
+    | "implicit"
+    | "rune"
+    | "quality";
   children: ReactNode;
   title?: string;
   size?: "xs";
@@ -170,23 +181,34 @@ export function Pill({
     </span>
   );
 }
-/** "P" / "S" / "I" badge in the slot's colour. */
-export function SlotPill({ slot }: { slot: "prefix" | "suffix" | "implicit" }) {
+/** Where a line sits on the item: an affix slot, the implicit, a socketed rune, or catalyst quality. */
+export type LineSlot = "prefix" | "suffix" | "implicit" | "rune" | "quality";
+const SLOT_LETTER: Record<LineSlot, string> = {
+  prefix: "P",
+  suffix: "S",
+  implicit: "I",
+  rune: "R",
+  quality: "Q",
+};
+const SLOT_TITLE: Record<LineSlot, string> = {
+  prefix: "Prefix",
+  suffix: "Suffix",
+  implicit: "Implicit",
+  rune: "Socketed rune",
+  quality: "Catalyst quality",
+};
+
+/** "P" / "S" / "I" / "R" / "Q" badge in the slot's colour. */
+export function SlotPill({ slot }: { slot: LineSlot }) {
   return (
-    <Pill tone={slot} size="xs">
-      {slot === "prefix" ? "P" : slot === "suffix" ? "S" : "I"}
+    <Pill tone={slot} size="xs" title={SLOT_TITLE[slot]}>
+      {SLOT_LETTER[slot]}
     </Pill>
   );
 }
 
 /** Slot badge followed by "T2" with a space. */
-export function AffixTag({
-  affix,
-  tier,
-}: {
-  affix?: "prefix" | "suffix" | "implicit";
-  tier?: number;
-}) {
+export function AffixTag({ affix, tier }: { affix?: LineSlot; tier?: number }) {
   return (
     <span className="affix-tag">
       {affix && <SlotPill slot={affix} />}

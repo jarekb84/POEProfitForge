@@ -609,6 +609,18 @@ select.input {
   border-color: rgba(217, 164, 255, 0.35);
   background: rgba(217, 164, 255, 0.08);
 }
+/* A socketed rune: the grey of the socket it sits in. */
+.pill--rune {
+  color: #b8b8b8;
+  border-color: rgba(184, 184, 184, 0.4);
+  background: rgba(184, 184, 184, 0.1);
+}
+/* Catalyst quality: the same green the scaled values use. */
+.pill--quality {
+  color: var(--gain);
+  border-color: rgba(127, 198, 132, 0.4);
+  background: rgba(127, 198, 132, 0.08);
+}
 .pill--xs {
   padding: 0 5px;
   font-size: 10px;
