@@ -6,3 +6,5 @@ coverage/
 .DS_Store
 .env
 .env.local
+e2e/.results/
+playwright-report/

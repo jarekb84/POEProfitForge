@@ -13,6 +13,7 @@ Everything lives in your browser (IndexedDB). Export a backup from Settings.
 npm install
 npm run dev        # http://localhost:5173 — market prices proxied by Vite
 npm run check      # typecheck + lint + tests
+npm run smoke      # golden path in headless Chromium (once: npx playwright install chromium)
 npm run build      # static site in dist/
 ```
 

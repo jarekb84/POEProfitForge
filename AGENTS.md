@@ -79,6 +79,13 @@ item parsing, grading, backup round-trip, item matching. Logic gets tests;
 UI chrome does not. A test that wouldn't catch a bug the user cares about
 should not exist. `npm run check` = typecheck + lint + tests.
 
+`npm run smoke` (Playwright, headless Chromium, ~3 s, not part of `check`)
+walks the golden path in the real app with mocked prices and asserts the
+money at each step — `e2e/smoke.e2e.ts`. Run it after any change to a
+page, a paste flow or a repo; it is the only test that sees the friction
+budget. If a change alters the golden path, change the test in the same
+commit. First-time setup: `npx playwright install chromium`.
+
 ## Files an agent can read whole
 
 No source file is longer than **400 lines** (`npm run lint:length`, run by
