@@ -24,6 +24,8 @@ export function ItemDossier({
   mode = "readonly",
   snapshot,
   actions,
+  focusPrice = false,
+  onPriceFocused = noop,
 }: {
   item: Item;
   mode?: "readonly" | "crafting";
@@ -31,6 +33,9 @@ export function ItemDossier({
   snapshot?: PriceSnapshot;
   /** Extra controls for the header row (remove item, undo sale, open batch…). */
   actions?: ReactNode;
+  /** Crafting mode: put the cursor in the purchase price (a base just added mid-craft). */
+  focusPrice?: boolean;
+  onPriceFocused?: () => void;
 }) {
   const cost = itemTotalCost(item);
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
@@ -87,7 +92,12 @@ export function ItemDossier({
             baseHeader={
               <>
                 {mode === "crafting" && snapshot ? (
-                  <PriceCell item={item} snapshot={snapshot} autoFocus={false} onFocused={noop} />
+                  <PriceCell
+                    item={item}
+                    snapshot={snapshot}
+                    autoFocus={focusPrice}
+                    onFocused={onPriceFocused}
+                  />
                 ) : item.basePrice ? (
                   <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />
                 ) : (

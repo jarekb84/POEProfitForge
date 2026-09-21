@@ -372,8 +372,12 @@ function CraftingStage({
   const toast = useToast();
   const ready = useKnowledge();
   const [armedId, setArmedId] = useState<string>();
+  // A paste that matched no base waits here so it can be added as one instead:
+  // a batch that buys rares over time keeps taking bases while it crafts.
+  const [unmatched, setUnmatched] = useState<{ parsed: ParsedItem; why: string }>();
   // One expanded row at a time; a fresh paste opens its own.
   const [openId, setOpenId] = useState<string>();
+  const [focusPriceId, setFocusPriceId] = useState<string>();
   const [editingRates, setEditingRates] = useState(false);
   const [busy, setBusy] = useState(false);
   // Sold and scrapped rows step aside: the resting list is what is still being worked on.
@@ -409,6 +413,16 @@ function CraftingStage({
     [variant],
   );
 
+  // Show what just landed: open only this row and bring it into view.
+  const showRow = useCallback((id: string) => {
+    setOpenId(id);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`item-${id}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+    );
+  }, []);
+
   // `forced` is the row whose button was clicked; otherwise the armed row, otherwise matching.
   const onPaste = useCallback(
     async (text: string, forced?: Item) => {
@@ -437,10 +451,17 @@ function CraftingStage({
           return;
         } else {
           const any = matchResultToBases(parsed, items);
-          toast.error(
-            any.length > 0
-              ? "That base already has a result. Click “Paste result” on a row to replace it."
-              : "Couldn't match this result to a base in the batch. Click “Paste result” on the right row first.",
+          setUnmatched({
+            parsed,
+            why:
+              any.length > 0
+                ? "That base already has a result."
+                : "Couldn't match this to a base in the batch.",
+          });
+          requestAnimationFrame(() =>
+            document
+              .getElementById("batch-paste")
+              ?.scrollIntoView({ block: "center", behavior: "smooth" }),
           );
           return;
         }
@@ -449,23 +470,36 @@ function CraftingStage({
       const grade = gradeItem(craft, parsed);
       await captureResult(target.id, parsed, grade);
       setArmedId(undefined);
-      // Show what just landed: open only this row and bring it into view.
-      setOpenId(target.id);
-      requestAnimationFrame(() =>
-        document
-          .getElementById(`item-${target.id}`)
-          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-      );
+      setUnmatched(undefined);
+      showRow(target.id);
       if (!parsed.hasAdvancedInfo && parsed.modifiers.length > 0) {
         toast.error(
           "Result captured without tier data — enable Advanced Mod Descriptions for grading.",
         );
       }
     },
-    [armedId, items, craft, ready, toast],
+    [armedId, items, craft, ready, toast, showRow],
   );
   const readOnly = batch.stage === "done";
   usePageItemPaste(readOnly ? undefined : onPaste);
+
+  // The unmatched paste was a purchase, not a result: record it as a fresh base.
+  // Its price is edited in the row that opens, same cell as the acquisition stage.
+  const addUnmatchedAsBase = async () => {
+    if (!unmatched) return;
+    const item = await addBaseItem({
+      batchId: batch.id,
+      variantId: variant.id,
+      craftId: craft.id,
+      base: unmatched.parsed,
+      price: listedMoney(unmatched.parsed),
+      snapshot,
+    });
+    setUnmatched(undefined);
+    setFilter("active");
+    setFocusPriceId(item.id);
+    showRow(item.id);
+  };
 
   // "Paste result" on a row: take the item straight off the clipboard so the
   // click is the whole action. When the browser withholds the clipboard or it
@@ -487,15 +521,19 @@ function CraftingStage({
     [onPaste],
   );
 
+  const pending = armedId !== undefined || unmatched !== undefined;
   useEffect(() => {
-    if (armedId === undefined) return;
+    if (!pending) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setArmedId(undefined);
+      if (e.key === "Escape") {
+        setArmedId(undefined);
+        setUnmatched(undefined);
+      }
     };
     // Capture phase: row action wrappers stop propagation of bubbling key events.
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [armedId]);
+  }, [pending]);
 
   const refreshCraftRates = async () => {
     setBusy(true);
@@ -637,12 +675,31 @@ function CraftingStage({
           </div>
         )}
         {!readOnly && (
-          <div className="mb">
-            <PasteBox onItemText={onPaste} active={armedId !== undefined}>
+          <div className="mb" id="batch-paste">
+            <PasteBox onItemText={onPaste} active={pending}>
               {armedId ? (
                 <span>
                   Paste the crafted result for{" "}
                   <b>{itemLabel(items.find((i) => i.id === armedId))}</b>… (Esc to cancel)
+                </span>
+              ) : unmatched ? (
+                <span className="row row--wrap" style={{ gap: 8 }}>
+                  <span>
+                    {unmatched.why} Click “Paste result” on the right row, or add{" "}
+                    <b>{unmatched.parsed.name ?? unmatched.parsed.fullName}</b> as a new base.
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void addUnmatchedAsBase();
+                    }}
+                    title="Record it as a base bought for this batch; type what you paid in the row that opens"
+                  >
+                    Add as new base
+                  </button>
+                  <span className="dim">(Esc to cancel)</span>
                 </span>
               ) : (
                 <span>
@@ -689,6 +746,8 @@ function CraftingStage({
               open={openId === it.id}
               onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
               readOnly={readOnly}
+              focusPrice={focusPriceId === it.id}
+              onPriceFocused={() => setFocusPriceId(undefined)}
             />
           ))}
         </div>
@@ -714,6 +773,8 @@ function CraftRow({
   open,
   onToggle,
   readOnly,
+  focusPrice,
+  onPriceFocused,
 }: {
   item: Item;
   variant: Variant;
@@ -724,6 +785,9 @@ function CraftRow({
   onToggle: () => void;
   /** Closed batch: no material buttons, no removal, no pasting. */
   readOnly: boolean;
+  /** A base just added mid-craft: land the cursor in its purchase price. */
+  focusPrice: boolean;
+  onPriceFocused: () => void;
 }) {
   const toast = useToast();
   const shown = item.result ?? item.base;
@@ -756,7 +820,15 @@ function CraftRow({
     <ListRow
       open={open}
       onToggle={onToggle}
-      detail={<CraftRowDetail item={item} snapshot={snapshot} readOnly={readOnly} />}
+      detail={
+        <CraftRowDetail
+          item={item}
+          snapshot={snapshot}
+          readOnly={readOnly}
+          focusPrice={focusPrice}
+          onPriceFocused={onPriceFocused}
+        />
+      }
       id={`item-${item.id}`}
       className={item.scrapped ? "lrow--scrapped" : undefined}
     >
@@ -875,16 +947,22 @@ function CraftRowDetail({
   item,
   snapshot,
   readOnly,
+  focusPrice,
+  onPriceFocused,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
   readOnly: boolean;
+  focusPrice: boolean;
+  onPriceFocused: () => void;
 }) {
   return (
     <ItemDossier
       item={item}
       mode={readOnly ? "readonly" : "crafting"}
       snapshot={snapshot}
+      focusPrice={focusPrice}
+      onPriceFocused={onPriceFocused}
       actions={
         !readOnly &&
         !item.sale && (
