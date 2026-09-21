@@ -2,15 +2,22 @@
  * Capture history: the base, then one section per paste with what it changed.
  * Key column on the left (a button that opens the whole capture), delta
  * lines on the right. A thin rule between sections is the only chrome.
+ *
+ * One grid for the whole history — key · sign · tag · roll · text · build %
+ * · credit — with every section, body and line subgridded into it, so the
+ * columns line up across captures, not just within one.
  * ------------------------------------------------------------------------- */
 .hist {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 44px max-content max-content max-content minmax(0, 1fr) max-content max-content;
+  column-gap: 8px;
+  /* Daylight between the credit column and the result beside it. */
+  padding-right: 28px;
 }
 .hist__sec {
   display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 8px;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: start;
   padding: 6px 0;
   border-top: 1px solid var(--line);
@@ -31,10 +38,15 @@
   letter-spacing: 0.04em;
 }
 .hist__body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 2 / -1;
+  row-gap: 4px;
   min-width: 0;
+}
+/* The header row and the opened capture span the body; the list subgrids. */
+.hist__body > :not(.mod-list) {
+  grid-column: 1 / -1;
 }
 /* The +/−/~ column: a fixed-width glyph so lines align whatever the sign. */
 .hist__sign {

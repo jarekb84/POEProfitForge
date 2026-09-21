@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { useCraft } from "@/features/crafts/craft.repo";
-import { GradeExplain } from "@/features/grading/GradeView";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -15,9 +14,10 @@ import { PriceCell } from "./PriceCell";
 /**
  * Everything known about one item, the same everywhere an item row expands:
  * the base as bought (and what it cost), the result with every modifier,
- * the materials applied with their frozen costs, what the grade matched, and
- * the sale. Read-only except in `crafting` mode, where the purchase price is
- * editable and a material application can be removed.
+ * the materials applied with their frozen costs, and the sale. The grade is
+ * read off the result's lines: build share and credit on every wanted one.
+ * Read-only except in `crafting` mode, where the purchase price is editable
+ * and a material application can be removed.
  */
 export function ItemDossier({
   item,
@@ -127,7 +127,7 @@ export function ItemDossier({
             )}
           </div>
           {item.result ? (
-            <ItemDetail item={item.result} />
+            <ItemDetail item={item.result} grade={item.grade} />
           ) : (
             <span className="dim">Not captured yet.</span>
           )}
@@ -165,15 +165,6 @@ export function ItemDossier({
               ))}
             </tbody>
           </table>
-        </div>
-      )}
-
-      {item.grade && (
-        <div>
-          <div className="label mb">What the grade matched</div>
-          <div style={{ maxWidth: 720 }}>
-            <GradeExplain grade={item.grade} />
-          </div>
         </div>
       )}
     </div>

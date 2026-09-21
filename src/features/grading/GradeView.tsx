@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { GradeMatch, GradeResult } from "@/domain/entities";
+import { RollCell } from "@/features/items/ModCells";
 import { IconChevron } from "@/ui/icons";
 import { Pill, SlotPill } from "@/ui/primitives";
 import { isGoodTier } from "./grade";
@@ -107,7 +108,7 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
               {landedText(m)}
             </td>
             <td>
-              <RollBar roll={m.roll} />
+              <RollCell roll={m.roll} />
             </td>
             <td className="r num">{Math.round(m.desirability * 100)}%</td>
             <td className="r num">{m.tierFactor}</td>
@@ -172,25 +173,5 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
         </tr>
       </tbody>
     </table>
-  );
-}
-
-/** Tiny bar: how far up its range the roll sits. */
-function RollBar({ roll }: { roll: number | undefined }) {
-  if (roll === undefined) return <span className="dim">—</span>;
-  const pct = Math.round(roll * 100);
-  return (
-    <span
-      className="row"
-      style={{ gap: 5 }}
-      title={`${pct}% of the way from the tier's minimum to its maximum roll`}
-    >
-      <span className="bar" style={{ width: 40 }}>
-        <span className="bar__fill" style={{ width: `${pct}%`, display: "block" }} />
-      </span>
-      <span className="dim num" style={{ fontSize: 11 }}>
-        {pct}%
-      </span>
-    </span>
   );
 }

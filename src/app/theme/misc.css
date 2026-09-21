@@ -183,21 +183,83 @@
   color: var(--text-muted);
 }
 
+/*
+ * Modifier lines as aligned columns: tag · roll · text · build % · credit.
+ * `.mod-grid` owns the tracks; every list and line inside it subgrids into
+ * them, so implicits, explicits and the score row share one set of columns.
+ * The whole block is only as wide as its longest line: the credit sits
+ * right after the names, not at the far edge of the panel.
+ */
+.mod-grid {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, max-content);
+  column-gap: 8px;
+  width: max-content;
+  max-width: 100%;
+}
+.mod-grid--graded {
+  grid-template-columns: max-content max-content minmax(0, max-content) max-content max-content;
+}
 .mod-list {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 12.5px;
 }
 .mod-list li {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: baseline;
   padding: 1px 0;
 }
 .mod-list .implicit {
   color: var(--text-muted);
   font-style: italic;
+}
+.mod-list .r {
+  text-align: right;
+  justify-self: end;
+}
+/* A one-line remark ("no modifiers") rather than a modifier: spans the
+   columns instead of subgridding, or its text would size the first track. */
+.mod-list li.mod-list__note {
+  display: block;
+  grid-column: 1 / -1;
+}
+/* Roll within the tier: a short bar and the percentage, a fixed width so the text column starts level. */
+.roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 68px;
+  font-size: 11px;
+}
+.roll .bar {
+  width: 36px;
+  flex: none;
+}
+.roll .num {
+  min-width: 27px;
+  text-align: right;
+}
+/* The score, under the credit column, ruled off from the lines above. */
+.mod-list__total {
+  grid-column: 4 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.mod-list__total .r {
+  text-align: right;
+  justify-self: end;
 }
 
 .grid-2 {

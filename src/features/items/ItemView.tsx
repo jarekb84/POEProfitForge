@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { GradeResult } from "@/domain/entities";
 import {
   displayName,
   type ParsedItem,
@@ -7,9 +8,11 @@ import {
   scaledValuesText,
   suffixCount,
 } from "@/domain/item-text/types";
+import { rollPosition } from "@/features/grading/grade";
 import { IconCopy } from "@/ui/icons";
 import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
+import { CreditCells, matchFor, RollCell, ScoreRow } from "./ModCells";
 
 export function rarityClass(p: ParsedItem): string {
   switch (p.rarity) {
@@ -123,7 +126,17 @@ export function kindNote(m: ParsedModifier): string {
   return m.kind !== "explicit" && m.kind !== "implicit" && m.kind !== "rune" ? ` (${m.kind})` : "";
 }
 
-function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit" }) {
+function ModLine({
+  m,
+  kind,
+  grade,
+  index,
+}: {
+  m: ParsedModifier;
+  kind: "implicit" | "explicit";
+  grade?: GradeResult;
+  index: number;
+}) {
   const extra = kindNote(m);
   return (
     <li>
@@ -132,6 +145,7 @@ function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit"
       >
         <AffixTag affix={lineSlot(m, kind)} tier={m.tier} />
       </span>
+      <RollCell roll={rollPosition(m)} />
       <span className={kind === "implicit" ? "implicit" : "mod"}>
         {m.lines.map((l) => l.text).join(" / ")}
         {extra && <span className="dim">{extra}</span>}
@@ -145,15 +159,19 @@ function ModLine({ m, kind }: { m: ParsedModifier; kind: "implicit" | "explicit"
           </span>
         )}
       </span>
+      {grade && <CreditCells match={matchFor(grade, kind, index)} />}
     </li>
   );
 }
 
 /**
- * Everything the paste captured, laid out like the in-game tooltip. Plain:
- * what changed between captures is the history's job (CaptureHistory).
+ * Everything the paste captured, laid out like the in-game tooltip, each
+ * modifier with its roll. With a grade, every line the grade counted shows
+ * its build share and credit, and the score closes the column — that is the
+ * whole "wanted" story. What changed between captures is the history's job
+ * (CaptureHistory).
  */
-export function ItemDetail({ item }: { item: ParsedItem }) {
+export function ItemDetail({ item, grade }: { item: ParsedItem; grade?: GradeResult }) {
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {
@@ -189,22 +207,37 @@ export function ItemDetail({ item }: { item: ParsedItem }) {
           </span>
         ))}
       </div>
-      {item.implicits.length > 0 && (
-        <ul className="mod-list">
-          {item.implicits.map((m, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
-            <ModLine key={`i${i}-${m.lines[0]?.template}`} m={m} kind="implicit" />
-          ))}
-        </ul>
-      )}
-      {item.modifiers.length > 0 && (
-        <ul className="mod-list">
-          {item.modifiers.map((m, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
-            <ModLine key={`m${i}-${m.lines[0]?.template}`} m={m} kind="explicit" />
-          ))}
-        </ul>
-      )}
+      <div className={`mod-grid ${grade ? "mod-grid--graded" : ""}`}>
+        {item.implicits.length > 0 && (
+          <ul className="mod-list">
+            {item.implicits.map((m, i) => (
+              <ModLine
+                // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
+                key={`i${i}-${m.lines[0]?.template}`}
+                m={m}
+                kind="implicit"
+                grade={grade}
+                index={i}
+              />
+            ))}
+          </ul>
+        )}
+        {item.modifiers.length > 0 && (
+          <ul className="mod-list">
+            {item.modifiers.map((m, i) => (
+              <ModLine
+                // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
+                key={`m${i}-${m.lines[0]?.template}`}
+                m={m}
+                kind="explicit"
+                grade={grade}
+                index={i}
+              />
+            ))}
+          </ul>
+        )}
+        {grade && <ScoreRow grade={grade} />}
+      </div>
       {item.warnings.length > 0 && (
         <div className="warn" style={{ fontSize: 12 }}>
           {item.warnings.join(" ")}

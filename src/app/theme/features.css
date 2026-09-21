@@ -131,11 +131,6 @@
   background: var(--bg-1);
 }
 
-/* Grade explanation: inline roll bars. */
-.explain .bar {
-  display: inline-block;
-  vertical-align: middle;
-}
 .explain__missed td {
   padding-top: 2px;
   padding-bottom: 2px;
