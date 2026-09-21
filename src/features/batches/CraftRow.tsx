@@ -14,7 +14,7 @@ import {
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { CurrencyIcon, ListRow, Pill } from "@/ui/primitives";
+import { CurrencyIcon, Island, ListRow, Pill } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 
 /** One item in the crafting stage: what it is, what went into it, what it cost. */
@@ -122,12 +122,7 @@ export function CraftRow({
           </span>
         ))}
         {!inert && (
-          <span
-            className="mat-add"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-            role="presentation"
-          >
+          <Island className="mat-add">
             {variant.standard.map((s) => (
               <button
                 key={s.currency}
@@ -150,7 +145,7 @@ export function CraftRow({
                 <CurrencyIcon currency={c} size={16} />
               </button>
             ))}
-          </span>
+          </Island>
         )}
       </span>
 
@@ -159,11 +154,8 @@ export function CraftRow({
         <MoneyText divine={itemCraftCost(item)} /> <span className="dim">=</span>{" "}
         <MoneyText divine={itemTotalCost(item)} />
         {!readOnly && !item.sale && (
-          <span
+          <Island
             className={`lrow__actions craft-actions ${(!item.result && !item.scrapped) || armed ? "lrow__actions--always" : ""}`}
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-            role="presentation"
           >
             {item.scrapped ? (
               <button
@@ -187,7 +179,7 @@ export function CraftRow({
                 <ScrapButton itemId={item.id} />
               </>
             )}
-          </span>
+          </Island>
         )}
       </span>
     </ListRow>

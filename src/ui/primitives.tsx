@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { type CurrencyName, currencyAbbrev } from "@/domain/money";
 import { LensBadge } from "@/features/league/LeagueLens";
 import { knowledge } from "@/knowledge";
@@ -225,6 +225,34 @@ export function AffixTag({ affix, tier }: { affix?: LineSlot; tier?: number }) {
  * where the row *is* the link, e.g. the crafts list). Actions on the right
  * never trigger either.
  */
+/**
+ * Controls inside a clickable row (a price cell, material buttons, links):
+ * their clicks and keys stay here instead of toggling the row.
+ */
+export function Island({
+  as: Tag = "span",
+  className,
+  style,
+  children,
+}: {
+  as?: "span" | "div";
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <Tag
+      className={className}
+      style={style}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      role="presentation"
+    >
+      {children}
+    </Tag>
+  );
+}
+
 export function ListRow({
   open,
   onToggle,
@@ -269,14 +297,12 @@ export function ListRow({
         {expandable && <IconChevron className="lrow__chev" />}
         {children}
         {actions && (
-          <div
+          <Island
+            as="div"
             className={`lrow__actions ${alwaysShowActions ? "lrow__actions--always" : ""}`}
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-            role="presentation"
           >
             {actions}
-          </div>
+          </Island>
         )}
       </div>
       {open && detail && <div className="lrow__detail">{detail}</div>}

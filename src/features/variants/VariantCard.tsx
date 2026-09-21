@@ -10,7 +10,7 @@ import type { ProfitLine } from "@/features/summary/profit";
 import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyInput, MoneyText } from "@/ui/money";
-import { CurrencyIcon, ListRow } from "@/ui/primitives";
+import { CurrencyIcon, Island, ListRow } from "@/ui/primitives";
 import { CurrencyListEditor, PlanEditor } from "./PlanEditor";
 import { projectVariantCost } from "./projectedCost";
 import { deleteVariant, duplicateVariant, updateVariant } from "./variant.repo";
@@ -78,15 +78,9 @@ export function VariantCard({
         {variant.standard.length === 0 && <span className="dim">no material plan</span>}
       </span>
       {variant.baseLinks.length > 0 && (
-        <span
-          className="row"
-          style={{ gap: 4 }}
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-          role="presentation"
-        >
+        <Island className="row" style={{ gap: 4 }}>
           <BaseLinkButtons variantLinks={variant.baseLinks} craftLinks={[]} />
-        </span>
+        </Island>
       )}
       <span className="lrow__meta">
         {batchCount} batch{batchCount === 1 ? "" : "es"}

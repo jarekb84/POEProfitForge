@@ -15,7 +15,7 @@ import { knowledge } from "@/knowledge";
 import { IconArrowRight, IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
-import { Empty, ListRow, Panel, Pill, relativeTime, useKnowledge } from "@/ui/primitives";
+import { Empty, Island, ListRow, Panel, Pill, relativeTime, useKnowledge } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { setBatchStage, updateBatch } from "./batch.repo";
 
@@ -186,14 +186,9 @@ function BaseRow({
       <span className="lrow__meta" title={`Pasted ${new Date(item.acquiredAt).toLocaleString()}`}>
         {relativeTime(item.acquiredAt)}
       </span>
-      <span
-        style={{ marginLeft: "auto" }}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        role="presentation"
-      >
+      <Island style={{ marginLeft: "auto" }}>
         <PriceCell item={item} snapshot={snapshot} autoFocus={autoFocus} onFocused={onFocused} />
-      </span>
+      </Island>
     </ListRow>
   );
 }
