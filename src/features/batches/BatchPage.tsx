@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemActive, itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
-import { parseItemText } from "@/domain/item-text/parse";
+import { looksLikeItemText, parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import type { CurrencyName } from "@/domain/money";
 import { useCraft } from "@/features/crafts/craft.repo";
@@ -409,13 +409,14 @@ function CraftingStage({
     [variant],
   );
 
+  // `forced` is the row whose button was clicked; otherwise the armed row, otherwise matching.
   const onPaste = useCallback(
-    async (text: string) => {
+    async (text: string, forced?: Item) => {
       const parsed: ParsedItem = parseItemText(text, {
         resolveMagicBase: ready ? (n, c) => knowledge.resolveMagicBase(n, c) : undefined,
       });
-      let target: Item | undefined;
-      if (armedId) target = items.find((i) => i.id === armedId);
+      let target: Item | undefined = forced;
+      if (!target && armedId) target = items.find((i) => i.id === armedId);
       if (!target) {
         const candidates = matchResultToBases(
           parsed,
@@ -465,6 +466,26 @@ function CraftingStage({
   );
   const readOnly = batch.stage === "done";
   usePageItemPaste(readOnly ? undefined : onPaste);
+
+  // "Paste result" on a row: take the item straight off the clipboard so the
+  // click is the whole action. When the browser withholds the clipboard or it
+  // holds no item, arm the row and let the next Ctrl+V land on it as before.
+  const pasteResultFor = useCallback(
+    async (item: Item) => {
+      let text = "";
+      try {
+        text = await navigator.clipboard.readText();
+      } catch {
+        // Permission denied or unsupported — fall through to arming.
+      }
+      if (looksLikeItemText(text)) {
+        await onPaste(text, item);
+        return;
+      }
+      setArmedId((a) => (a === item.id ? undefined : item.id));
+    },
+    [onPaste],
+  );
 
   useEffect(() => {
     if (armedId === undefined) return;
@@ -664,7 +685,7 @@ function CraftingStage({
               variant={variant}
               snapshot={snapshot}
               armed={armedId === it.id}
-              onArm={() => setArmedId((a) => (a === it.id ? undefined : it.id))}
+              onArm={() => void pasteResultFor(it)}
               open={openId === it.id}
               onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
               readOnly={readOnly}
@@ -836,7 +857,7 @@ function CraftRow({
                   type="button"
                   className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
                   onClick={onArm}
-                  title="Send the next paste to this item"
+                  title="Record the item on the clipboard as this base's result"
                 >
                   {item.result ? "Re-paste result" : "Paste result"}
                 </button>
