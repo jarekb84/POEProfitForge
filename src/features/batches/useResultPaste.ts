@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Craft, Item } from "@/domain/entities";
+import { itemActive } from "@/domain/entities";
+import { looksLikeItemText, parseItemText } from "@/domain/item-text/parse";
+import type { ParsedItem } from "@/domain/item-text/types";
+import { gradeItem } from "@/features/grading/grade";
+import { captureResult } from "@/features/items/item.repo";
+import { indistinguishableBases, matchResultToBases } from "@/features/items/match";
+import { knowledge } from "@/knowledge";
+import { usePageItemPaste } from "@/ui/paste";
+import { useKnowledge } from "@/ui/primitives";
+import { useToast } from "@/ui/toast";
+
+/** A paste that matched no base waits here so it can be added as one instead. */
+export interface UnmatchedPaste {
+  parsed: ParsedItem;
+  why: string;
+}
+
+/**
+ * Pasting a crafted result onto its base. A paste lands on the row whose
+ * "Paste result" was clicked, else the armed row, else whichever base matches
+ * it. One that matches nothing is held as `unmatched` — a batch that buys rares
+ * over time keeps taking bases while it crafts.
+ */
+export function useResultPaste({
+  items,
+  craft,
+  readOnly,
+  onCaptured,
+}: {
+  items: Item[];
+  craft: Craft;
+  /** Closed batch: page-wide paste is off. */
+  readOnly: boolean;
+  /** The item that just received a result — show it. */
+  onCaptured: (itemId: string) => void;
+}) {
+  const toast = useToast();
+  const ready = useKnowledge();
+  const [armedId, setArmedId] = useState<string>();
+  const [unmatched, setUnmatched] = useState<UnmatchedPaste>();
+
+  // `forced` is the row whose button was clicked; otherwise the armed row, otherwise matching.
+  const onPaste = useCallback(
+    async (text: string, forced?: Item) => {
+      const parsed: ParsedItem = parseItemText(text, {
+        resolveMagicBase: ready ? (n, c) => knowledge.resolveMagicBase(n, c) : undefined,
+      });
+      let target: Item | undefined = forced;
+      if (!target && armedId) target = items.find((i) => i.id === armedId);
+      if (!target) {
+        const candidates = matchResultToBases(
+          parsed,
+          items.filter((i) => !i.result && itemActive(i)),
+        );
+        if (candidates.length === 1) target = candidates[0];
+        else if (candidates.length > 1 && indistinguishableBases(candidates)) {
+          // Identical bases (white quarterstaffs bought in bulk): the oldest
+          // takes the result — nothing on the item could tell them apart.
+          target = candidates[0];
+          toast.notify(
+            `${candidates.length} identical bases — recorded on the oldest. Use “Paste result” on a row to pick another.`,
+          );
+        } else if (candidates.length > 1) {
+          toast.error(
+            `${candidates.length} bases match this result — click “Paste result” on the right row first.`,
+          );
+          return;
+        } else {
+          const any = matchResultToBases(parsed, items);
+          setUnmatched({
+            parsed,
+            why:
+              any.length > 0
+                ? "That base already has a result."
+                : "Couldn't match this to a base in the batch.",
+          });
+          requestAnimationFrame(() =>
+            document
+              .getElementById("batch-paste")
+              ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+          );
+          return;
+        }
+      }
+      if (!target) return;
+      const grade = gradeItem(craft, parsed);
+      await captureResult(target.id, parsed, grade);
+      setArmedId(undefined);
+      setUnmatched(undefined);
+      onCaptured(target.id);
+      if (!parsed.hasAdvancedInfo && parsed.modifiers.length > 0) {
+        toast.error(
+          "Result captured without tier data — enable Advanced Mod Descriptions for grading.",
+        );
+      }
+    },
+    [armedId, items, craft, ready, toast, onCaptured],
+  );
+  usePageItemPaste(readOnly ? undefined : onPaste);
+
+  // "Paste result" on a row: take the item straight off the clipboard so the
+  // click is the whole action. When the browser withholds the clipboard or it
+  // holds no item, arm the row and let the next Ctrl+V land on it as before.
+  const pasteResultFor = useCallback(
+    async (item: Item) => {
+      let text = "";
+      try {
+        text = await navigator.clipboard.readText();
+      } catch {
+        // Permission denied or unsupported — fall through to arming.
+      }
+      if (looksLikeItemText(text)) {
+        await onPaste(text, item);
+        return;
+      }
+      setArmedId((a) => (a === item.id ? undefined : item.id));
+    },
+    [onPaste],
+  );
+
+  const cancel = useCallback(() => {
+    setArmedId(undefined);
+    setUnmatched(undefined);
+  }, []);
+
+  const pending = armedId !== undefined || unmatched !== undefined;
+  useEffect(() => {
+    if (!pending) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cancel();
+    };
+    // Capture phase: row action wrappers stop propagation of bubbling key events.
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [pending, cancel]);
+
+  return { armedId, unmatched, pending, onPaste, pasteResultFor, cancel };
+}
