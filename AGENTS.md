@@ -79,6 +79,18 @@ item parsing, grading, backup round-trip, item matching. Logic gets tests;
 UI chrome does not. A test that wouldn't catch a bug the user cares about
 should not exist. `npm run check` = typecheck + lint + tests.
 
+## Files an agent can read whole
+
+No source file is longer than **400 lines** (`npm run lint:length`, run by
+`npm run lint` and the pre-commit hook; it counts physical lines, which is
+what a reader pays for). Around that size one read of the file is mostly
+relevant to the change in hand; past it, changing one function means
+reading three others. When a file approaches the limit, split it by
+concern — a stage, a row, a hook, a stylesheet section — into siblings in
+the same folder, each with one job and a one-line comment saying what it
+is. Never split by line count, and never pad a split with an index file
+that re-exports everything.
+
 ## Look and feel
 
 Reference: **PoE Overlay II**. Anti-reference: **Awakened PoE Trade** (generic
@@ -88,7 +100,9 @@ serif headings (Cinzel), the game's colours for rarity and modifier text,
 green/red semantic numbers, currency always as its orb icon inline, pill
 badges for labeled values, expandable rows with hover actions, left icon rail.
 Ornament goes on containers and headings; data tables stay clean and dense.
-Everything is in `src/app/theme.css`; add tokens there, not ad-hoc colours.
+Everything is in `src/app/theme/` — one sheet per concern, imported by
+`theme.css` in cascade order; add tokens to `theme/tokens.css`, not ad-hoc
+colours.
 
 ## Stack fixed points
 

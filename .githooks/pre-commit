@@ -1,0 +1,5 @@
+#!/bin/sh
+# Activated by `npm install` (the prepare script points core.hooksPath here).
+# Lint + file-length check only: fast enough for every commit.
+# `npm run check` (typecheck + tests) remains the bar before pushing.
+npm run --silent lint
