@@ -1,0 +1,107 @@
+/* ---------------------------------------------------------------------------
+ * Tokens and base: every colour, font and radius the other sheets use.
+ * ------------------------------------------------------------------------- */
+
+:root {
+  --bg-0: #0c0a08;
+  --bg-1: #151009;
+  --bg-2: #1c1610;
+  --bg-3: #241d15;
+  --bg-4: #2d251b;
+  --line: #2f2619;
+  --line-strong: #4a3b28;
+
+  --gold: #c9a55a;
+  --gold-dim: #7f6a3f;
+  --gold-faint: rgba(201, 165, 90, 0.22);
+  --gold-bright: #ecd08a;
+
+  --text: #d8ccb6;
+  --text-strong: #f1e7d2;
+  --text-muted: #948672;
+  --text-dim: #675c4d;
+
+  --mod: #8f8fff; /* the game's modifier blue */
+  --rarity-normal: #c8c8c8;
+  --rarity-magic: #8888ff;
+  --rarity-rare: #ffff77;
+  --rarity-unique: #af6025;
+  --currency: #aa9e82;
+
+  --gain: #7fc684;
+  --gain-bg: rgba(90, 170, 100, 0.14);
+  --loss: #e0625a;
+  --loss-bg: rgba(200, 70, 60, 0.14);
+  --warn: #e0a33a;
+  --warn-bg: rgba(224, 163, 58, 0.12);
+  --info: #6fa8dc;
+
+  --font-display: "Cinzel", "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --radius: 6px;
+  --radius-lg: 10px;
+  --rail-w: 60px;
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.03), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(1200px 700px at 20% -10%, #1d150c 0%, var(--bg-0) 60%), var(--bg-0);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+a {
+  color: var(--gold);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--gold-bright);
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: rgba(201, 165, 90, 0.35);
+}
+
+/* Scrollbars in keeping with the dark theme. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 6px;
+  border: 2px solid var(--bg-0);
+}

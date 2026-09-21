@@ -1,0 +1,166 @@
+/* ---------------------------------------------------------------------------
+ * Feature-specific rules: one short block per screen or control.
+ * ------------------------------------------------------------------------- */
+
+/* Desired-modifier table: numeric inputs sit under right-aligned headers. */
+.table td.r > .row {
+  justify-content: flex-end;
+}
+.th-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.th-sort:hover {
+  color: var(--gold);
+}
+.table td.notes .dim {
+  font-style: italic;
+}
+
+/* Sales: orb icons over the three amount columns, aligned to the row actions. */
+.sale-head {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 11px 4px 0;
+}
+.sale-head__cell {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+/* A rate the user set by hand, as opposed to the market's. */
+.pill--override {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(201, 165, 90, 0.35);
+}
+
+/* Click-to-edit text: a pencil appears on hover so renaming is discoverable. */
+.inline-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 4px;
+}
+.inline-edit:hover {
+  color: var(--text-strong);
+}
+.inline-edit__pen {
+  width: 12px;
+  height: 12px;
+  color: var(--text-dim);
+  opacity: 0;
+  flex: none;
+  transition: opacity 0.12s;
+}
+.inline-edit:hover .inline-edit__pen,
+.inline-edit:focus-visible .inline-edit__pen {
+  opacity: 1;
+}
+
+/* Notes: prose, not data — body font, muted, wraps, keeps the author's line breaks. */
+.notes {
+  align-items: flex-start;
+  max-width: 78ch;
+  padding: 6px 8px;
+  margin-left: -8px;
+  cursor: text;
+}
+.notes__text {
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.notes:hover .notes__text {
+  color: var(--text);
+}
+.notes__editor {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 78ch;
+  width: 100%;
+}
+.notes__add,
+.notes__more {
+  align-self: flex-start;
+}
+.notes__more {
+  color: var(--text-dim);
+  padding: 0 4px;
+  min-height: 0;
+  line-height: 18px;
+}
+/* Collapsed: the first two lines, then the "more" control. */
+.notes__text--peek {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Summary item table: rows expand into the item dossier. */
+.items__row {
+  cursor: pointer;
+}
+.items__row .lrow__chev {
+  width: 16px;
+  height: 16px;
+}
+.items__row--open td {
+  background: rgba(201, 165, 90, 0.05);
+}
+.items__row--open .lrow__chev {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+.items__detail > td {
+  padding: 10px 12px 14px 30px;
+  background: var(--bg-1);
+}
+.table tr.items__detail:hover td {
+  background: var(--bg-1);
+}
+
+/* Grade explanation: inline roll bars. */
+.explain .bar {
+  display: inline-block;
+  vertical-align: middle;
+}
+.explain__missed td {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* Craft rows: costs form a column regardless of what sits to their left. */
+.craft-cost {
+  margin-left: auto;
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  min-width: 250px;
+  flex: none;
+}
+.craft-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  min-width: 140px;
+  flex: none;
+  margin-left: 0;
+}
+
+/* The "1" and "=" inside a price or anchor pill: read as grammar, not as a value. */
+.pill__op {
+  color: var(--text-muted);
+  font-weight: 400;
+}

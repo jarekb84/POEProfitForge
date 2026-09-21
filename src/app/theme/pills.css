@@ -1,0 +1,159 @@
+/* ---------------------------------------------------------------------------
+ * Pills, badges, numbers
+ * ------------------------------------------------------------------------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pill--gain {
+  color: var(--gain);
+  background: var(--gain-bg);
+  border-color: rgba(127, 198, 132, 0.35);
+}
+.pill--loss {
+  color: var(--loss);
+  background: var(--loss-bg);
+  border-color: rgba(224, 98, 90, 0.35);
+}
+.pill--gold {
+  color: var(--gold-bright);
+  border-color: var(--gold-dim);
+  background: rgba(201, 165, 90, 0.1);
+}
+.pill--warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-color: rgba(224, 163, 58, 0.35);
+}
+.pill--muted {
+  color: var(--text-muted);
+}
+.pill--prefix {
+  color: #9ec5ff;
+  border-color: rgba(158, 197, 255, 0.35);
+  background: rgba(158, 197, 255, 0.08);
+}
+.pill--implicit {
+  color: var(--text-muted);
+  border-color: rgba(148, 134, 114, 0.4);
+  background: rgba(148, 134, 114, 0.1);
+}
+.pill--suffix {
+  color: #d9a4ff;
+  border-color: rgba(217, 164, 255, 0.35);
+  background: rgba(217, 164, 255, 0.08);
+}
+/* A socketed rune: the grey of the socket it sits in. */
+.pill--rune {
+  color: #b8b8b8;
+  border-color: rgba(184, 184, 184, 0.4);
+  background: rgba(184, 184, 184, 0.1);
+}
+/* Catalyst quality: the same green the scaled values use. */
+.pill--quality {
+  color: var(--gain);
+  border-color: rgba(127, 198, 132, 0.4);
+  background: rgba(127, 198, 132, 0.08);
+}
+.pill--xs {
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  border-radius: 4px;
+}
+
+.affix-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  flex: none;
+}
+.affix-tag .tier {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.gain {
+  color: var(--gain);
+}
+.loss {
+  color: var(--loss);
+}
+.warn {
+  color: var(--warn);
+}
+.mod {
+  color: var(--mod);
+}
+.rarity-normal {
+  color: var(--rarity-normal);
+}
+.rarity-magic {
+  color: var(--rarity-magic);
+}
+.rarity-rare {
+  color: var(--rarity-rare);
+}
+.rarity-unique {
+  color: var(--rarity-unique);
+}
+
+.money {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.money__icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex: none;
+}
+.money--lg .money__icon {
+  width: 24px;
+  height: 24px;
+}
+.money--big {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+.money--big .money__icon {
+  width: 28px;
+  height: 28px;
+}
+
+.currency-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex: none;
+}
+.currency-icon--placeholder {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-4);
+  color: var(--currency);
+  font-size: 9px;
+  font-weight: 700;
+}

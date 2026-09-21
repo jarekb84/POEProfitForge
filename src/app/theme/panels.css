@@ -1,0 +1,53 @@
+/* ---------------------------------------------------------------------------
+ * Ornate panel: framed outer container with corner flourishes,
+ * holding rounded dark inset panels.
+ * ------------------------------------------------------------------------- */
+
+.panel {
+  position: relative;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    var(--shadow-panel),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--gold-faint);
+  border-radius: calc(var(--radius-lg) - 3px);
+  pointer-events: none;
+}
+.panel--flourish::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br);
+  background-repeat: no-repeat;
+  background-position:
+    top left,
+    top right,
+    bottom left,
+    bottom right;
+  background-size: 34px 34px;
+}
+
+:root {
+  --corner-tl: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><path d='M2 20 V6 a4 4 0 0 1 4 -4 H20' fill='none' stroke='%23c9a55a' stroke-width='1.4'/><path d='M6 14 c0 -5 3 -8 8 -8' fill='none' stroke='%23c9a55a' stroke-width='1' opacity='.7'/><circle cx='6' cy='6' r='1.6' fill='%23c9a55a'/></svg>");
+  --corner-tr: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><path d='M32 20 V6 a4 4 0 0 0 -4 -4 H14' fill='none' stroke='%23c9a55a' stroke-width='1.4'/><path d='M28 14 c0 -5 -3 -8 -8 -8' fill='none' stroke='%23c9a55a' stroke-width='1' opacity='.7'/><circle cx='28' cy='6' r='1.6' fill='%23c9a55a'/></svg>");
+  --corner-bl: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><path d='M2 14 V28 a4 4 0 0 0 4 4 H20' fill='none' stroke='%23c9a55a' stroke-width='1.4'/><path d='M6 20 c0 5 3 8 8 8' fill='none' stroke='%23c9a55a' stroke-width='1' opacity='.7'/><circle cx='6' cy='28' r='1.6' fill='%23c9a55a'/></svg>");
+  --corner-br: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><path d='M32 14 V28 a4 4 0 0 1 -4 4 H14' fill='none' stroke='%23c9a55a' stroke-width='1.4'/><path d='M28 20 c0 5 -3 8 -8 8' fill='none' stroke='%23c9a55a' stroke-width='1' opacity='.7'/><circle cx='28' cy='28' r='1.6' fill='%23c9a55a'/></svg>");
+}
+
+.inset {
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-inset);
+  padding: 10px 12px;
+}

@@ -1,0 +1,77 @@
+/* ---------------------------------------------------------------------------
+ * Row lists with per-row expansion
+ * ------------------------------------------------------------------------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lrow {
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.lrow:hover {
+  border-color: var(--line-strong);
+}
+/* Scrapped: vendored for gold. Still listed on request, visibly out of play. */
+.lrow--scrapped .lrow__main > .row .item-name,
+.lrow--scrapped .lrow__main > .mat-icons {
+  opacity: 0.55;
+}
+.lrow--open {
+  border-color: var(--gold-dim);
+}
+.lrow__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  min-height: 40px;
+}
+.lrow__main--clickable {
+  cursor: pointer;
+}
+.lrow__chev {
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+  transition: transform 0.15s;
+  flex: none;
+}
+.lrow--open .lrow__chev {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+.lrow__title {
+  font-weight: 600;
+  color: var(--text-strong);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lrow__meta {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.lrow__actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.lrow:hover .lrow__actions,
+.lrow:focus-within .lrow__actions,
+.lrow__actions--always {
+  opacity: 1;
+}
+.lrow__detail {
+  border-top: 1px solid var(--line);
+  padding: 10px 12px 12px 38px;
+  background: var(--bg-1);
+  border-radius: 0 0 var(--radius) var(--radius);
+}

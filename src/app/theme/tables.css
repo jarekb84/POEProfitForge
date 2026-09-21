@@ -1,0 +1,73 @@
+/* ---------------------------------------------------------------------------
+ * Tables
+ * ------------------------------------------------------------------------- */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table th {
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+.table tr:hover td {
+  background: rgba(255, 255, 255, 0.015);
+}
+.table .r {
+  text-align: right;
+}
+.table--compact td,
+.table--compact th {
+  padding: 4px 6px;
+}
+
+/* Outcome tiers: the name gets the room; everything else hugs its content. */
+.tiers td,
+.tiers th {
+  white-space: nowrap;
+  width: 1%;
+}
+.tiers .tiers__name,
+.tiers th:nth-child(2) {
+  white-space: normal;
+  width: auto;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.infotip {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--text-dim);
+  color: var(--text-dim);
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: middle;
+  cursor: help;
+  margin-left: 3px;
+}
+.infotip:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}

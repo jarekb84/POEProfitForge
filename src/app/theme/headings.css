@@ -1,0 +1,61 @@
+/* ---------------------------------------------------------------------------
+ * Headings
+ * ------------------------------------------------------------------------- */
+
+.heading {
+  font-family: var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  font-weight: 600;
+  margin: 0;
+}
+.heading--xl {
+  font-size: 24px;
+}
+.heading--lg {
+  font-size: 18px;
+}
+.heading--md {
+  font-size: 15px;
+}
+.heading--sm {
+  font-size: 12px;
+  color: var(--gold-dim);
+  letter-spacing: 0.12em;
+}
+.heading--center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.heading--center::before,
+.heading--center::after {
+  content: "";
+  flex: 1;
+  max-width: 140px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim));
+}
+.heading--center::after {
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
+}
+.heading__ornament {
+  color: var(--gold-dim);
+  font-size: 0.8em;
+}
+
+.subtle {
+  color: var(--text-muted);
+}
+.dim {
+  color: var(--text-dim);
+}
+.label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

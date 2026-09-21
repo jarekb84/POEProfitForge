@@ -1,0 +1,241 @@
+/* ---------------------------------------------------------------------------
+ * Misc
+ * ------------------------------------------------------------------------- */
+
+.empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+}
+.empty .heading {
+  margin-bottom: 6px;
+}
+
+.toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+}
+.toast {
+  background: var(--bg-2);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  box-shadow: var(--shadow-panel);
+  color: var(--text-strong);
+  max-width: 380px;
+}
+.toast--error {
+  border-color: var(--loss);
+}
+
+.popover {
+  position: absolute;
+  z-index: 30;
+  background: var(--bg-2);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+  padding: 6px;
+  min-width: 220px;
+  max-height: 320px;
+  overflow: auto;
+}
+.popover__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.popover__item:hover,
+.popover__item--active {
+  background: var(--bg-4);
+  color: var(--gold-bright);
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line-strong);
+  margin-bottom: 14px;
+}
+.tab {
+  padding: 7px 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  font-size: 14px;
+}
+.tab:hover {
+  color: var(--text-strong);
+}
+.tab--active {
+  color: var(--gold-bright);
+  border-bottom-color: var(--gold);
+}
+.tab__count {
+  margin-left: 6px;
+  font-family: var(--font-body);
+  font-variant: normal;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.mat-icons {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px 1px 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.mat-chip__qty {
+  color: var(--text);
+}
+.mat-chip__x {
+  display: none;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--loss);
+  color: #fff;
+  border: 0;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.mat-chip:hover .mat-chip__x {
+  display: grid;
+  place-items: center;
+}
+.mat-add {
+  display: inline-flex;
+  gap: 2px;
+}
+.mat-add__btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0.55;
+}
+.mat-add__btn:hover {
+  opacity: 1;
+  border-color: var(--gold-dim);
+  background: var(--bg-3);
+}
+.mat-add__btn--situational {
+  opacity: 0.35;
+}
+
+.kbd-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.divider {
+  height: 1px;
+  background: var(--line);
+  margin: 12px 0;
+}
+
+.stale {
+  color: var(--warn);
+}
+.fresh {
+  color: var(--gain);
+}
+
+.item-name {
+  font-weight: 600;
+}
+.item-base {
+  color: var(--text-muted);
+}
+
+.mod-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+.mod-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+.mod-list .implicit {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-4);
+  overflow: hidden;
+}
+.bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.gold-text {
+  color: var(--gold);
+}
