@@ -20,7 +20,7 @@ import { useLeague } from "@/features/settings/settings.repo";
 import { IconRefresh, IconX } from "@/ui/icons";
 import { MoneyInput, SALE_CURRENCIES } from "@/ui/money";
 import { CurrencyIcon } from "@/ui/primitives";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 import { commitManualRates, revertManualRate } from "./market";
 import { isOverridden } from "./overrides";
 import { materialsOf } from "./PriceStrip";
@@ -55,6 +55,7 @@ export function RateEditor({
   const selected = useLeague();
   const league = leagueProp ?? selected;
   const toast = useToast();
+  const guarded = useGuarded();
   const base = snapshot?.rates ?? NO_RATES;
   const materials = useMemo(() => materialsOf(materialsProp), [materialsProp]);
   // "1 div = N": the number the user reads on the anchor pill.
@@ -103,13 +104,11 @@ export function RateEditor({
       toast.error(`No rate to convert through for ${resolved.missing.join(", ")}.`);
       return;
     }
-    try {
+    await guarded(async () => {
       const s = await commitManualRates(resolved.rates, league, snapshot);
       onCommitted?.(s);
       onClose();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
+    });
   };
 
   const revert = async (c: CurrencyName) => {

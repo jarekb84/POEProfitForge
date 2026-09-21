@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { EXALTED, type Money } from "@/domain/money";
 import { MoneyInput, MoneyText } from "@/ui/money";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 import { setBasePrice } from "./item.repo";
 import { listedMoney } from "./listing";
 
@@ -19,6 +19,7 @@ export function PriceCell({
   onFocused: () => void;
 }) {
   const toast = useToast();
+  const guarded = useGuarded();
   // Nothing frozen yet but a buyout on the paste: offer it, ready to commit on Enter.
   const listed = item.basePrice ? undefined : listedMoney(item.base);
   const [draft, setDraft] = useState<Money>(
@@ -45,11 +46,7 @@ export function PriceCell({
       toast.error("No price snapshot — set rates first.");
       return;
     }
-    try {
-      await setBasePrice(item.id, draft, snapshot);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
+    await guarded(() => setBasePrice(item.id, draft, snapshot));
   };
 
   return (

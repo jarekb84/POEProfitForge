@@ -46,7 +46,7 @@ export function useToast(): ToastApi {
 }
 
 /** Runs an async action and reports failure as a toast instead of an unhandled rejection. */
-export function useGuarded(): (fn: () => Promise<unknown>, okText?: string) => Promise<void> {
+export function useGuarded(): (fn: () => unknown, okText?: string) => Promise<void> {
   const toast = useToast();
   return useCallback(
     async (fn, okText) => {

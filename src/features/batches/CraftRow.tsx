@@ -15,7 +15,7 @@ import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { CurrencyIcon, ListRow, Pill } from "@/ui/primitives";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 
 /** One item in the crafting stage: what it is, what went into it, what it cost. */
 export function CraftRow({
@@ -44,17 +44,14 @@ export function CraftRow({
   onPriceFocused: () => void;
 }) {
   const toast = useToast();
+  const guarded = useGuarded();
   const shown = item.result ?? item.base;
   // A scrapped or sold item takes no more materials and no more pastes.
   const inert = readOnly || !itemActive(item);
 
-  const add = async (currency: CurrencyName) => {
+  const add = (currency: CurrencyName) => {
     if (!snapshot) return toast.error("No craft-time prices.");
-    try {
-      await applyMaterial(item.id, currency, 1, snapshot);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
+    return guarded(() => applyMaterial(item.id, currency, 1, snapshot));
   };
 
   // Group applications by currency for a compact chip row; removal targets the newest of that currency.

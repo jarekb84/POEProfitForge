@@ -12,7 +12,7 @@ import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo"
 import { IconRefresh } from "@/ui/icons";
 import { PasteBox } from "@/ui/paste";
 import { Empty, Panel, Tabs } from "@/ui/primitives";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 import { setBatchStage, updateBatch } from "./batch.repo";
 import { CraftRow } from "./CraftRow";
 import { useResultPaste } from "./useResultPaste";
@@ -36,6 +36,7 @@ export function CraftingStage({
   const latest = useLatestSnapshot(league);
   const snapshot = craftSnap ?? latest;
   const toast = useToast();
+  const guarded = useGuarded();
   // One expanded row at a time; a fresh paste opens its own.
   const [openId, setOpenId] = useState<string>();
   const [focusPriceId, setFocusPriceId] = useState<string>();
@@ -113,15 +114,11 @@ export function CraftingStage({
 
   const refreshCraftRates = async () => {
     setBusy(true);
-    try {
+    await guarded(async () => {
       const s = await refreshMarketSnapshot(league);
       await updateBatch(batch.id, { craftSnapshotId: s.id });
-      toast.notify("Craft-time prices refreshed. Existing applications keep their frozen cost.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+    }, "Craft-time prices refreshed. Existing applications keep their frozen cost.");
+    setBusy(false);
   };
 
   const applyAll = async (onlyUntouched: boolean) => {
@@ -129,16 +126,14 @@ export function CraftingStage({
     const targets = items.filter(
       (i) => itemActive(i) && (!onlyUntouched || i.applications.length === 0),
     );
-    try {
+    await guarded(async () => {
       const n = await applyPlanToItems(
         targets.map((i) => i.id),
         variant.standard,
         snapshot,
       );
       toast.notify(`Applied the standard plan to ${n} item${n === 1 ? "" : "s"}.`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
+    });
   };
 
   const active = items.filter(itemActive);

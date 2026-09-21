@@ -8,7 +8,7 @@ import { IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
 import { ageDays, Empty, InfoTip, Panel, shortDate, stalenessClass } from "@/ui/primitives";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 
 /**
  * Outcome tiers: the quality brackets a craft's results fall into, each with
@@ -113,13 +113,14 @@ function TierRow({
       ? observedSnap.league
       : undefined;
   const toast = useToast();
+  const guarded = useGuarded();
   const [draft, setDraft] = useState<Money>({ amount: 0, currency: DIVINE });
   const age = ageDays(tier.observed?.at);
 
   const record = () => {
     if (draft.amount <= 0) return;
     if (!snapshot) return toast.error("No price snapshot — refresh prices first.");
-    try {
+    return guarded(() => {
       onPatch({
         observed: {
           price: freeze(draft, snapshot.rates, snapshot.id),
@@ -127,9 +128,7 @@ function TierRow({
         },
       });
       setDraft({ amount: 0, currency: DIVINE });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
+    });
   };
 
   return (

@@ -7,12 +7,13 @@ import VERSION from "@/knowledge/vendor/ee2/VERSION.json";
 import { IconDownload, IconTrash, IconUpload } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { PageTitle, Panel } from "@/ui/primitives";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 import { DEFAULT_LEAGUE, SETTING_KEYS, setSetting, useLeague } from "./settings.repo";
 
 export function SettingsPage() {
   const league = useLeague();
   const toast = useToast();
+  const guarded = useGuarded();
   const [leagues, setLeagues] = useState<string[]>([]);
   const [importMode, setImportMode] = useState<"replace" | "merge">("replace");
 
@@ -35,16 +36,13 @@ export function SettingsPage() {
     toast.notify("Backup downloaded.");
   };
 
-  const doImport = async (file: File) => {
-    try {
+  const doImport = (file: File) =>
+    guarded(async () => {
       const json = JSON.parse(await file.text());
       const r = await importBackup(db, json, importMode);
       const n = Object.values(r.counts).reduce((a, b) => a + b, 0);
       toast.notify(`Imported ${n} records (${r.mode}).`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
-  };
+    });
 
   const selected = league ?? "";
   const options = leagues.length > 0 ? leagues : [DEFAULT_LEAGUE];

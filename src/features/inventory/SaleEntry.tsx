@@ -10,7 +10,7 @@ import {
 } from "@/domain/money";
 import { recordSale } from "@/features/items/item.repo";
 import { CurrencyIcon } from "@/ui/primitives";
-import { useToast } from "@/ui/toast";
+import { useGuarded, useToast } from "@/ui/toast";
 
 /** The sale columns, in this order. One amount in one of them is the sale. */
 const SALE_COLUMNS: CurrencyName[] = [EXALTED, CHAOS, DIVINE];
@@ -55,6 +55,7 @@ export function SaleEntry({
   onSold: () => void;
 }) {
   const toast = useToast();
+  const guarded = useGuarded();
   const [text, setText] = useState("");
   const [currency, setCurrency] = useState<CurrencyName>();
   const firstRef = useRef<HTMLInputElement>(null);
@@ -66,16 +67,13 @@ export function SaleEntry({
   const money: Money | undefined =
     currency && Number.isFinite(amount) && amount > 0 ? { amount, currency } : undefined;
 
-  const submit = async () => {
+  const submit = () => {
     if (!money) return;
     if (!snapshot) return toast.error("No price snapshot — refresh prices first.");
-    try {
+    return guarded(async () => {
       await recordSale(item.id, money, snapshot);
-      toast.notify("Sold.");
       onSold();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
-    }
+    }, "Sold.");
   };
 
   return (
