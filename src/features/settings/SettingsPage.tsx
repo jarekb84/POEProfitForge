@@ -9,6 +9,7 @@ import { IconDownload, IconTrash, IconUpload } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { PageTitle, Panel } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
+import { GradingWeightsPanel } from "./GradingWeightsPanel";
 import { DEFAULT_LEAGUE, SETTING_KEYS, setSetting, useLeague } from "./settings.repo";
 
 export function SettingsPage() {
@@ -133,6 +134,8 @@ export function SettingsPage() {
           </div>
         </Panel>
       </div>
+
+      <GradingWeightsPanel />
 
       <Panel title="About">
         <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>
