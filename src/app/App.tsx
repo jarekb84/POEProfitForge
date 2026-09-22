@@ -9,8 +9,8 @@ import { priceSource, refreshIfStale } from "@/features/prices/market";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { getSetting, SETTING_KEYS, setSetting, useLeague } from "@/features/settings/settings.repo";
 import { SummaryPage } from "@/features/summary/SummaryPage";
+import { ensureKnowledge, ensureModPool } from "@/knowledge/ready";
 import { IconAnvil, IconChart, IconChest, IconGear, LogoMark } from "@/ui/icons";
-import { ensureKnowledge } from "@/ui/primitives";
 import { ToastProvider } from "@/ui/toast";
 import { href, type Route, useRoute } from "./router";
 import "./theme.css";
@@ -101,11 +101,14 @@ function Rail({ route }: { route: Route }) {
 }
 
 /**
- * Startup: pick the current league from the price source on first run, and
- * make sure a reasonably fresh market snapshot exists for the selected league
- * so money can be normalized from the first paste. Re-runs whenever the
- * league changes, so switching in Settings pulls that league's prices.
- * Failures are silent here — the price strip surfaces them on demand.
+ * Startup: pull both vendored datasets in the background (every screen
+ * eventually reads one of them, and grading needs the mod pool to place an
+ * implicit against the affix ladder), pick the current league from the price
+ * source on first run, and make sure a reasonably fresh market snapshot
+ * exists for the selected league so money can be normalized from the first
+ * paste. Re-runs whenever the league changes, so switching in Settings pulls
+ * that league's prices. Failures are silent here — the price strip surfaces
+ * them on demand.
  */
 function useBootstrap(): void {
   const ran = useRef(false);
@@ -114,6 +117,7 @@ function useBootstrap(): void {
     if (ran.current) return;
     ran.current = true;
     ensureKnowledge();
+    ensureModPool();
     (async () => {
       await db.open();
       const stored = await getSetting<string | undefined>(SETTING_KEYS.league, undefined);

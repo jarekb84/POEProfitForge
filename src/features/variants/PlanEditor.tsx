@@ -1,10 +1,11 @@
 import type { Variant } from "@/domain/entities";
 import type { CurrencyName } from "@/domain/money";
 import { knowledge } from "@/knowledge";
+import { useKnowledge } from "@/knowledge/ready";
 import { Autocomplete } from "@/ui/autocomplete";
 import { IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
-import { CurrencyIcon, useKnowledge } from "@/ui/primitives";
+import { CurrencyIcon } from "@/ui/primitives";
 
 /** Add-by-search over the whole currency catalogue — setup only, never the batch view. */
 function CurrencySearch({

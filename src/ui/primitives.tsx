@@ -1,34 +1,9 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type CurrencyName, currencyAbbrev } from "@/domain/money";
 import { LensBadge } from "@/features/league/LeagueLens";
 import { knowledge } from "@/knowledge";
+import { useKnowledge } from "@/knowledge/ready";
 import { IconChevron } from "./icons";
-
-/* ------------------------------ knowledge ------------------------------ */
-
-let knowledgeReady = knowledge.isLoaded;
-const listeners = new Set<() => void>();
-export function ensureKnowledge(): void {
-  if (knowledgeReady) return;
-  knowledge.load().then(() => {
-    knowledgeReady = true;
-    for (const l of listeners) l();
-  });
-}
-
-/** True once the vendored item/modifier data is available; triggers the load. */
-export function useKnowledge(): boolean {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const l = () => bump((n) => n + 1);
-    listeners.add(l);
-    ensureKnowledge();
-    return () => {
-      listeners.delete(l);
-    };
-  }, []);
-  return knowledgeReady;
-}
 
 /* ------------------------------ containers ------------------------------ */
 

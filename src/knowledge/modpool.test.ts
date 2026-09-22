@@ -38,6 +38,40 @@ describe("mod pool (vendored RePoE poe2 data)", () => {
     expect(modPool.familiesFor("Not A Base")).toBeUndefined();
   });
 
+  it("groups a class into its attribute flavours, each with a plain base to read", () => {
+    const helmets = modPool.subtypesFor("Helmet");
+    const keys = helmets.map((s) => s.key);
+    expect(keys).toContain("str");
+    expect(keys).toContain("str_int");
+    // Every flavour names a base the pool knows, and they differ by flavour.
+    for (const s of helmets) expect(modPool.baseNamed(s.base)).toBeDefined();
+    const intPool = modPool.familiesFor(helmets.find((s) => s.key === "int")?.base ?? "") ?? [];
+    const strPool = modPool.familiesFor(helmets.find((s) => s.key === "str")?.base ?? "") ?? [];
+    expect(intPool.map((f) => f.template)).toContain("# to maximum Energy Shield");
+    expect(strPool.map((f) => f.template)).not.toContain("# to maximum Energy Shield");
+    // A class with no attribute split answers with a single unnamed flavour.
+    expect(modPool.subtypesFor("Ring").map((s) => s.key)).toEqual([""]);
+    expect(modPool.classes()).toContain("Ring");
+  });
+
+  it("places an untiered roll on the base's own affix ladder", () => {
+    // The two rings that showed the grading bug, and the user's own estimates.
+    expect(modPool.impliedTierOf("Topaz Ring", "#% to Lightning Resistance", 30)).toMatchObject({
+      tier: 4,
+      of: 8,
+    });
+    expect(modPool.impliedTierOf("Lazuli Ring", "# to maximum Mana", 21)).toMatchObject({
+      tier: 11,
+      of: 12,
+    });
+    // A top roll is T1; below the whole ladder is its bottom rung.
+    expect(modPool.impliedTierOf("Topaz Ring", "#% to Lightning Resistance", 99)?.tier).toBe(1);
+    expect(modPool.impliedTierOf("Topaz Ring", "#% to Lightning Resistance", 1)?.tier).toBe(8);
+    // Nothing to read against.
+    expect(modPool.impliedTierOf("Topaz Ring", "#% increased Movement Speed", 30)).toBeUndefined();
+    expect(modPool.impliedTierOf("Not A Base", "#% to Lightning Resistance", 30)).toBeUndefined();
+  });
+
   it("templates game text the way pasted lines template", () => {
     expect(templateOf("+(41-45)% to Cold Resistance")).toBe("#% to Cold Resistance");
     expect(templateOf("15% increased Light Radius\n+(41-60) to Accuracy Rating")).toBe(

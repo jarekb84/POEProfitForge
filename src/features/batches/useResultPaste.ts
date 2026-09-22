@@ -8,8 +8,8 @@ import { useGradingWeights } from "@/features/grading/weights.repo";
 import { captureResult } from "@/features/items/item.repo";
 import { indistinguishableBases, matchResultToBases } from "@/features/items/match";
 import { knowledge } from "@/knowledge";
+import { useKnowledge } from "@/knowledge/ready";
 import { usePageItemPaste } from "@/ui/paste";
-import { useKnowledge } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 
 /** A paste that matched no base waits here so it can be added as one instead. */

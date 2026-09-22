@@ -13,7 +13,8 @@ import {
 } from "@/domain/money";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
-import { CurrencyIcon, useKnowledge } from "./primitives";
+import { useKnowledge } from "@/knowledge/ready";
+import { CurrencyIcon } from "./primitives";
 
 /**
  * The one way a divine figure is rendered. Picks a sane denomination via

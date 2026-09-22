@@ -12,10 +12,11 @@ import { refreshMarketSnapshot } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { latestSnapshot, useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
+import { useKnowledge } from "@/knowledge/ready";
 import { IconArrowRight, IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
-import { Empty, Island, ListRow, Panel, Pill, relativeTime, useKnowledge } from "@/ui/primitives";
+import { Empty, Island, ListRow, Panel, Pill, relativeTime } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { setBatchStage, updateBatch } from "./batch.repo";
 
