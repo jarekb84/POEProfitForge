@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { DesiredModifier } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { gradeWithRules, implicitEffectiveTier } from "./grade";
+import { gradeWithRules, rollOnlyTier } from "./grade";
 import { DEFAULT_WEIGHTS } from "./weights";
 
 const mod = (
@@ -59,9 +59,9 @@ describe("implicits", () => {
   });
 
   it("reads a minimum-roll implicit as T3 — okay, but still a hit", () => {
-    expect(implicitEffectiveTier(1)).toBe(1);
-    expect(implicitEffectiveTier(0.5)).toBe(2);
-    expect(implicitEffectiveTier(0)).toBe(3);
+    expect(rollOnlyTier(1)).toBe(1);
+    expect(rollOnlyTier(0.5)).toBe(2);
+    expect(rollOnlyTier(0)).toBe(3);
     const g = gradeWithRules(rules, goldRing(6), W, noResolve);
     expect(g.matches[0]).toMatchObject({
       landedAffix: "implicit",
@@ -69,6 +69,61 @@ describe("implicits", () => {
       credit: 72,
       effectiveClass: "okay",
     });
+  });
+
+  it("places a tierless crafted mod by its roll, like an implicit — a max roll is a T1 premium", () => {
+    const manaRing = parseItemText(
+      [
+        "Item Class: Rings",
+        "Rarity: Rare",
+        "Brood Loop",
+        "Topaz Ring",
+        "--------",
+        "Item Level: 82",
+        "--------",
+        '{ Crafted Prefix Modifier "Essences" — Mana }',
+        "6(4-6)% increased maximum Mana",
+        '{ Prefix Modifier "Zaffre" (Tier: 1) — Mana }',
+        "+170(165-179) to maximum Mana",
+      ].join("\n"),
+    );
+    const g = gradeWithRules(
+      {
+        desiredMods: [
+          mod({
+            template: "#% increased maximum Mana",
+            affix: "prefix",
+            buildPct: 70,
+            class: "premium",
+          }),
+          mod({ template: "# to maximum Mana", affix: "prefix", buildPct: 60, class: "premium" }),
+        ],
+      },
+      manaRing,
+      W,
+      noResolve,
+    );
+    expect(g.matches[0]?.tier).toBeUndefined();
+    expect(g.matches[0]).toMatchObject({
+      roll: 1,
+      effectiveTier: 1,
+      effectiveClass: "premium",
+      credit: 190,
+    });
+    expect(g.counts.premium).toBe(2);
+    expect(g.premiumSynergy).toBe(1.5);
+    // A bottom roll reads as T3: good, not premium.
+    const low = gradeWithRules(
+      {
+        desiredMods: [
+          mod({ template: "#% increased maximum Mana", affix: "prefix", class: "premium" }),
+        ],
+      },
+      parseItemText(manaRing.raw.replace("6(4-6)%", "4(4-6)%")),
+      W,
+      noResolve,
+    );
+    expect(low.matches[0]).toMatchObject({ effectiveTier: 3, effectiveClass: "good" });
   });
 
   it("credits the better slot when both the implicit and an explicit carry the stat", () => {

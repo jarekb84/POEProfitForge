@@ -18,9 +18,10 @@
  *    many relevant (non-trash) modifiers landed.
  *  - A desired stat is matched wherever it landed — prefix, suffix or the
  *    implicit. The wish list's affix only files the wish; `landedAffix`
- *    records where it actually sits. An implicit has no tier, so its roll
- *    is read across T1–T3. A hybrid wish ("a / b") needs every part on the
- *    same modifier.
+ *    records where it actually sits. A modifier with no tier — the implicit,
+ *    a crafted (essence) mod — is placed by its roll alone, read across
+ *    T1–T3; only a line with neither tier nor range is "unknown". A hybrid
+ *    wish ("a / b") needs every part on the same modifier.
  *
  * Rules are fingerprinted (`rulesVersion`) so old grades stay as they were
  * when the rules change; re-grading is an explicit action.
@@ -89,8 +90,11 @@ export function effectiveTierOf(
   return Math.round((tier + (1 - roll) * ROLL_SPAN) * 100) / 100;
 }
 
-/** An implicit has no tier: its roll alone places it, T1 at max down to T3 at min. */
-export function implicitEffectiveTier(roll: number | undefined): number | undefined {
+/**
+ * A modifier with no tier — the implicit, a crafted mod — is placed by its
+ * roll alone, T1 at max down to T3 at min. Undefined without a range either.
+ */
+export function rollOnlyTier(roll: number | undefined): number | undefined {
   if (roll === undefined) return undefined;
   return Math.round((1 + (1 - roll) * IMPLICIT_TIER_SPAN) * 100) / 100;
 }
@@ -147,7 +151,8 @@ function candidatesOf(item: ParsedItem, w: GradingWeights): Candidate[] {
   item.modifiers.forEach((mod, index) => {
     if (SKIP_KINDS.has(mod.kind) || mod.kind === "implicit") return;
     const roll = rollPosition(mod);
-    const effectiveTier = effectiveTierOf(mod.tier, roll);
+    const effectiveTier =
+      mod.tier === undefined ? rollOnlyTier(roll) : effectiveTierOf(mod.tier, roll);
     out.push({
       slot: "explicit",
       index,
@@ -159,7 +164,7 @@ function candidatesOf(item: ParsedItem, w: GradingWeights): Candidate[] {
   });
   item.implicits.forEach((mod, index) => {
     const roll = rollPosition(mod);
-    const effectiveTier = implicitEffectiveTier(roll);
+    const effectiveTier = rollOnlyTier(roll);
     out.push({
       slot: "implicit",
       index,
