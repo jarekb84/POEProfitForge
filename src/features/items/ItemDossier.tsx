@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { newId } from "@/db/ids";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { useCraft } from "@/features/crafts/craft.repo";
+import { tagModifier } from "@/features/grading/tag.repo";
+import { useGradingWeights } from "@/features/grading/weights.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -43,6 +46,7 @@ export function ItemDossier({
   const captures = (item.resultHistory?.length ?? 0) + (item.result ? 1 : 0);
   // The wish list, so the history can flag wanted modifiers on the base too.
   const craft = useCraft(item.craftId);
+  const weights = useGradingWeights();
   return (
     <div className="stack">
       <div className="row row--between row--wrap">
@@ -127,7 +131,13 @@ export function ItemDossier({
             )}
           </div>
           {item.result ? (
-            <ItemDetail item={item.result} grade={item.grade} />
+            <ItemDetail
+              item={item.result}
+              grade={item.grade}
+              onTag={
+                craft ? (mod, cls) => tagModifier(craft, item, mod, cls, weights, newId) : undefined
+              }
+            />
           ) : (
             <span className="dim">Not captured yet.</span>
           )}

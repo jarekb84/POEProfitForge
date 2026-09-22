@@ -60,6 +60,29 @@
   width: 18px;
   height: 16px;
   font-size: 10px;
+  color: var(--text-muted);
+}
+.class-picker--xs .class-picker__cell:nth-child(1):hover {
+  color: var(--class-premium-bright);
+}
+.class-picker--xs .class-picker__cell:nth-child(2):hover {
+  color: var(--class-good);
+}
+.class-picker--xs .class-picker__cell:nth-child(3):hover {
+  color: var(--class-filler);
+}
+.class-picker--xs .class-picker__cell:nth-child(4):hover {
+  color: var(--class-trash);
+}
+
+/* On an item's modifier lines the picker waits for a hover; the T beside it says why. */
+.mod-line__tag {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.mod-list li:hover .mod-line__tag,
+.mod-line__tag:focus-within {
+  opacity: 1;
 }
 
 /* Six okay-or-better modifiers: the pill goes unique orange. */

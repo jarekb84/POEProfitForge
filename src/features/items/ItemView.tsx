@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { GradeResult } from "@/domain/entities";
+import type { GradeResult, ModifierClass } from "@/domain/entities";
 import {
   displayName,
   type ParsedItem,
@@ -8,6 +8,7 @@ import {
   scaledValuesText,
   suffixCount,
 } from "@/domain/item-text/types";
+import { ClassMark, ClassPicker } from "@/features/grading/ClassPicker";
 import { rollPosition } from "@/features/grading/grade";
 import { IconCopy } from "@/ui/icons";
 import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
@@ -126,18 +127,26 @@ export function kindNote(m: ParsedModifier): string {
   return m.kind !== "explicit" && m.kind !== "implicit" && m.kind !== "rune" ? ` (${m.kind})` : "";
 }
 
+/** What a line's tag control does: files the modifier on the craft's wish list with that class. */
+export type TagModifier = (mod: ParsedModifier, cls: ModifierClass) => void;
+
 function ModLine({
   m,
   kind,
   grade,
   index,
+  onTag,
 }: {
   m: ParsedModifier;
   kind: "implicit" | "explicit";
   grade?: GradeResult;
   index: number;
+  onTag?: TagModifier;
 }) {
   const extra = kindNote(m);
+  const match = matchFor(grade, kind, index);
+  const taggable =
+    onTag && grade && !match && kind === "explicit" && m.kind !== "rune" && m.kind !== "enchant";
   return (
     <li>
       <span
@@ -159,8 +168,34 @@ function ModLine({
           </span>
         )}
       </span>
-      {grade && <CreditCells match={matchFor(grade, kind, index)} />}
+      {taggable ? (
+        <UnlistedCells onTag={(cls) => onTag(m, cls)} />
+      ) : (
+        grade && <CreditCells match={match} />
+      )}
     </li>
+  );
+}
+
+/** An unlisted line is trash by default; the picker appears on hover to file it with a class. */
+function UnlistedCells({ onTag }: { onTag: (cls: ModifierClass) => void }) {
+  return (
+    <>
+      <span className="r mod-line__tag">
+        <ClassPicker
+          size="xs"
+          value={undefined}
+          onChange={onTag}
+          title="Add to the wish list as…"
+        />
+      </span>
+      <span className="r dim">
+        <ClassMark
+          cls="trash"
+          title="Not on the wish list — trash by default. Hover the line to tag it."
+        />
+      </span>
+    </>
   );
 }
 
@@ -171,7 +206,16 @@ function ModLine({
  * whole "wanted" story. What changed between captures is the history's job
  * (CaptureHistory).
  */
-export function ItemDetail({ item, grade }: { item: ParsedItem; grade?: GradeResult }) {
+export function ItemDetail({
+  item,
+  grade,
+  onTag,
+}: {
+  item: ParsedItem;
+  grade?: GradeResult;
+  /** When given, an unlisted line can be filed on the wish list from here. */
+  onTag?: TagModifier;
+}) {
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {
@@ -232,6 +276,7 @@ export function ItemDetail({ item, grade }: { item: ParsedItem; grade?: GradeRes
                 kind="explicit"
                 grade={grade}
                 index={i}
+                onTag={onTag}
               />
             ))}
           </ul>
