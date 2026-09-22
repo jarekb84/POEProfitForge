@@ -17,10 +17,11 @@ const SWAPPED = ring(
 );
 const grade = (score: number): GradeResult => ({
   score,
-  maxScore: 100,
   label: "1 good",
-  goodCount: 1,
-  keyPresent: false,
+  counts: { premium: 0, good: 1, okay: 0, filler: 0, trash: 0 },
+  relevantCount: 1,
+  premiumSynergy: 1,
+  relevantMultiplier: 0.8,
   matches: [],
   missed: [],
   tierCounts: {},

@@ -1,37 +1,52 @@
 /**
- * Rule-driven modifier grading. Pure: the same rules and the same item always
- * produce the same grade, and every point is traceable to a matched modifier.
+ * Rule-driven modifier grading. Pure: the same rules, weights and item
+ * always produce the same grade, and every point is traceable to a matched
+ * modifier.
  *
- * Scheme (v4 — nothing is weighted by hand; integer points):
- *  - Each desired modifier's *desirability* is its build usage share
- *    (`buildPct / 100`, `DEFAULT_DESIRABILITY` when unknown).
- *  - Landing it earns `round(desirability × tierFactor × 100)` points. The
- *    tier factor is steep near the top (T1 1, T2 0.85, T3 0.55 …) and the
- *    *roll within the tier* nudges it: a bottom-of-range T2 is treated as a
- *    "T2.5", halfway to T3 — a real but not gigantic effect.
+ * Scheme (v5 — classes; the numbers live in weights.ts):
+ *  - Each desired modifier has a *class* (premium / good / filler / trash)
+ *    and a build usage share. Landing it earns
+ *    `round((classPoints[class] + buildPct) × tierFactor)`. The tier factor
+ *    is steep near the top (T1 1, T2 0.85, T3 0.55 …) and the *roll within
+ *    the tier* nudges it: a bottom-of-range T2 is treated as a "T2.5".
+ *  - The tier also decides what the modifier *is* on this item: its
+ *    effective class is the configured one walked down a ladder, one step
+ *    per tier band (premium → good → okay → filler). Counts of those are
+ *    the displayed grade, "P2 G1 O1 F1".
+ *  - Premiums together are worth more: every effective-premium credit is
+ *    multiplied by how many landed. The whole sum is then multiplied by how
+ *    many relevant (non-trash) modifiers landed.
  *  - A desired stat is matched wherever it landed — prefix, suffix or the
- *    implicit. The wish list's affix only files the wish (a stat like item
- *    rarity rolls as either, and a base's implicit can carry it too);
- *    `landedAffix` records where it actually sits. An implicit has no tier,
- *    so its roll is read across T1–T3: a max roll counts as T1, the minimum
- *    as T3.
- *  - `score` is the sum, × `keyMultiplier` when a modifier flagged `key`
- *    landed.
- *  - The displayed grade is derived: `goodCount` (desired mods at T1/T2) plus
- *    the key flag, e.g. "3 good ★". Outcome tiers use the numeric score.
+ *    implicit. The wish list's affix only files the wish; `landedAffix`
+ *    records where it actually sits. An implicit has no tier, so its roll
+ *    is read across T1–T3. A hybrid wish ("a / b") needs every part on the
+ *    same modifier.
  *
  * Rules are fingerprinted (`rulesVersion`) so old grades stay as they were
  * when the rules change; re-grading is an explicit action.
  */
 import type {
+  ClassCounts,
   Craft,
   DesiredModifier,
+  EffectiveClass,
   GradeMatch,
   GradeResult,
   OutcomeTier,
 } from "@/domain/entities";
 import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 import { knowledge, templateKey } from "@/knowledge";
+import {
+  basePointsOf,
+  DEFAULT_WEIGHTS,
+  effectiveClassOf,
+  type GradingWeights,
+  IMPLICIT_TIER_SPAN,
+  premiumSynergyAt,
+  ROLL_SPAN,
+  relevantMultiplierAt,
+  tierFactorAt,
+} from "./weights";
 
 export type StatResolver = (template: string) => string | undefined;
 
@@ -41,38 +56,7 @@ export const defaultResolver: StatResolver = (template) =>
 
 export interface GradeRules {
   desiredMods: DesiredModifier[];
-  keyMultiplier?: number;
   outcomeTiers?: OutcomeTier[];
-}
-
-export const DEFAULT_KEY_MULTIPLIER = 3;
-/** Desirability for a modifier whose build usage is unknown. */
-export const DEFAULT_DESIRABILITY = 0.5;
-/** Landing at T1 is full credit; T5 and worse count for a fifth. */
-export const TIER_FACTORS: Record<number, number> = { 1: 1, 2: 0.85, 3: 0.55, 4: 0.35 };
-export const TIER_FACTOR_FLOOR = 0.2;
-/** No tier data (paste without Advanced Mod Descriptions): between T2 and T3. */
-export const TIER_FACTOR_UNKNOWN = 0.7;
-/** A landed desired modifier counts as "good" at this tier or better. */
-export const GOOD_TIER = 2;
-/** How far a worst-possible roll pushes a tier toward the next one (0.5 → "T2.5"). */
-export const ROLL_SPAN = 0.5;
-/** An implicit's range is read as spanning this many tiers below T1: min roll → T3. */
-export const IMPLICIT_TIER_SPAN = 2;
-
-/** Factor at an integer tier. */
-export function tierFactor(tier: number | undefined): number {
-  if (tier === undefined) return TIER_FACTOR_UNKNOWN;
-  return TIER_FACTORS[tier] ?? TIER_FACTOR_FLOOR;
-}
-
-/** Factor at a fractional (roll-adjusted) tier, interpolated between integer tiers. */
-export function tierFactorAt(effectiveTier: number | undefined): number {
-  if (effectiveTier === undefined) return TIER_FACTOR_UNKNOWN;
-  const lo = Math.floor(effectiveTier);
-  const f = effectiveTier - lo;
-  if (f === 0) return tierFactor(lo);
-  return tierFactor(lo) + (tierFactor(lo + 1) - tierFactor(lo)) * f;
 }
 
 /**
@@ -111,34 +95,33 @@ export function implicitEffectiveTier(roll: number | undefined): number | undefi
   return Math.round((1 + (1 - roll) * IMPLICIT_TIER_SPAN) * 100) / 100;
 }
 
-/** A landed desired modifier is "good" at T1/T2 — a bottom-roll T2 ("T2.5") still counts. */
-export function isGoodTier(effectiveTier: number | undefined): boolean {
-  return effectiveTier !== undefined && effectiveTier <= GOOD_TIER + ROLL_SPAN;
+const CLASS_LETTER: Record<EffectiveClass, string> = {
+  premium: "P",
+  good: "G",
+  okay: "O",
+  filler: "F",
+  trash: "T",
+};
+
+/** "P2 G1 F1" — non-zero counts in ladder order; "nothing" when no wanted modifier landed. */
+export function gradeLabel(counts: ClassCounts): string {
+  const parts = (Object.keys(CLASS_LETTER) as EffectiveClass[])
+    .filter((c) => counts[c] > 0)
+    .map((c) => `${CLASS_LETTER[c]}${counts[c]}`);
+  return parts.length > 0 ? parts.join(" ") : "nothing";
 }
 
-export function desirability(mod: Pick<DesiredModifier, "buildPct">): number {
-  return mod.buildPct === undefined ? DEFAULT_DESIRABILITY : mod.buildPct / 100;
-}
-
-export function keyMultiplierOf(rules: Pick<GradeRules, "keyMultiplier">): number {
-  return rules.keyMultiplier ?? DEFAULT_KEY_MULTIPLIER;
-}
-
-export function gradeLabel(goodCount: number, keyPresent: boolean): string {
-  return `${goodCount} good${keyPresent ? " ★" : ""}`;
-}
-
-export function rulesVersion(rules: GradeRules): string {
+export function rulesVersion(rules: GradeRules, weights: GradingWeights = DEFAULT_WEIGHTS): string {
   const canon = JSON.stringify({
-    v: 4,
+    v: 5,
     mods: rules.desiredMods.map((m) => [
       m.template,
       m.statRef ?? "",
       m.affix,
       m.buildPct ?? null,
-      m.key ?? false,
+      m.class,
     ]),
-    keyMultiplier: keyMultiplierOf(rules),
+    weights,
   });
   // djb2 — short, stable, good enough to detect "rules changed".
   let h = 5381;
@@ -159,7 +142,7 @@ interface Candidate {
   tierFactor: number;
 }
 
-function candidatesOf(item: ParsedItem): Candidate[] {
+function candidatesOf(item: ParsedItem, w: GradingWeights): Candidate[] {
   const out: Candidate[] = [];
   item.modifiers.forEach((mod, index) => {
     if (SKIP_KINDS.has(mod.kind) || mod.kind === "implicit") return;
@@ -171,7 +154,7 @@ function candidatesOf(item: ParsedItem): Candidate[] {
       mod,
       roll,
       effectiveTier,
-      tierFactor: tierFactorAt(effectiveTier),
+      tierFactor: tierFactorAt(effectiveTier, w),
     });
   });
   item.implicits.forEach((mod, index) => {
@@ -183,36 +166,46 @@ function candidatesOf(item: ParsedItem): Candidate[] {
       mod,
       roll,
       effectiveTier,
-      tierFactor: tierFactorAt(effectiveTier),
+      tierFactor: tierFactorAt(effectiveTier, w),
     });
   });
   return out;
 }
 
+/** Every part of the wish ("a / b" for a hybrid) is carried by some line of the modifier. */
+function carries(mod: ParsedModifier, desired: DesiredModifier, resolve: StatResolver): boolean {
+  const desiredRef = desired.statRef ?? resolve(desired.template);
+  const parts = desired.template.split(" / ");
+  return parts.every((part, i) =>
+    mod.lines.some((l) => {
+      if (templateKey(l.template) === templateKey(part)) return true;
+      // The resolver answers for the wish as a whole; only a single-part wish can use it.
+      if (parts.length > 1 || i > 0) return false;
+      const ref = resolve(l.template);
+      return ref !== undefined && ref === desiredRef;
+    }),
+  );
+}
+
 export function gradeWithRules(
   rules: GradeRules,
   item: ParsedItem,
+  weights: GradingWeights = DEFAULT_WEIGHTS,
   resolve: StatResolver = defaultResolver,
   now: () => string = () => new Date().toISOString(),
 ): GradeResult {
-  const candidates = candidatesOf(item);
+  const candidates = candidatesOf(item, weights);
   const used = new Set<Candidate>();
   const matches: GradeMatch[] = [];
   const missed: GradeResult["missed"] = [];
 
   for (const desired of rules.desiredMods) {
-    const desiredRef = desired.statRef ?? resolve(desired.template);
     // Every unused slot carrying the stat is a hit; the best-tiered one is
     // credited. Where the wish list filed the stat never hides a hit.
     let found: Candidate | undefined;
     for (const c of candidates) {
       if (used.has(c)) continue;
-      const hit = c.mod.lines.some((l) => {
-        if (templateKey(l.template) === templateKey(desired.template)) return true;
-        const ref = resolve(l.template);
-        return ref !== undefined && ref === desiredRef;
-      });
-      if (!hit) continue;
+      if (!carries(c.mod, desired, resolve)) continue;
       if (!found || c.tierFactor > found.tierFactor) found = c;
     }
     if (!found) {
@@ -220,7 +213,7 @@ export function gradeWithRules(
       continue;
     }
     used.add(found);
-    const d = desirability(desired);
+    const basePoints = basePointsOf(desired.class, desired.buildPct, weights);
     const tf = found.tierFactor;
     const mod = found.mod;
     const match: GradeMatch = {
@@ -230,25 +223,35 @@ export function gradeWithRules(
       landedAffix: found.slot === "implicit" ? "implicit" : mod.affix,
       roll: found.roll,
       effectiveTier: found.effectiveTier,
-      desirability: d,
+      class: desired.class,
+      effectiveClass: effectiveClassOf(desired.class, found.effectiveTier, weights),
+      basePoints,
       tierFactor: Math.round(tf * 100) / 100,
-      credit: Math.round(d * tf * 100),
-      key: desired.key === true,
+      credit: Math.round(basePoints * tf),
       modifierIndex: found.index,
     };
+    if (desired.buildPct !== undefined) match.buildPct = desired.buildPct;
     if (mod.tier !== undefined) match.tier = mod.tier;
     matches.push(match);
   }
 
-  const mult = keyMultiplierOf(rules);
-  const keyPresent = matches.some((m) => m.key);
-  const base = matches.reduce((s, m) => s + m.credit, 0);
-  const score = Math.round(base * (keyPresent ? mult : 1));
-  const anyKeyDefined = rules.desiredMods.some((m) => m.key);
-  const maxScore = Math.round(
-    rules.desiredMods.reduce((s, m) => s + desirability(m) * 100, 0) * (anyKeyDefined ? mult : 1),
+  const counts: ClassCounts = { premium: 0, good: 0, okay: 0, filler: 0, trash: 0 };
+  for (const m of matches) counts[m.effectiveClass]++;
+  const usedExplicit = new Set([...used].filter((c) => c.slot !== "implicit").map((c) => c.index));
+  const extraCount = item.modifiers.filter(
+    (m, i) => !usedExplicit.has(i) && !SKIP_KINDS.has(m.kind),
+  ).length;
+  // An unlisted modifier is trash by definition.
+  counts.trash += extraCount;
+
+  const relevantCount = matches.filter((m) => m.effectiveClass !== "trash").length;
+  const premiumSynergy = premiumSynergyAt(counts.premium, weights);
+  const relevantMultiplier = relevantMultiplierAt(relevantCount, weights);
+  const sum = matches.reduce(
+    (s, m) => s + m.credit * (m.effectiveClass === "premium" ? premiumSynergy : 1),
+    0,
   );
-  const goodCount = matches.filter((m) => isGoodTier(m.effectiveTier)).length;
+  const score = Math.round(sum * relevantMultiplier);
 
   const tierCounts: Record<string, number> = {};
   for (const m of matches) {
@@ -256,10 +259,6 @@ export function gradeWithRules(
       m.landedAffix === "implicit" ? "implicit" : m.tier === undefined ? "?" : String(m.tier);
     tierCounts[k] = (tierCounts[k] ?? 0) + 1;
   }
-  const usedExplicit = new Set([...used].filter((c) => c.slot !== "implicit").map((c) => c.index));
-  const extraCount = item.modifiers.filter(
-    (m, i) => !usedExplicit.has(i) && m.kind !== "rune" && m.kind !== "enchant",
-  ).length;
 
   const suggestedTierId = (rules.outcomeTiers ?? [])
     .filter((t) => t.minScore !== undefined && score >= t.minScore)
@@ -267,16 +266,17 @@ export function gradeWithRules(
 
   return {
     score,
-    maxScore,
-    label: gradeLabel(goodCount, keyPresent),
-    goodCount,
-    keyPresent,
+    label: gradeLabel(counts),
+    counts,
+    relevantCount,
+    premiumSynergy,
+    relevantMultiplier,
     matches,
     missed,
     tierCounts,
     extraCount,
     suggestedTierId,
-    rulesVersion: rulesVersion(rules),
+    rulesVersion: rulesVersion(rules, weights),
     gradedAt: now(),
   };
 }
@@ -285,13 +285,25 @@ export function gradeWithRules(
 export function gradeItem(
   craft: Craft,
   item: ParsedItem,
+  weights: GradingWeights = DEFAULT_WEIGHTS,
   resolve?: StatResolver,
 ): GradeResult | undefined {
   if (craft.desiredMods.length === 0) return undefined;
-  return gradeWithRules(craft, item, resolve);
+  return gradeWithRules(craft, item, weights, resolve);
 }
 
-export function gradeIsStale(craft: Craft, grade: GradeResult | undefined): boolean {
+/** Stale: no grade where rules exist, a grade from before classes, or one under different rules. */
+export function gradeIsStale(
+  craft: Craft,
+  grade: GradeResult | undefined,
+  weights: GradingWeights = DEFAULT_WEIGHTS,
+): boolean {
   if (!grade) return craft.desiredMods.length > 0;
-  return grade.rulesVersion !== rulesVersion(craft);
+  if (!isClassGrade(grade)) return true;
+  return grade.rulesVersion !== rulesVersion(craft, weights);
+}
+
+/** False for a grade stored before modifier classes existed; such a grade shows as stale. */
+export function isClassGrade(grade: GradeResult): boolean {
+  return grade.counts !== undefined;
 }

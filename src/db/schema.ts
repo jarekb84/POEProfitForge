@@ -11,7 +11,7 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
 export const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 /**
  * League stamped onto batches and snapshots that predate the league field
@@ -81,6 +81,34 @@ export function applySchema(db: Dexie): void {
       await tx.table("batches").toCollection().modify(stamp);
       await tx.table("snapshots").toCollection().modify(stamp);
     });
+  // v4 (modifier classes): a desired modifier's `key` flag becomes its
+  // class — premium when it was key, good otherwise — and the craft's key
+  // multiplier goes; the weights are global now. Grades from before read
+  // as stale. Mirrored for backups in `migrateBackup`.
+  db.version(4)
+    .stores({
+      crafts: "id, name, archived, updatedAt",
+      variants: "id, craftId, archived, updatedAt",
+      batches: "id, craftId, variantId, stage, number, league, createdAt",
+      items: "id, batchId, variantId, craftId, status, updatedAt",
+      snapshots: "id, takenAt, league",
+      settings: "key",
+    })
+    .upgrade(async (tx) => {
+      await tx.table("crafts").toCollection().modify(classifyDesiredMods);
+    });
+}
+
+/** v3 → v4 for one craft row: `key` → `class`, `keyMultiplier` dropped. In place. */
+export function classifyDesiredMods(craft: {
+  desiredMods?: Array<{ key?: boolean; class?: string }>;
+  keyMultiplier?: number;
+}): void {
+  for (const m of craft.desiredMods ?? []) {
+    if (!m.class) m.class = m.key ? "premium" : "good";
+    delete m.key;
+  }
+  delete craft.keyMultiplier;
 }
 
 /** The settings row that names the selected league (`SETTING_KEYS.league`). */

@@ -27,6 +27,13 @@
   --rarity-rare: #ffff77;
   --rarity-unique: #af6025;
   --currency: #aa9e82;
+  /* Modifier classes wear the game's rarity colours: premium is unique, good is rare, okay is magic. */
+  --class-premium: var(--rarity-unique);
+  --class-premium-bright: #e08a45;
+  --class-good: var(--rarity-rare);
+  --class-okay: var(--rarity-magic);
+  --class-filler: var(--rarity-normal);
+  --class-trash: #e0625a;
 
   --gain: #7fc684;
   --gain-bg: rgba(90, 170, 100, 0.14);

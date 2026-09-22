@@ -8,10 +8,11 @@ const parsed = parseItemText(
 );
 const grade = (score: number, label: string, suggestedTierId?: string) => ({
   score,
-  maxScore: 3,
   label,
-  goodCount: 0,
-  keyPresent: false,
+  counts: { premium: 0, good: 1, okay: 0, filler: 0, trash: 0 },
+  relevantCount: 1,
+  premiumSynergy: 1,
+  relevantMultiplier: 0.8,
   matches: [],
   missed: [],
   tierCounts: {},
@@ -42,13 +43,13 @@ const sale = (divine: number) => ({
 describe("gradeBuckets", () => {
   it("groups sold results by grade label with average realized price", () => {
     const b = gradeBuckets([
-      item({ grade: grade(3, "3 good ★"), sale: sale(10) }),
-      item({ grade: grade(3.5, "3 good ★"), sale: sale(6) }),
-      item({ grade: grade(1, "1 good"), sale: sale(1) }),
-      item({ grade: grade(1, "1 good") }),
+      item({ grade: grade(3, "P1 G2"), sale: sale(10) }),
+      item({ grade: grade(3.5, "P1 G2"), sale: sale(6) }),
+      item({ grade: grade(1, "G1"), sale: sale(1) }),
+      item({ grade: grade(1, "G1") }),
       item({ grade: undefined }),
     ]);
-    expect(b.map((x) => x.label)).toEqual(["3 good ★", "1 good", "ungraded"]);
+    expect(b.map((x) => x.label)).toEqual(["P1 G2", "G1", "ungraded"]);
     expect(b[0]).toMatchObject({ items: 2, sold: 2, avgSaleDivine: 8 });
     expect(b[1]).toMatchObject({ items: 2, sold: 1, avgSaleDivine: 1 });
     expect(b[2]?.avgSaleDivine).toBeUndefined();

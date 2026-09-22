@@ -4,6 +4,7 @@ import { itemActive } from "@/domain/entities";
 import { looksLikeItemText, parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { gradeItem } from "@/features/grading/grade";
+import { useGradingWeights } from "@/features/grading/weights.repo";
 import { captureResult } from "@/features/items/item.repo";
 import { indistinguishableBases, matchResultToBases } from "@/features/items/match";
 import { knowledge } from "@/knowledge";
@@ -38,6 +39,7 @@ export function useResultPaste({
 }) {
   const toast = useToast();
   const ready = useKnowledge();
+  const weights = useGradingWeights();
   const [armedId, setArmedId] = useState<string>();
   const [unmatched, setUnmatched] = useState<UnmatchedPaste>();
 
@@ -85,7 +87,7 @@ export function useResultPaste({
         }
       }
       if (!target) return;
-      const grade = gradeItem(craft, parsed);
+      const grade = gradeItem(craft, parsed, weights);
       await captureResult(target.id, parsed, grade);
       setArmedId(undefined);
       setUnmatched(undefined);
@@ -96,7 +98,7 @@ export function useResultPaste({
         );
       }
     },
-    [armedId, items, craft, ready, toast, onCaptured],
+    [armedId, items, craft, weights, ready, toast, onCaptured],
   );
   usePageItemPaste(readOnly ? undefined : onPaste);
 

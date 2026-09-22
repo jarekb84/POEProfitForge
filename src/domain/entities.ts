@@ -29,20 +29,36 @@ export type AffixKind = "prefix" | "suffix";
 export type ModifierSlot = AffixKind | "implicit";
 
 /**
- * One modifier the craft is trying to hit. Desirability is *derived* from
- * `buildPct` (and the tier it lands at); the user never types a weight.
+ * What a modifier is to this craft, as configured on the wish list. The
+ * ladder the tier walks a landed modifier down (grading/weights.ts) adds
+ * "okay" between good and filler; a modifier not on the list is trash.
+ */
+export type ModifierClass = "premium" | "good" | "filler" | "trash";
+export type EffectiveClass = "premium" | "good" | "okay" | "filler" | "trash";
+export const MODIFIER_CLASSES: readonly ModifierClass[] = ["premium", "good", "filler", "trash"];
+export const EFFECTIVE_CLASSES: readonly EffectiveClass[] = [
+  "premium",
+  "good",
+  "okay",
+  "filler",
+  "trash",
+];
+
+/**
+ * One modifier the craft is trying to hit. Its worth is its class plus its
+ * build usage share, scaled by the tier it lands at; the user never types a
+ * weight.
  */
 export interface DesiredModifier {
   id: Id;
-  /** Display text with "#" placeholders, e.g. "#% to Cold Resistance". */
+  /** Display text with "#" placeholders, e.g. "#% to Cold Resistance". A hybrid joins its lines with " / ". */
   template: string;
   /** Knowledge-seam stat ref when the template was picked from autocomplete. */
   statRef?: string;
   affix: AffixKind;
-  /** Share of researched builds that use it, 0–100. The basis of desirability. */
+  /** Share of researched builds that use it, 0–100. Added to the class points. */
   buildPct?: number;
-  /** Build-defining: landing it multiplies the whole item's score (Craft.keyMultiplier). */
-  key?: boolean;
+  class: ModifierClass;
   notes?: string;
 }
 
@@ -63,8 +79,6 @@ export interface Craft {
   notes?: string;
   links: RefLink[];
   desiredMods: DesiredModifier[];
-  /** Score multiplier when a key modifier lands. Default in grade.ts. */
-  keyMultiplier?: number;
   outcomeTiers: OutcomeTier[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -149,27 +163,43 @@ export interface GradeMatch {
    * when the roll is unknown. An implicit's roll is read across T1–T3.
    */
   effectiveTier?: number;
-  /** buildPct / 100 (or the default when unknown). */
-  desirability: number;
+  /** As configured on the wish list. */
+  class: ModifierClass;
+  /** What it is at the tier it landed: the class walked down the ladder by tier band. */
+  effectiveClass: EffectiveClass;
+  buildPct?: number;
+  /** classPoints[class] + buildPct — what the tier factor scales. */
+  basePoints: number;
   /** Multiplier for the effective tier (T1 = 1). */
   tierFactor: number;
-  /** Points: round(desirability × tierFactor × 100). */
+  /** Points before synergy: round(basePoints × tierFactor). */
   credit: number;
-  key: boolean;
   /** Index into `result.modifiers`, or into `result.implicits` when `landedAffix` is "implicit". */
   modifierIndex: number;
 }
 
+/** Landed modifiers by effective class; trash counts flagged-trash and unlisted mods alike. */
+export type ClassCounts = Record<EffectiveClass, number>;
+
+/**
+ * Grades written before modifier classes (schema < 4) lack `counts`; they
+ * read as stale and show as such until re-graded.
+ */
 export interface GradeResult {
-  /** Σ credit, × keyMultiplier when a key modifier landed. Integer points. */
+  /**
+   * round((Σ non-premium credit + Σ premium credit × premiumSynergy) × relevantMultiplier).
+   * Integer points.
+   */
   score: number;
-  /** Score if every desired modifier had landed at a max-roll T1. Rarely reachable; not shown. */
-  maxScore: number;
-  /** The displayed grade: "3 good ★" — good-mod count plus the key flag. */
+  /** The displayed grade: "P2 G1 O1 F1" — counts by effective class, zeros omitted. */
   label: string;
-  /** Desired modifiers that landed at T1 or T2. */
-  goodCount: number;
-  keyPresent: boolean;
+  counts: ClassCounts;
+  /** Landed desired modifiers whose effective class is not trash. */
+  relevantCount: number;
+  /** Applied to every effective-premium credit, by how many landed. */
+  premiumSynergy: number;
+  /** Applied to the whole sum, by relevantCount. */
+  relevantMultiplier: number;
   matches: GradeMatch[];
   /** Desired modifiers that did not land. */
   missed: Array<{ desiredId: Id; template: string; affix: AffixKind }>;

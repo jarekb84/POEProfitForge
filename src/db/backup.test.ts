@@ -88,7 +88,7 @@ describe("backup round trip", () => {
       },
     };
     const migrated = migrateBackup(validateBackup(legacy));
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.tables.batches).toEqual([
       expect.objectContaining({ id: "b1", league: "Runes of Aldur" }),
       expect.objectContaining({ id: "b2", league: "Standard" }),
@@ -103,6 +103,51 @@ describe("backup round trip", () => {
     expect(migrateBackup(validateBackup(noSetting)).tables.batches[0]).toMatchObject({
       league: LEGACY_LEAGUE,
     });
+  });
+
+  it("turns a schema-3 craft's key flags into classes and drops its key multiplier", async () => {
+    const legacy = {
+      app: "poe-profit-forge",
+      schemaVersion: 3,
+      exportedAt: "2026-09-20T00:00:00Z",
+      tables: {
+        crafts: [
+          {
+            id: "c1",
+            name: "Gloves",
+            links: [],
+            keyMultiplier: 3,
+            desiredMods: [
+              { id: "m1", template: "# to maximum Life", affix: "prefix", buildPct: 90 },
+              { id: "m2", template: "# to Level of all Melee Skills", affix: "suffix", key: true },
+            ],
+            outcomeTiers: [],
+            createdAt: "",
+            updatedAt: "",
+            archived: false,
+          },
+        ],
+        variants: [],
+        items: [],
+        settings: [],
+        batches: [],
+        snapshots: [],
+      },
+    };
+    const migrated = migrateBackup(validateBackup(legacy));
+    const craft = migrated.tables.crafts[0] as { keyMultiplier?: number; desiredMods: unknown[] };
+    expect(craft.keyMultiplier).toBeUndefined();
+    expect(craft.desiredMods).toEqual([
+      expect.objectContaining({ id: "m1", class: "good" }),
+      expect.objectContaining({ id: "m2", class: "premium" }),
+    ]);
+    expect(craft.desiredMods[1]).not.toHaveProperty("key");
+    // The file itself is untouched.
+    expect(legacy.tables.crafts[0]?.keyMultiplier).toBe(3);
+
+    const d = freshDb();
+    await importBackup(d, legacy, "replace");
+    expect((await d.crafts.get("c1"))?.desiredMods[1]?.class).toBe("premium");
   });
 
   it("round-trips the league on batches and snapshots", async () => {

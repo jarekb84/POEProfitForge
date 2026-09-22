@@ -167,7 +167,8 @@ export function Pill({
     | "suffix"
     | "implicit"
     | "rune"
-    | "quality";
+    | "quality"
+    | "prime";
   children: ReactNode;
   title?: string;
   size?: "xs";

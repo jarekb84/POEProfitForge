@@ -1,11 +1,12 @@
 import type { GradeMatch, GradeResult } from "@/domain/entities";
+import { ClassCell } from "@/features/grading/ClassPicker";
 
 /**
  * The columns a modifier line carries beyond the game's own text — its roll
- * within the tier, and (when the grade counted it) its build share and the
- * credit it earned. Shared by the result view and the capture history so
- * the two read the same. A filled credit *is* the "wanted" flag: a line
- * without one contributes nothing to the score.
+ * within the tier, and (when the grade counted it) its class and the credit
+ * it earned. Shared by the result view and the capture history so the two
+ * read the same. A filled credit *is* the "wanted" flag: a line without one
+ * contributes nothing to the score.
  */
 
 /** The grade's match for a line, by where it sits in the capture. */
@@ -34,9 +35,9 @@ export function RollCell({ roll }: { roll: number | undefined }) {
 }
 
 /**
- * Build share and credit. `delta` (history) signs the credit by what the
- * capture did: +N for a wanted line that arrived, −N for one that left, the
- * change for a re-roll. Blank cells keep the columns when nothing matched.
+ * Class and credit. `delta` (history) signs the credit by what the capture
+ * did: +N for a wanted line that arrived, −N for one that left, the change
+ * for a re-roll. Blank cells keep the columns when nothing matched.
  */
 export function CreditCells({
   match,
@@ -52,22 +53,17 @@ export function CreditCells({
     n === undefined || n === 0 ? String(match.credit) : `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
   return (
     <>
-      <span className="num r dim" title="Share of builds using this modifier">
-        {Math.round(match.desirability * 100)}%
+      <span className="r">
+        <ClassCell m={match} />
       </span>
       <span
         className={`num r ${tone}`}
         title={
           delta === "removed"
             ? "The grade had counted this one; its credit left with it"
-            : `Wanted: build % × tier factor ${match.tierFactor} at the landed tier${match.key ? " · key modifier" : ""}`
+            : `Wanted: ${match.basePoints} (class${match.buildPct !== undefined ? ` + ${match.buildPct}% of builds` : ""}) × tier factor ${match.tierFactor}`
         }
       >
-        {match.key && (
-          <span className="gold-text" title="Key modifier">
-            ★
-          </span>
-        )}
         {text}
       </span>
     </>
@@ -83,19 +79,25 @@ export function EmptyCells() {
   );
 }
 
-/** The score, closing the credit column: Σ credit, × the key multiplier when one landed. */
+/** The score, closing the credit column: Σ credit, then the synergy and relevant-count multipliers. */
 export function ScoreRow({ grade }: { grade: GradeResult }) {
   const subtotal = grade.matches.reduce((s, m) => s + m.credit, 0);
-  const mult =
-    grade.keyPresent && subtotal > 0 ? Math.round((grade.score / subtotal) * 100) / 100 : 1;
+  const synergy = grade.premiumSynergy ?? 1;
+  const relevant = grade.relevantMultiplier ?? 1;
+  const notes: string[] = [];
+  if (synergy !== 1) notes.push(`${grade.counts.premium} premium together ×${synergy}`);
+  if (relevant !== 1) notes.push(`${grade.relevantCount} relevant ×${relevant}`);
   return (
     <div className="mod-list__total">
-      <span className="label r" title="Sum of the credits above">
+      <span
+        className="label r"
+        title={`Sum of the credits above (${subtotal})${notes.length ? `, then ${notes.join(", ")}` : ""}`}
+      >
         Score
-        {grade.keyPresent && (
-          <span className="gold-text" title={`Key modifier landed: ${subtotal} × ${mult}`}>
+        {notes.length > 0 && (
+          <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>
             {" "}
-            ★×{mult}
+            {notes.join(" · ")}
           </span>
         )}
       </span>

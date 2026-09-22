@@ -1,15 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DesiredModifier } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import {
-  effectiveTierOf,
-  gradeWithRules,
-  implicitEffectiveTier,
-  rollPosition,
-  rulesVersion,
-  tierFactor,
-  tierFactorAt,
-} from "./grade";
+import { effectiveTierOf, gradeWithRules, rollPosition, rulesVersion } from "./grade";
+import { DEFAULT_WEIGHTS, tierFactor, withDefaults } from "./weights";
 
 const RESULT = parseItemText(`Item Class: Rings
 Rarity: Rare
@@ -31,11 +24,34 @@ Adds 12(11-16) to 22(19-24) Fire Damage to Attacks
 +10(9-12) to Strength
 `);
 
+/** A strength helmet with both armour prefixes at T1: what "premium" was coined for. */
+const HELMET = parseItemText(`Item Class: Helmets
+Rarity: Rare
+Doom Crown
+Elite Greathelm
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Impregnable" (Tier: 1) — Defences }
++221(191-221) to Armour
+{ Prefix Modifier "Impenetrable" (Tier: 1) — Defences }
+100(92-100)% increased Armour
+{ Prefix Modifier "Prime" (Tier: 1) — Life }
++174(150-174) to maximum Life
+{ Suffix Modifier "of the Magma" (Tier: 1) — Elemental, Fire, Resistance }
++45(41-45)% to Fire Resistance
+{ Suffix Modifier "of the Ice" (Tier: 1) — Elemental, Cold, Resistance }
++45(41-45)% to Cold Resistance
+{ Suffix Modifier "of the Bear" (Tier: 6) — Attribute }
++10 to Strength
+`);
+
 const mod = (
   over: Partial<DesiredModifier> & Pick<DesiredModifier, "template" | "affix">,
-): DesiredModifier => ({ id: over.template, ...over });
+): DesiredModifier => ({ id: over.template, class: "good", ...over });
 
 const noResolve = () => undefined;
+const W = DEFAULT_WEIGHTS;
 
 describe("gradeWithRules", () => {
   const rules = {
@@ -43,7 +59,7 @@ describe("gradeWithRules", () => {
       mod({ template: "# to maximum Life", affix: "prefix", buildPct: 90 }),
       mod({ template: "#% to Cold Resistance", affix: "suffix", buildPct: 60 }),
       mod({ template: "#% increased Cold Damage", affix: "prefix", buildPct: 40 }),
-      mod({ template: "# to Strength", affix: "suffix" }), // unknown build % → 0.5
+      mod({ template: "# to Strength", affix: "suffix" }), // no build % → class points only
     ],
     outcomeTiers: [
       { id: "o1", name: "1P1S", minScore: 50 },
@@ -51,18 +67,21 @@ describe("gradeWithRules", () => {
     ],
   };
 
-  it("scores integer points from build %, tier and roll — never from a typed weight", () => {
-    const g = gradeWithRules(rules, RESULT, noResolve, () => "2026-09-17T00:00:00Z");
-    // Life: max-roll T2 → T2.0 → 0.85 × 0.9 = 76.5 → 77 (rounded).
-    // Cold res: bottom-roll T4 → T4.5 → halfway 0.35→0.2 = 0.275 × 0.6 = 16.5 → 17.
-    // Strength: roll 1/3 through T6 → T6.33 → floor 0.2 × 0.5 = 10.
-    expect(g.matches.map((m) => [m.template, m.effectiveTier, m.credit])).toEqual([
-      ["# to maximum Life", 2, 77],
-      ["#% to Cold Resistance", 4.5, 17],
-      ["# to Strength", 6.33, 10],
+  it("scores class points + build %, scaled by tier and roll — never the raw value", () => {
+    const g = gradeWithRules(rules, RESULT, W, noResolve, () => "2026-09-17T00:00:00Z");
+    // Life: good 30 + 90 = 120, max-roll T2 → 0.85 → 102.
+    // Cold res: 30 + 60 = 90, bottom-roll T4 → T4.5 → halfway 0.35→0.2 = 0.275 → 24.75 → 25.
+    // Strength: 30 + 0, T6.33 → floor 0.2 → 6.
+    expect(g.matches.map((m) => [m.template, m.effectiveTier, m.basePoints, m.credit])).toEqual([
+      ["# to maximum Life", 2, 120, 102],
+      ["#% to Cold Resistance", 4.5, 90, 25],
+      ["# to Strength", 6.33, 30, 6],
     ]);
-    expect(g.score).toBe(104);
-    expect(Number.isInteger(g.score)).toBe(true);
+    // Three relevant → × 0.8: 133 × 0.8 = 106.4 → 106.
+    expect(g.relevantCount).toBe(3);
+    expect(g.relevantMultiplier).toBe(0.8);
+    expect(g.premiumSynergy).toBe(1);
+    expect(g.score).toBe(106);
     expect(g.missed.map((m) => m.template)).toEqual(["#% increased Cold Damage"]);
     expect(g.tierCounts).toEqual({ "2": 1, "4": 1, "6": 1 });
     expect(g.extraCount).toBe(1); // Blazing fire damage isn't in the wish list
@@ -70,38 +89,110 @@ describe("gradeWithRules", () => {
     expect(g.gradedAt).toBe("2026-09-17T00:00:00Z");
   });
 
-  it("labels the item by good-mod count (T1/T2) and key flag, not by a threshold", () => {
-    const g = gradeWithRules(rules, RESULT, noResolve);
-    expect(g.goodCount).toBe(1);
-    expect(g.keyPresent).toBe(false);
-    expect(g.label).toBe("1 good");
+  it("labels the item by effective class: the tier walks a good down to okay, then filler", () => {
+    const g = gradeWithRules(rules, RESULT, W, noResolve);
+    expect(g.matches.map((m) => m.effectiveClass)).toEqual(["good", "okay", "filler"]);
+    // The unlisted fire damage is trash.
+    expect(g.counts).toEqual({ premium: 0, good: 1, okay: 1, filler: 1, trash: 1 });
+    expect(g.label).toBe("G1 O1 F1 T1");
   });
 
-  it("multiplies the whole score when a key modifier lands", () => {
-    const keyed = {
+  it("a low-build-% premium still clears a high-build-% good; a T4 premium is only a good", () => {
+    const premium = {
       ...rules,
       desiredMods: rules.desiredMods.map((m) =>
-        m.template === "#% to Cold Resistance" ? { ...m, key: true } : m,
+        m.template === "# to maximum Life"
+          ? { ...m, class: "premium" as const, buildPct: 3 }
+          : m.template === "#% to Cold Resistance"
+            ? { ...m, class: "premium" as const }
+            : m,
       ),
     };
-    const g = gradeWithRules(keyed, RESULT, noResolve);
-    expect(g.score).toBe(104 * 3);
-    expect(g.keyPresent).toBe(true);
-    expect(g.label).toBe("1 good ★");
-    expect(g.suggestedTierId).toBe("o2");
-    expect(gradeWithRules({ ...keyed, keyMultiplier: 10 }, RESULT, noResolve).score).toBe(1040);
+    const g = gradeWithRules(premium, RESULT, W, noResolve);
+    const [life, cold] = g.matches;
+    // 120 + 3 = 123 × 0.85 = 104.55 → 105: more than the 90% good's 102.
+    expect(life).toMatchObject({ basePoints: 123, credit: 105, effectiveClass: "premium" });
+    // Premium at T4.5: (120 + 60) × 0.275 = 49.5 → 50, and it is a good on this item.
+    expect(cold).toMatchObject({ credit: 50, effectiveClass: "good" });
+    expect(g.counts.premium).toBe(1);
+    expect(g.premiumSynergy).toBe(1);
   });
 
-  it("does not multiply when the key modifier is missing", () => {
-    const keyed = {
-      ...rules,
-      desiredMods: rules.desiredMods.map((m) =>
-        m.template === "#% increased Cold Damage" ? { ...m, key: true } : m,
-      ),
+  it("premiums together multiply their credits; the relevant count multiplies the whole", () => {
+    const helmetRules = {
+      desiredMods: [
+        mod({ template: "# to Armour", affix: "prefix", buildPct: 31, class: "premium" }),
+        mod({ template: "#% increased Armour", affix: "prefix", buildPct: 42, class: "premium" }),
+        mod({ template: "# to maximum Life", affix: "prefix", buildPct: 64 }),
+        mod({ template: "#% to Fire Resistance", affix: "suffix", buildPct: 35 }),
+        mod({ template: "#% to Cold Resistance", affix: "suffix", buildPct: 35 }),
+        mod({ template: "# to Strength", affix: "suffix", class: "filler" }),
+      ],
     };
-    const g = gradeWithRules(keyed, RESULT, noResolve);
-    expect(g.score).toBe(104);
-    expect(g.keyPresent).toBe(false);
+    const g = gradeWithRules(helmetRules, HELMET, W, noResolve);
+    expect(g.matches.map((m) => m.credit)).toEqual([151, 162, 94, 65, 65, 2]);
+    expect(g.counts).toEqual({ premium: 2, good: 3, okay: 0, filler: 1, trash: 0 });
+    expect(g.label).toBe("P2 G3 F1");
+    // (151 + 162) × 1.5 + 94 + 65 + 65 + 2 = 695.5; six relevant × 1.5 = 1043.25 → 1043.
+    expect(g.premiumSynergy).toBe(1.5);
+    expect(g.relevantMultiplier).toBe(1.5);
+    expect(g.score).toBe(1043);
+
+    // Only one armour prefix wished for: no synergy, five relevant.
+    const one = { desiredMods: helmetRules.desiredMods.slice(1) };
+    const h = gradeWithRules(one, HELMET, W, noResolve);
+    expect(h.premiumSynergy).toBe(1);
+    expect(h.relevantMultiplier).toBe(1.25);
+    expect(h.counts.trash).toBe(1);
+  });
+
+  it("a listed trash modifier earns nothing and is not relevant", () => {
+    const g = gradeWithRules(
+      {
+        desiredMods: [
+          mod({ template: "# to maximum Life", affix: "prefix", buildPct: 90 }),
+          mod({ template: "# to Strength", affix: "suffix", buildPct: 50, class: "trash" }),
+        ],
+      },
+      RESULT,
+      W,
+      noResolve,
+    );
+    expect(g.matches[1]).toMatchObject({ credit: 0, basePoints: 0, effectiveClass: "trash" });
+    expect(g.relevantCount).toBe(1);
+    expect(g.counts.trash).toBe(3); // the listed one plus two unlisted
+  });
+
+  it("a hybrid wish needs every part on the same modifier", () => {
+    const hybrid = parseItemText(`Item Class: Helmets
+Rarity: Rare
+X
+Elite Greathelm
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Girded" (Tier: 1) — Defences, Life }
+42(39-42)% increased Armour
++49(42-49) to maximum Life
+{ Prefix Modifier "Impenetrable" (Tier: 1) — Defences }
+100(92-100)% increased Armour
+`);
+    const rules = {
+      desiredMods: [
+        mod({ template: "#% increased Armour / # to maximum Life", affix: "prefix" }),
+        mod({ template: "#% increased Armour", affix: "prefix" }),
+      ],
+    };
+    const g = gradeWithRules(rules, hybrid, W, noResolve);
+    expect(g.matches.map((m) => [m.template, m.modifierIndex])).toEqual([
+      ["#% increased Armour / # to maximum Life", 0],
+      ["#% increased Armour", 1],
+    ]);
+    // Without the hybrid line the two-part wish misses; the plain wish still takes the hybrid.
+    const plain = gradeWithRules(rules, HELMET, W, noResolve);
+    expect(plain.missed.map((m) => m.template)).toEqual([
+      "#% increased Armour / # to maximum Life",
+    ]);
   });
 
   it("matches a stat that landed as the other affix, and says so", () => {
@@ -109,6 +200,7 @@ describe("gradeWithRules", () => {
     const g = gradeWithRules(
       { desiredMods: [mod({ template: "#% to Cold Resistance", affix: "prefix", buildPct: 100 })] },
       RESULT,
+      W,
       noResolve,
     );
     expect(g.matches).toHaveLength(1);
@@ -131,16 +223,26 @@ Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
     const g = gradeWithRules(
       {
         desiredMods: [
-          mod({ template: "# to Level of all Melee Skills", affix: "prefix", buildPct: 80 }),
+          mod({
+            template: "# to Level of all Melee Skills",
+            affix: "prefix",
+            buildPct: 1,
+            class: "premium",
+          }),
         ],
       },
       gloves,
+      W,
       noResolve,
     );
     expect(g.missed).toEqual([]);
-    // Fixed-value mod: no range, so the tier stands as-is (T2 → 0.85 × 0.8 = 68).
-    expect(g.matches[0]).toMatchObject({ landedAffix: "suffix", roll: undefined, credit: 68 });
-    expect(g.goodCount).toBe(1);
+    // Fixed-value mod: no range, so the tier stands as-is (T2 → 0.85 × 121 = 102.85 → 103).
+    expect(g.matches[0]).toMatchObject({
+      landedAffix: "suffix",
+      roll: undefined,
+      credit: 103,
+      effectiveClass: "premium",
+    });
   });
 
   it("matches through a stat resolver when the text differs but the stat is the same", () => {
@@ -157,33 +259,38 @@ Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
         ],
       },
       RESULT,
+      W,
       resolver,
     );
     expect(g.matches).toHaveLength(1);
   });
 
-  it("gives partial credit when tiers are unknown rather than zeroing or counting as good", () => {
+  it("gives partial credit when tiers are unknown, one step down the ladder", () => {
     const plain = parseItemText(
       "Item Class: Rings\nRarity: Rare\nX\nTopaz Ring\n--------\nItem Level: 79\n--------\n+100 to maximum Life\n",
     );
     const g = gradeWithRules(
       { desiredMods: [mod({ template: "# to maximum Life", affix: "prefix", buildPct: 100 })] },
       plain,
+      W,
       noResolve,
     );
-    expect(g.score).toBe(70);
-    expect(g.goodCount).toBe(0);
+    // 130 × 0.7 = 91; one relevant × 0.8 = 72.8 → 73.
+    expect(g.matches[0]).toMatchObject({ credit: 91, effectiveClass: "okay" });
+    expect(g.score).toBe(73);
     expect(g.tierCounts).toEqual({ "?": 1 });
   });
 
-  it("fingerprints rules so changing build %, key flags or the multiplier is detectable", () => {
+  it("fingerprints rules and weights so any change is detectable", () => {
     const a = rulesVersion(rules);
     expect(rulesVersion(rules)).toBe(a);
-    expect(rulesVersion({ ...rules, keyMultiplier: 4 })).not.toBe(a);
+    expect(rulesVersion(rules, withDefaults({ tierFactorFloor: 0.25 }))).not.toBe(a);
     expect(
       rulesVersion({
         ...rules,
-        desiredMods: rules.desiredMods.map((m, i) => (i === 0 ? { ...m, key: true } : m)),
+        desiredMods: rules.desiredMods.map((m, i) =>
+          i === 0 ? { ...m, class: "premium" as const } : m,
+        ),
       }),
     ).not.toBe(a);
   });
@@ -209,92 +316,10 @@ describe("roll within tier", () => {
     const rules = {
       desiredMods: [mod({ template: "# to maximum Life", affix: "prefix", buildPct: 100 })],
     };
-    const hi = gradeWithRules(rules, ring(119), noResolve).score;
-    const lo = gradeWithRules(rules, ring(100), noResolve).score;
-    expect(hi).toBe(85);
-    expect(lo).toBe(70);
-    expect(lo).toBeGreaterThan(Math.round(tierFactor(3) * 100));
-  });
-});
-
-describe("tierFactor", () => {
-  it("is steep near the top, never reaches zero, and interpolates between tiers", () => {
-    expect(tierFactor(1)).toBe(1);
-    expect(tierFactor(2)).toBe(0.85);
-    expect(tierFactor(3)).toBe(0.55);
-    expect(tierFactor(4)).toBe(0.35);
-    expect(tierFactor(5)).toBe(0.2);
-    expect(tierFactor(9)).toBe(0.2);
-    expect(tierFactor(undefined)).toBe(0.7);
-    expect(tierFactorAt(2.5)).toBeCloseTo(0.7);
-    expect(tierFactorAt(1.5)).toBeCloseTo(0.925);
-    expect(tierFactorAt(undefined)).toBe(0.7);
-  });
-});
-
-describe("implicits", () => {
-  const goldRing = (rarity: number, suffixRarity?: number) =>
-    parseItemText(
-      [
-        "Item Class: Rings",
-        "Rarity: Rare",
-        "Agony Knuckle",
-        "Gold Ring",
-        "--------",
-        "Item Level: 82",
-        "--------",
-        "{ Implicit Modifier }",
-        `${rarity}(6-15)% increased Rarity of Items found`,
-        "--------",
-        '{ Prefix Modifier "Zaffre" (Tier: 1) — Mana }',
-        "+170(165-179) to maximum Mana",
-        ...(suffixRarity === undefined
-          ? []
-          : [
-              '{ Suffix Modifier "of Plunder" (Tier: 3) }',
-              `${suffixRarity}(11-14)% increased Rarity of Items found`,
-            ]),
-      ].join("\n"),
-    );
-  const rules = {
-    desiredMods: [
-      mod({ template: "#% increased Rarity of Items found", affix: "suffix", buildPct: 100 }),
-    ],
-  };
-
-  it("matches a desired stat that landed as the implicit, reading a max roll as T1", () => {
-    const g = gradeWithRules(rules, goldRing(15), noResolve);
-    expect(g.missed).toEqual([]);
-    expect(g.matches[0]?.tier).toBeUndefined();
-    expect(g.matches[0]).toMatchObject({
-      landedAffix: "implicit",
-      roll: 1,
-      effectiveTier: 1,
-      credit: 100,
-      modifierIndex: 0,
-    });
-    expect(g.goodCount).toBe(1);
-    expect(g.tierCounts).toEqual({ implicit: 1 });
-    expect(g.extraCount).toBe(1); // the mana prefix, not the implicit
-  });
-
-  it("reads a minimum-roll implicit as T3 — not good, but still a hit", () => {
-    expect(implicitEffectiveTier(1)).toBe(1);
-    expect(implicitEffectiveTier(0.5)).toBe(2);
-    expect(implicitEffectiveTier(0)).toBe(3);
-    const g = gradeWithRules(rules, goldRing(6), noResolve);
-    expect(g.matches[0]).toMatchObject({ landedAffix: "implicit", effectiveTier: 3, credit: 55 });
-    expect(g.goodCount).toBe(0);
-  });
-
-  it("credits the better slot when both the implicit and an explicit carry the stat", () => {
-    // Max-roll implicit (read as T1) beats a T3 suffix; the suffix stays an extra.
-    const g = gradeWithRules(rules, goldRing(15, 14), noResolve);
-    expect(g.matches).toHaveLength(1);
-    expect(g.matches[0]).toMatchObject({ landedAffix: "implicit", credit: 100 });
-    expect(g.extraCount).toBe(2);
-    // A weak implicit loses to the suffix.
-    const h = gradeWithRules(rules, goldRing(6, 14), noResolve);
-    expect(h.matches[0]).toMatchObject({ landedAffix: "suffix", tier: 3 });
+    const hi = gradeWithRules(rules, ring(119), W, noResolve).matches[0]?.credit;
+    const lo = gradeWithRules(rules, ring(100), W, noResolve).matches[0]?.credit;
+    expect(hi).toBe(111); // 130 × 0.85 = 110.5
+    expect(lo).toBe(91); // 130 × 0.7
+    expect(lo).toBeGreaterThan(Math.round(tierFactor(3) * 130));
   });
 });

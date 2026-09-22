@@ -1,0 +1,69 @@
+/* ---------------------------------------------------------------------------
+ * Modifier classes: the segmented picker on the wish list, the class letters
+ * in the grade pill and the explain table, and the "prime" pill tone.
+ * ------------------------------------------------------------------------- */
+
+.cls--premium {
+  color: var(--class-premium-bright);
+}
+.cls--good {
+  color: var(--class-good);
+}
+.cls--okay {
+  color: var(--class-okay);
+}
+.cls--filler {
+  color: var(--class-filler);
+}
+.cls--trash {
+  color: var(--class-trash);
+}
+
+/* Four (or five) cells in ladder order; the chosen one lights up in its colour. */
+.class-picker {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  overflow: hidden;
+}
+.class-picker__cell {
+  appearance: none;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  width: 24px;
+  height: 22px;
+  cursor: pointer;
+  padding: 0;
+}
+.class-picker__cell:last-child {
+  border-right: 0;
+}
+.class-picker__cell:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+.class-picker__cell[aria-pressed="true"] {
+  background: var(--bg-4);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.class-picker__cell[aria-pressed="true"].cls--premium {
+  color: var(--class-premium-bright);
+}
+.class-picker--xs .class-picker__cell {
+  width: 18px;
+  height: 16px;
+  font-size: 10px;
+}
+
+/* Six okay-or-better modifiers: the pill goes unique orange. */
+.pill--prime {
+  color: var(--class-premium-bright);
+  border-color: rgba(224, 138, 69, 0.5);
+  background: rgba(175, 96, 37, 0.14);
+}

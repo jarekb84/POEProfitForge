@@ -5,6 +5,7 @@
 import type Dexie from "dexie";
 import {
   CURRENT_SCHEMA_VERSION,
+  classifyDesiredMods,
   type ForgeDB,
   leagueForLegacyRows,
   SETTING_LEAGUE_KEY,
@@ -101,6 +102,14 @@ export function migrateBackup(backup: BackupFile): BackupFile {
     };
     out.tables.batches = (out.tables.batches ?? []).map(stamp);
     out.tables.snapshots = (out.tables.snapshots ?? []).map(stamp);
+  }
+  if (backup.schemaVersion < 4) {
+    out.tables.crafts = (out.tables.crafts ?? []).map((row) => {
+      const craft = { ...(row as object) } as Parameters<typeof classifyDesiredMods>[0];
+      craft.desiredMods = craft.desiredMods?.map((m) => ({ ...m }));
+      classifyDesiredMods(craft);
+      return craft;
+    });
   }
   out.schemaVersion = CURRENT_SCHEMA_VERSION;
   return out;

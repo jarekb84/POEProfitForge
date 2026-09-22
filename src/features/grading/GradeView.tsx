@@ -1,36 +1,52 @@
 import { useState } from "react";
-import type { GradeMatch, GradeResult } from "@/domain/entities";
+import { EFFECTIVE_CLASSES, type GradeMatch, type GradeResult } from "@/domain/entities";
 import { RollCell } from "@/features/items/ModCells";
 import { IconChevron } from "@/ui/icons";
 import { Pill, SlotPill } from "@/ui/primitives";
-import { isGoodTier } from "./grade";
+import { ClassCell, ClassMark } from "./ClassPicker";
+import { isClassGrade } from "./grade";
 
-/** Tone follows the good-mod count; the theoretical max score is never reachable. */
-export function gradeTone(g: GradeResult): "gain" | "gold" | "muted" | "loss" {
-  if (g.keyPresent || g.goodCount >= 4) return "gain";
-  if (g.goodCount >= 2) return "gold";
+/** Premium + good + okay: the modifiers that make an item, the pill's tone. */
+export function solidCount(g: GradeResult): number {
+  return g.counts.premium + g.counts.good + g.counts.okay;
+}
+
+/** Tone follows the okay-or-better count: 4 gold, 5 green, 6 the unique orange. */
+export function gradeTone(g: GradeResult): "prime" | "gain" | "gold" | "muted" | "loss" {
+  if (!isClassGrade(g)) return "muted";
+  const n = solidCount(g);
+  if (n >= 6) return "prime";
+  if (n >= 5) return "gain";
+  if (n >= 4) return "gold";
   if (g.matches.length > 0) return "muted";
   return "loss";
 }
 
-/** Compact grade: "★ 3 good · 127" with the tier spread on hover. */
+/** Compact grade: "P2 G1 F1 · 240" with the tier spread on hover. */
 export function GradePill({ grade }: { grade: GradeResult | undefined }) {
   if (!grade) return <Pill tone="muted">ungraded</Pill>;
+  if (!isClassGrade(grade))
+    return (
+      <Pill
+        tone="muted"
+        title="Graded before modifier classes existed — re-grade on the research tab"
+      >
+        ↻ stale · {grade.score}
+      </Pill>
+    );
   const tiers = tierCountsText(grade.tierCounts);
+  const summary = EFFECTIVE_CLASSES.filter((c) => grade.counts[c] > 0)
+    .map((c) => `${grade.counts[c]} ${c}`)
+    .join(", ");
   return (
     <Pill
       tone={gradeTone(grade)}
-      title={`${grade.goodCount} desired mods at T1/T2, ${grade.matches.length} on the item at any tier${grade.keyPresent ? ", key modifier present" : ""} · score ${grade.score}${tiers ? ` · ${tiers}` : ""}`}
+      title={`${summary || "nothing wanted landed"} · ${grade.relevantCount} relevant · score ${grade.score}${tiers ? ` · ${tiers}` : ""}`}
     >
-      {grade.keyPresent && <span title="Key modifier landed">★</span>}
-      {grade.goodCount} good
-      <span
-        className="dim"
-        style={{ fontWeight: 400 }}
-        title="Desired modifiers on the item, any tier"
-      >
-        · {grade.matches.length} wanted
-      </span>
+      {EFFECTIVE_CLASSES.filter((c) => grade.counts[c] > 0).map((c) => (
+        <ClassMark key={c} cls={c} count={grade.counts[c]} />
+      ))}
+      {grade.matches.length === 0 && <span className="dim">nothing</span>}
       <span className="dim" style={{ fontWeight: 400 }}>
         · {grade.score}
       </span>
@@ -63,29 +79,33 @@ function landedTitle(m: GradeMatch): string | undefined {
 
 /**
  * Why an item scored what it did: the per-mod arithmetic for what landed,
- * then the key multiplier (recovered from the grade itself, so it matches
- * what was applied). Misses are a count until asked for.
+ * then the synergy and relevant-count multipliers as they were applied.
+ * Misses are a count until asked for.
  */
 export function GradeExplain({ grade }: { grade: GradeResult }) {
   const [showMissed, setShowMissed] = useState(false);
+  const premiumCredit = grade.matches
+    .filter((m) => m.effectiveClass === "premium")
+    .reduce((s, m) => s + m.credit, 0);
   const subtotal = grade.matches.reduce((s, m) => s + m.credit, 0);
-  const mult =
-    grade.keyPresent && subtotal > 0 ? Math.round((grade.score / subtotal) * 100) / 100 : 1;
+  const synergy = grade.premiumSynergy ?? 1;
+  const relevant = grade.relevantMultiplier ?? 1;
   return (
     <table className="table table--compact explain">
       <thead>
         <tr>
           <th>Wanted</th>
+          <th title="Configured class → what it is at the landed tier">Class</th>
           <th title="Where the stat landed: prefix, suffix or implicit">Slot</th>
           <th title="Tier it landed at, nudged toward the next tier by a low roll">Landed</th>
           <th title="Where the roll sits in its tier's range">Roll</th>
-          <th className="r" title="Build usage share">
-            Build %
+          <th className="r" title="Class points + build usage share">
+            Base
           </th>
           <th className="r" title="Tier factor at the landed (roll-adjusted) tier">
             × tier
           </th>
-          <th className="r" title="Build % × tier factor, as points">
+          <th className="r" title="Base × tier factor, as points">
             Credit
           </th>
         </tr>
@@ -93,31 +113,36 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
       <tbody>
         {grade.matches.map((m) => (
           <tr key={m.desiredId}>
-            <td className="mod">
-              {m.key && (
-                <span className="gold-text" title="Key modifier">
-                  ★{" "}
-                </span>
-              )}
-              {m.template}
+            <td className="mod">{m.template}</td>
+            <td>
+              <ClassCell m={m} />
             </td>
             <td>
               <SlotPill slot={m.landedAffix ?? m.affix} />
             </td>
-            <td className={isGoodTier(m.effectiveTier) ? "gain num" : "num"} title={landedTitle(m)}>
+            <td className="num" title={landedTitle(m)}>
               {landedText(m)}
             </td>
             <td>
               <RollCell roll={m.roll} />
             </td>
-            <td className="r num">{Math.round(m.desirability * 100)}%</td>
+            <td
+              className="r num"
+              title={
+                m.buildPct !== undefined
+                  ? `${m.basePoints - m.buildPct} class points + ${m.buildPct}% of builds`
+                  : "Class points; no build % entered"
+              }
+            >
+              {m.basePoints ?? "—"}
+            </td>
             <td className="r num">{m.tierFactor}</td>
             <td className="r gain num">{m.credit}</td>
           </tr>
         ))}
         {grade.missed.length > 0 && (
           <tr className="explain__missed">
-            <td colSpan={7}>
+            <td colSpan={8}>
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
@@ -134,6 +159,7 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
           grade.missed.map((m) => (
             <tr key={m.desiredId} className="dim">
               <td>{m.template}</td>
+              <td />
               <td>
                 <SlotPill slot={m.affix} />
               </td>
@@ -144,27 +170,38 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
               <td className="r">0</td>
             </tr>
           ))}
-        {grade.keyPresent && (
+        {synergy !== 1 && (
           <tr>
-            <td colSpan={6} className="label">
-              Key modifier landed
+            <td colSpan={7} className="label">
+              {grade.counts.premium} premium together{" "}
+              <span className="dim">
+                · {premiumCredit} × {synergy}
+              </span>
             </td>
-            <td className="r num">× {mult}</td>
+            <td className="r num">+{Math.round(premiumCredit * (synergy - 1))}</td>
+          </tr>
+        )}
+        {relevant !== 1 && (
+          <tr>
+            <td colSpan={7} className="label">
+              {grade.relevantCount} relevant modifier{grade.relevantCount === 1 ? "" : "s"}
+            </td>
+            <td className="r num">× {relevant}</td>
           </tr>
         )}
         <tr>
-          <td colSpan={6} className="label">
+          <td colSpan={7} className="label">
             Score{" "}
             {grade.extraCount > 0 && (
               <span className="dim">
-                · {grade.extraCount} other mod{grade.extraCount === 1 ? "" : "s"} on the item
+                · {grade.extraCount} unlisted mod{grade.extraCount === 1 ? "" : "s"} (trash)
               </span>
             )}
           </td>
           <td className="r num">
             <b>{grade.score}</b>
-            {grade.keyPresent && subtotal > 0 && (
-              <span className="dim" title="Before the key multiplier">
+            {grade.score !== subtotal && (
+              <span className="dim" title="Sum of the credits before the multipliers">
                 {" "}
                 ({subtotal})
               </span>
