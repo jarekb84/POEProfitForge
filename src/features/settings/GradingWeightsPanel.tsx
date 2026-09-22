@@ -110,7 +110,7 @@ export function GradingWeightsPanel() {
         </Row>
         <Row
           label="Class bands"
-          tip="A modifier keeps its class through the first band, drops one step through the second (premium → good, good → okay), two past it. The roll nudges the tier as usual."
+          tip="A modifier keeps its class through the first band, then drops one step per band (premium → good → okay → filler). Past the last band it is filler whatever it was filed as. The roll nudges the tier as usual."
         >
           <Field label="full to T">
             <NumberField
@@ -130,6 +130,15 @@ export function GradingWeightsPanel() {
               onCommit={(v) => patch({ midBandTier: v ?? DEFAULT_WEIGHTS.midBandTier })}
             />
           </Field>
+          <Field label="two steps to T">
+            <NumberField
+              value={w.lowBandTier}
+              min={1}
+              step={1}
+              width={64}
+              onCommit={(v) => patch({ lowBandTier: v ?? DEFAULT_WEIGHTS.lowBandTier })}
+            />
+          </Field>
         </Row>
         <Row
           label="Premiums together"
@@ -141,7 +150,7 @@ export function GradingWeightsPanel() {
         </Row>
         <Row
           label="Relevant count"
-          tip="Multiplies the whole score by how many non-trash modifiers landed. Three or fewer share the first value, six or more the last."
+          tip="Multiplies the whole score by how many non-trash prefixes and suffixes landed — the implicit does not count. Three or fewer share the first value, six or more the last."
         >
           {ladderField("relevantMultiplier", 3, "≤3")}
           {ladderField("relevantMultiplier", 4, "4")}

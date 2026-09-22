@@ -162,9 +162,13 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
                 tier toward the next one (a bottom-of-range T2 counts as a T2.5). Premiums together
                 are worth more: two multiply their credits by {w.premiumSynergy[2]}, three by{" "}
                 {w.premiumSynergy[3]}. Then the whole sum is multiplied by how many relevant
-                modifiers landed: three or fewer ×{w.relevantMultiplier[3]}, five ×
-                {w.relevantMultiplier[5]}, six ×{w.relevantMultiplier[6]}. Paste an item on the
-                right to see the arithmetic.
+                prefixes and suffixes landed: three or fewer ×{w.relevantMultiplier[3]}, five ×
+                {w.relevantMultiplier[5]}, six ×{w.relevantMultiplier[6]}. The game prints no tier
+                on an implicit, so its roll is read against the same stat's <i>affix</i> ladder on
+                that base — a ring's +30% Lightning Resistance is a T4 band, its +21 maximum Mana a
+                T11 one — and graded there, but never as a premium and never counting toward the
+                relevant count. With no affix counterpart to read, an implicit is filler. Paste an
+                item on the right to see the arithmetic.
               </>
             )}
           </p>

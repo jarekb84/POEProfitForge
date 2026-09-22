@@ -160,9 +160,16 @@ export interface GradeMatch {
   roll?: number;
   /**
    * Tier adjusted by roll: a bottom-of-range T2 is a "T2.5". Equals `tier`
-   * when the roll is unknown. An implicit's roll is read across T1–T3.
+   * when the roll is unknown. An implicit's roll is read across T1–T3 unless
+   * `impliedTier` placed it on the base's real ladder.
    */
   effectiveTier?: number;
+  /**
+   * For an implicit: where its roll sits on the base's *affix* ladder, since
+   * the game prints no tier on one. "+30% to Lightning Resistance" on a
+   * Topaz Ring is the T4 of 8 suffix band.
+   */
+  impliedTier?: { tier: number; of: number; text: string };
   /** As configured on the wish list. */
   class: ModifierClass;
   /** What it is at the tier it landed: the class walked down the ladder by tier band. */
@@ -174,7 +181,11 @@ export interface GradeMatch {
   tierFactor: number;
   /** Points before synergy: round(basePoints × tierFactor). */
   credit: number;
-  /** Index into `result.modifiers`, or into `result.implicits` when `landedAffix` is "implicit". */
+  /**
+   * Index into `result.modifiers`, or into `result.implicits` when
+   * `landedAffix` is "implicit". One wish can produce several matches — the
+   * same stat landing twice — each with its own index.
+   */
   modifierIndex: number;
 }
 
@@ -194,7 +205,11 @@ export interface GradeResult {
   /** The displayed grade: "P2 G1 O1 F1" — counts by effective class, zeros omitted. */
   label: string;
   counts: ClassCounts;
-  /** Landed desired modifiers whose effective class is not trash. */
+  /**
+   * Landed desired modifiers whose effective class is not trash, counting
+   * prefix/suffix landings only: the implicit and a corruption enhancement
+   * are not affixes and never pad the count.
+   */
   relevantCount: number;
   /** Applied to every effective-premium credit, by how many landed. */
   premiumSynergy: number;

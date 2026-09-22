@@ -17,8 +17,14 @@ export interface GradingWeights {
   tierFactorUnknown: number;
   /** A class keeps its band at or above this tier (2 → T1–T2, bottom-roll T2 included). */
   fullBandTier: number;
-  /** One step down the ladder at or above this tier (4 → T3–T4); two steps past it. */
+  /** One step down the ladder at or above this tier (4 → T3–T4). */
   midBandTier: number;
+  /**
+   * Two steps at or above this tier (6 → T5–T6), three — all the way to
+   * filler — past it. Reached mostly by an implicit placed on a long ladder:
+   * a ring's +21 maximum Mana is the T11 of 12 prefix band.
+   */
+  lowBandTier: number;
   /** Multiplier on every effective-premium credit, by how many premiums landed (1, 2, 3+). */
   premiumSynergy: Record<number, number>;
   /** Multiplier on the whole score, by landed non-trash count (≤3, 4, 5, 6+). */
@@ -32,6 +38,7 @@ export const DEFAULT_WEIGHTS: GradingWeights = {
   tierFactorUnknown: 0.7,
   fullBandTier: 2,
   midBandTier: 4,
+  lowBandTier: 6,
   premiumSynergy: { 1: 1, 2: 1.5, 3: 2 },
   relevantMultiplier: { 3: 0.8, 4: 1, 5: 1.25, 6: 1.5 },
 };
@@ -40,6 +47,11 @@ export const DEFAULT_WEIGHTS: GradingWeights = {
 export const ROLL_SPAN = 0.5;
 /** An implicit's range is read as spanning this many tiers below T1: min roll → T3. */
 export const IMPLICIT_TIER_SPAN = 2;
+
+/** Where an implicit lands when nothing could place it against the ladder. */
+export const IMPLICIT_CLASS = "filler" as const;
+/** The best an implicit may be called: premium is a claim about an affix. */
+export const IMPLICIT_CLASS_CAP = "good" as const;
 
 /** Ladder a class walks down as the tier gets worse. Filler and trash stay put. */
 const LADDER: readonly EffectiveClass[] = ["premium", "good", "okay", "filler"];
@@ -62,7 +74,11 @@ export function tierFactorAt(
   return tierFactor(lo, w) + (tierFactor(lo + 1, w) - tierFactor(lo, w)) * f;
 }
 
-/** 0 at T1–T2, 1 at T3–T4 or without tier data, 2 past that; a bottom-roll T2 ("T2.5") stays 0. */
+/**
+ * Steps down the ladder: 0 at T1–T2, 1 at T3–T4 or without tier data, 2 at
+ * T5–T6, 3 (filler, whatever it was filed as) past that. A bottom-roll T2
+ * ("T2.5") stays in its band.
+ */
 export function bandSteps(
   effectiveTier: number | undefined,
   w: GradingWeights = DEFAULT_WEIGHTS,
@@ -70,7 +86,8 @@ export function bandSteps(
   if (effectiveTier === undefined) return 1;
   if (effectiveTier <= w.fullBandTier + ROLL_SPAN) return 0;
   if (effectiveTier <= w.midBandTier + ROLL_SPAN) return 1;
-  return 2;
+  if (effectiveTier <= w.lowBandTier + ROLL_SPAN) return 2;
+  return 3;
 }
 
 /** The configured class walked down the ladder by the tier band it landed in. */
@@ -82,6 +99,27 @@ export function effectiveClassOf(
   if (cls === "trash" || cls === "filler") return cls;
   const i = LADDER.indexOf(cls) + bandSteps(effectiveTier, w);
   return LADDER[Math.min(i, LADDER.length - 1)] ?? "filler";
+}
+
+/**
+ * An implicit's effective class. The game prints no tier on one, only a
+ * range — but the same stat usually exists as an affix on the base with a
+ * full ladder, and `modPool` reads the roll against it: a Topaz Ring's
+ * +30% Lightning Resistance is the T4 suffix band, while its +21 maximum
+ * Mana is the T11 prefix band, though both are top-ish rolls of their own
+ * range. *Placed* that way it walks the ladder like an affix, but never
+ * reaches premium. Unplaced — no pool data, or an implicit with no affix
+ * counterpart — nothing says what it is worth, so it is filler.
+ */
+export function implicitClassOf(
+  cls: ModifierClass,
+  effectiveTier: number | undefined,
+  placed: boolean,
+  w: GradingWeights = DEFAULT_WEIGHTS,
+): EffectiveClass {
+  if (!placed) return IMPLICIT_CLASS;
+  const c = effectiveClassOf(cls, effectiveTier, w);
+  return c === "premium" ? IMPLICIT_CLASS_CAP : c;
 }
 
 /** classPoints + build %, what the tier factor scales. Trash is worth nothing at any tier. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DesiredModifier } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import { effectiveTierOf, gradeWithRules, rollPosition, rulesVersion } from "./grade";
+import { NO_LOOKUPS } from "./lookups";
 import { DEFAULT_WEIGHTS, tierFactor, withDefaults } from "./weights";
 
 const RESULT = parseItemText(`Item Class: Rings
@@ -50,7 +51,6 @@ const mod = (
   over: Partial<DesiredModifier> & Pick<DesiredModifier, "template" | "affix">,
 ): DesiredModifier => ({ id: over.template, class: "good", ...over });
 
-const noResolve = () => undefined;
 const W = DEFAULT_WEIGHTS;
 
 describe("gradeWithRules", () => {
@@ -68,7 +68,7 @@ describe("gradeWithRules", () => {
   };
 
   it("scores class points + build %, scaled by tier and roll — never the raw value", () => {
-    const g = gradeWithRules(rules, RESULT, W, noResolve, () => "2026-09-17T00:00:00Z");
+    const g = gradeWithRules(rules, RESULT, W, NO_LOOKUPS, () => "2026-09-17T00:00:00Z");
     // Life: good 30 + 90 = 120, max-roll T2 → 0.85 → 102.
     // Cold res: 30 + 60 = 90, bottom-roll T4 → T4.5 → halfway 0.35→0.2 = 0.275 → 24.75 → 25.
     // Strength: 30 + 0, T6.33 → floor 0.2 → 6.
@@ -90,7 +90,7 @@ describe("gradeWithRules", () => {
   });
 
   it("labels the item by effective class: the tier walks a good down to okay, then filler", () => {
-    const g = gradeWithRules(rules, RESULT, W, noResolve);
+    const g = gradeWithRules(rules, RESULT, W, NO_LOOKUPS);
     expect(g.matches.map((m) => m.effectiveClass)).toEqual(["good", "okay", "filler"]);
     // The unlisted fire damage is trash.
     expect(g.counts).toEqual({ premium: 0, good: 1, okay: 1, filler: 1, trash: 1 });
@@ -108,7 +108,7 @@ describe("gradeWithRules", () => {
             : m,
       ),
     };
-    const g = gradeWithRules(premium, RESULT, W, noResolve);
+    const g = gradeWithRules(premium, RESULT, W, NO_LOOKUPS);
     const [life, cold] = g.matches;
     // 120 + 3 = 123 × 0.85 = 104.55 → 105: more than the 90% good's 102.
     expect(life).toMatchObject({ basePoints: 123, credit: 105, effectiveClass: "premium" });
@@ -129,7 +129,7 @@ describe("gradeWithRules", () => {
         mod({ template: "# to Strength", affix: "suffix", class: "filler" }),
       ],
     };
-    const g = gradeWithRules(helmetRules, HELMET, W, noResolve);
+    const g = gradeWithRules(helmetRules, HELMET, W, NO_LOOKUPS);
     expect(g.matches.map((m) => m.credit)).toEqual([151, 162, 94, 65, 65, 2]);
     expect(g.counts).toEqual({ premium: 2, good: 3, okay: 0, filler: 1, trash: 0 });
     expect(g.label).toBe("P2 G3 F1");
@@ -140,7 +140,7 @@ describe("gradeWithRules", () => {
 
     // Only one armour prefix wished for: no synergy, five relevant.
     const one = { desiredMods: helmetRules.desiredMods.slice(1) };
-    const h = gradeWithRules(one, HELMET, W, noResolve);
+    const h = gradeWithRules(one, HELMET, W, NO_LOOKUPS);
     expect(h.premiumSynergy).toBe(1);
     expect(h.relevantMultiplier).toBe(1.25);
     expect(h.counts.trash).toBe(1);
@@ -156,7 +156,7 @@ describe("gradeWithRules", () => {
       },
       RESULT,
       W,
-      noResolve,
+      NO_LOOKUPS,
     );
     expect(g.matches[1]).toMatchObject({ credit: 0, basePoints: 0, effectiveClass: "trash" });
     expect(g.relevantCount).toBe(1);
@@ -183,13 +183,13 @@ Item Level: 82
         mod({ template: "#% increased Armour", affix: "prefix" }),
       ],
     };
-    const g = gradeWithRules(rules, hybrid, W, noResolve);
+    const g = gradeWithRules(rules, hybrid, W, NO_LOOKUPS);
     expect(g.matches.map((m) => [m.template, m.modifierIndex])).toEqual([
       ["#% increased Armour / # to maximum Life", 0],
       ["#% increased Armour", 1],
     ]);
     // Without the hybrid line the two-part wish misses; the plain wish still takes the hybrid.
-    const plain = gradeWithRules(rules, HELMET, W, noResolve);
+    const plain = gradeWithRules(rules, HELMET, W, NO_LOOKUPS);
     expect(plain.missed.map((m) => m.template)).toEqual([
       "#% increased Armour / # to maximum Life",
     ]);
@@ -201,7 +201,7 @@ Item Level: 82
       { desiredMods: [mod({ template: "#% to Cold Resistance", affix: "prefix", buildPct: 100 })] },
       RESULT,
       W,
-      noResolve,
+      NO_LOOKUPS,
     );
     expect(g.matches).toHaveLength(1);
     expect(g.matches[0]).toMatchObject({ affix: "prefix", landedAffix: "suffix", tier: 4 });
@@ -233,7 +233,7 @@ Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
       },
       gloves,
       W,
-      noResolve,
+      NO_LOOKUPS,
     );
     expect(g.missed).toEqual([]);
     // Fixed-value mod: no range, so the tier stands as-is (T2 → 0.85 × 121 = 102.85 → 103).
@@ -246,7 +246,10 @@ Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
   });
 
   it("matches through a stat resolver when the text differs but the stat is the same", () => {
-    const resolver = (t: string) => (t.includes("Cold Resistance") ? "cold_res" : undefined);
+    const lookups = {
+      ...NO_LOOKUPS,
+      stat: (t: string) => (t.includes("Cold Resistance") ? "cold_res" : undefined),
+    };
     const g = gradeWithRules(
       {
         desiredMods: [
@@ -260,7 +263,7 @@ Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
       },
       RESULT,
       W,
-      resolver,
+      lookups,
     );
     expect(g.matches).toHaveLength(1);
   });
@@ -273,7 +276,7 @@ Adds 12(12-19) to 30(22-32) Physical Damage to Attacks
       { desiredMods: [mod({ template: "# to maximum Life", affix: "prefix", buildPct: 100 })] },
       plain,
       W,
-      noResolve,
+      NO_LOOKUPS,
     );
     // 130 × 0.7 = 91; one relevant × 0.8 = 72.8 → 73.
     expect(g.matches[0]).toMatchObject({ credit: 91, effectiveClass: "okay" });
@@ -316,8 +319,8 @@ describe("roll within tier", () => {
     const rules = {
       desiredMods: [mod({ template: "# to maximum Life", affix: "prefix", buildPct: 100 })],
     };
-    const hi = gradeWithRules(rules, ring(119), W, noResolve).matches[0]?.credit;
-    const lo = gradeWithRules(rules, ring(100), W, noResolve).matches[0]?.credit;
+    const hi = gradeWithRules(rules, ring(119), W, NO_LOOKUPS).matches[0]?.credit;
+    const lo = gradeWithRules(rules, ring(100), W, NO_LOOKUPS).matches[0]?.credit;
     expect(hi).toBe(111); // 130 × 0.85 = 110.5
     expect(lo).toBe(91); // 130 × 0.7
     expect(lo).toBeGreaterThan(Math.round(tierFactor(3) * 130));

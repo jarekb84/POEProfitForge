@@ -72,9 +72,12 @@ function landedText(m: GradeMatch): string {
 
 function landedTitle(m: GradeMatch): string | undefined {
   if (m.landedAffix !== "implicit") return undefined;
+  if (m.impliedTier) {
+    return `The game prints no tier on an implicit. This roll sits in the T${m.impliedTier.tier} of ${m.impliedTier.of} affix band on this base — ${m.impliedTier.text} — and is graded there, but an implicit is never a premium.`;
+  }
   return m.effectiveTier === undefined
     ? "Implicit without a roll range — no tier to read"
-    : "Implicit: no tier, so its roll is read across T1 (max) to T3 (min)";
+    : "Implicit with no affix counterpart on this base — nothing places it, so it counts as filler";
 }
 
 /**
@@ -112,7 +115,8 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
       </thead>
       <tbody>
         {grade.matches.map((m) => (
-          <tr key={m.desiredId}>
+          // A wish can land twice; the slot it landed in is what makes it one row.
+          <tr key={`${m.desiredId}:${m.landedAffix ?? "?"}:${m.modifierIndex}`}>
             <td className="mod">{m.template}</td>
             <td>
               <ClassCell m={m} />
@@ -183,7 +187,11 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
         )}
         {relevant !== 1 && (
           <tr>
-            <td colSpan={7} className="label">
+            <td
+              colSpan={7}
+              className="label"
+              title="Prefixes and suffixes only; the implicit does not count"
+            >
               {grade.relevantCount} relevant modifier{grade.relevantCount === 1 ? "" : "s"}
             </td>
             <td className="r num">× {relevant}</td>

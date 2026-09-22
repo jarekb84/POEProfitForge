@@ -3,7 +3,7 @@
  * always produce the same grade, and every point is traceable to a matched
  * modifier.
  *
- * Scheme (v5 — classes; the numbers live in weights.ts):
+ * Scheme (v7 — classes; the numbers live in weights.ts):
  *  - Each desired modifier has a *class* (premium / good / filler / trash)
  *    and a build usage share. Landing it earns
  *    `round((classPoints[class] + buildPct) × tierFactor)`. The tier factor
@@ -15,12 +15,19 @@
  *    the displayed grade, "P2 G1 O1 F1".
  *  - Premiums together are worth more: every effective-premium credit is
  *    multiplied by how many landed. The whole sum is then multiplied by how
- *    many relevant (non-trash) modifiers landed.
+ *    many relevant modifiers landed — counting *affix* landings only, so
+ *    the implicit and a corruption enhancement never pad that count.
  *  - A desired stat is matched wherever it landed — prefix, suffix or the
- *    implicit. The wish list's affix only files the wish; `landedAffix`
- *    records where it actually sits. A modifier with no tier — the implicit,
- *    a crafted (essence) mod — is placed by its roll alone, read across
- *    T1–T3; only a line with neither tier nor range is "unknown". A hybrid
+ *    implicit — and *every* landing is credited: the same stat can sit in
+ *    two places (rarity as prefix and suffix, a resistance as implicit and
+ *    suffix) and the second copy is as real as the first, never an unlisted
+ *    extra. The wish list's affix only files the wish; `landedAffix` records
+ *    where it actually sits. A tierless *affix* — a crafted (essence) mod —
+ *    is placed by its roll alone, read across T1–T3; only a line with
+ *    neither tier nor range is "unknown". The implicit has no tier of its
+ *    own, so it is placed against the *affix* ladder of the base it sits on
+ *    (`modPool`, injectable as `lookups.implicitTier`) and graded there,
+ *    capped below premium; with no ladder to read it is filler. A hybrid
  *    wish ("a / b") needs every part on the same modifier.
  *
  * Rules are fingerprinted (`rulesVersion`) so old grades stay as they were
@@ -36,24 +43,22 @@ import type {
   OutcomeTier,
 } from "@/domain/entities";
 import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
-import { knowledge, templateKey } from "@/knowledge";
+import { templateKey } from "@/knowledge";
+import type { ImpliedTier } from "@/knowledge/implied-tier";
+import { defaultLookups, type GradeLookups, type StatResolver } from "./lookups";
 import {
   basePointsOf,
   DEFAULT_WEIGHTS,
   effectiveClassOf,
   type GradingWeights,
+  IMPLICIT_CLASS,
   IMPLICIT_TIER_SPAN,
+  implicitClassOf,
   premiumSynergyAt,
   ROLL_SPAN,
   relevantMultiplierAt,
   tierFactorAt,
 } from "./weights";
-
-export type StatResolver = (template: string) => string | undefined;
-
-/** Default resolver: the knowledge seam, when its data has loaded. */
-export const defaultResolver: StatResolver = (template) =>
-  knowledge.isLoaded ? knowledge.statByTemplateText(template)?.ref : undefined;
 
 export interface GradeRules {
   desiredMods: DesiredModifier[];
@@ -115,9 +120,14 @@ export function gradeLabel(counts: ClassCounts): string {
   return parts.length > 0 ? parts.join(" ") : "nothing";
 }
 
-export function rulesVersion(rules: GradeRules, weights: GradingWeights = DEFAULT_WEIGHTS): string {
+export function rulesVersion(
+  rules: GradeRules,
+  weights: GradingWeights = DEFAULT_WEIGHTS,
+  tag: string = defaultLookups.tag(),
+): string {
   const canon = JSON.stringify({
-    v: 5,
+    v: 7,
+    tag,
     mods: rules.desiredMods.map((m) => [
       m.template,
       m.statRef ?? "",
@@ -135,6 +145,19 @@ export function rulesVersion(rules: GradeRules, weights: GradingWeights = DEFAUL
 
 const SKIP_KINDS = new Set<ParsedModifier["kind"]>(["rune", "enchant"]);
 
+/**
+ * Kinds that occupy one of the item's prefix/suffix slots. A corruption
+ * enhancement sits with the explicits in the paste but is not an affix, and
+ * a paste without Advanced Mod Descriptions leaves `affix` unset on ones
+ * that are — so relevance reads the kind, not the parsed affix.
+ */
+const AFFIX_KINDS = new Set<ParsedModifier["kind"]>([
+  "explicit",
+  "crafted",
+  "fractured",
+  "desecrated",
+]);
+
 /** One place a desired stat could have landed, with what it would be worth there. */
 interface Candidate {
   slot: "explicit" | "implicit";
@@ -144,9 +167,16 @@ interface Candidate {
   roll: number | undefined;
   effectiveTier: number | undefined;
   tierFactor: number;
+  /** An implicit read against the base's affix ladder; see `implicitClassOf`. */
+  implied?: ImpliedTier;
 }
 
-function candidatesOf(item: ParsedItem, w: GradingWeights): Candidate[] {
+/** Does this landing feed the relevant-count multiplier? Affix slots only. */
+function isAffixSlot(c: Candidate): boolean {
+  return c.slot === "explicit" && AFFIX_KINDS.has(c.mod.kind);
+}
+
+function candidatesOf(item: ParsedItem, w: GradingWeights, lookups: GradeLookups): Candidate[] {
   const out: Candidate[] = [];
   item.modifiers.forEach((mod, index) => {
     if (SKIP_KINDS.has(mod.kind) || mod.kind === "implicit") return;
@@ -163,16 +193,23 @@ function candidatesOf(item: ParsedItem, w: GradingWeights): Candidate[] {
     });
   });
   item.implicits.forEach((mod, index) => {
-    const roll = rollPosition(mod);
-    const effectiveTier = rollOnlyTier(roll);
-    out.push({
+    // The base's own ladder places it when the pool knows the family; failing
+    // that, its own range does, and `implicitClassOf` keeps it filler.
+    const implied = lookups.implicitTier(item.baseType, mod);
+    const roll = implied ? implied.roll : rollPosition(mod);
+    const effectiveTier = implied
+      ? effectiveTierOf(implied.tier, implied.roll)
+      : rollOnlyTier(roll);
+    const candidate: Candidate = {
       slot: "implicit",
       index,
       mod,
       roll,
       effectiveTier,
       tierFactor: tierFactorAt(effectiveTier, w),
-    });
+    };
+    if (implied) candidate.implied = implied;
+    out.push(candidate);
   });
   return out;
 }
@@ -192,52 +229,66 @@ function carries(mod: ParsedModifier, desired: DesiredModifier, resolve: StatRes
   );
 }
 
+/** What one landing of a wished stat earns, where it landed. */
+function matchOf(desired: DesiredModifier, c: Candidate, w: GradingWeights): GradeMatch {
+  const implicit = c.slot === "implicit";
+  // An implicit nothing could place earns filler points, and the build share
+  // does not lift it — 100% of builds want Mana, not 21 of it.
+  const unplaced = implicit && !c.implied;
+  const cls = unplaced ? IMPLICIT_CLASS : desired.class;
+  const buildPct = unplaced ? undefined : desired.buildPct;
+  const basePoints = basePointsOf(cls, buildPct, w);
+  const match: GradeMatch = {
+    desiredId: desired.id,
+    template: desired.template,
+    affix: desired.affix,
+    landedAffix: implicit ? "implicit" : c.mod.affix,
+    roll: c.roll,
+    effectiveTier: c.effectiveTier,
+    class: desired.class,
+    effectiveClass: implicit
+      ? implicitClassOf(desired.class, c.effectiveTier, c.implied !== undefined, w)
+      : effectiveClassOf(cls, c.effectiveTier, w),
+    basePoints,
+    tierFactor: Math.round(c.tierFactor * 100) / 100,
+    credit: Math.round(basePoints * c.tierFactor),
+    modifierIndex: c.index,
+  };
+  if (buildPct !== undefined) match.buildPct = buildPct;
+  if (c.mod.tier !== undefined) match.tier = c.mod.tier;
+  if (c.implied)
+    match.impliedTier = { tier: c.implied.tier, of: c.implied.of, text: c.implied.text };
+  return match;
+}
+
 export function gradeWithRules(
   rules: GradeRules,
   item: ParsedItem,
   weights: GradingWeights = DEFAULT_WEIGHTS,
-  resolve: StatResolver = defaultResolver,
+  lookups: GradeLookups = defaultLookups,
   now: () => string = () => new Date().toISOString(),
 ): GradeResult {
-  const candidates = candidatesOf(item, weights);
+  const candidates = candidatesOf(item, weights, lookups);
   const used = new Set<Candidate>();
   const matches: GradeMatch[] = [];
   const missed: GradeResult["missed"] = [];
+  let relevantCount = 0;
 
   for (const desired of rules.desiredMods) {
-    // Every unused slot carrying the stat is a hit; the best-tiered one is
-    // credited. Where the wish list filed the stat never hides a hit.
-    let found: Candidate | undefined;
-    for (const c of candidates) {
-      if (used.has(c)) continue;
-      if (!carries(c.mod, desired, resolve)) continue;
-      if (!found || c.tierFactor > found.tierFactor) found = c;
-    }
-    if (!found) {
+    // Every unused slot carrying the stat is a hit, and every hit is
+    // credited — the stat can genuinely sit in two places at once. Where the
+    // wish list filed it never hides a hit.
+    const found = candidates.filter((c) => !used.has(c) && carries(c.mod, desired, lookups.stat));
+    if (found.length === 0) {
       missed.push({ desiredId: desired.id, template: desired.template, affix: desired.affix });
       continue;
     }
-    used.add(found);
-    const basePoints = basePointsOf(desired.class, desired.buildPct, weights);
-    const tf = found.tierFactor;
-    const mod = found.mod;
-    const match: GradeMatch = {
-      desiredId: desired.id,
-      template: desired.template,
-      affix: desired.affix,
-      landedAffix: found.slot === "implicit" ? "implicit" : mod.affix,
-      roll: found.roll,
-      effectiveTier: found.effectiveTier,
-      class: desired.class,
-      effectiveClass: effectiveClassOf(desired.class, found.effectiveTier, weights),
-      basePoints,
-      tierFactor: Math.round(tf * 100) / 100,
-      credit: Math.round(basePoints * tf),
-      modifierIndex: found.index,
-    };
-    if (desired.buildPct !== undefined) match.buildPct = desired.buildPct;
-    if (mod.tier !== undefined) match.tier = mod.tier;
-    matches.push(match);
+    for (const c of found) {
+      used.add(c);
+      const match = matchOf(desired, c, weights);
+      if (isAffixSlot(c) && match.effectiveClass !== "trash") relevantCount++;
+      matches.push(match);
+    }
   }
 
   const counts: ClassCounts = { premium: 0, good: 0, okay: 0, filler: 0, trash: 0 };
@@ -249,7 +300,6 @@ export function gradeWithRules(
   // An unlisted modifier is trash by definition.
   counts.trash += extraCount;
 
-  const relevantCount = matches.filter((m) => m.effectiveClass !== "trash").length;
   const premiumSynergy = premiumSynergyAt(counts.premium, weights);
   const relevantMultiplier = relevantMultiplierAt(relevantCount, weights);
   const sum = matches.reduce(
@@ -281,7 +331,7 @@ export function gradeWithRules(
     tierCounts,
     extraCount,
     suggestedTierId,
-    rulesVersion: rulesVersion(rules, weights),
+    rulesVersion: rulesVersion(rules, weights, lookups.tag()),
     gradedAt: now(),
   };
 }
@@ -291,10 +341,10 @@ export function gradeItem(
   craft: Craft,
   item: ParsedItem,
   weights: GradingWeights = DEFAULT_WEIGHTS,
-  resolve?: StatResolver,
+  lookups?: GradeLookups,
 ): GradeResult | undefined {
   if (craft.desiredMods.length === 0) return undefined;
-  return gradeWithRules(craft, item, weights, resolve);
+  return gradeWithRules(craft, item, weights, lookups);
 }
 
 /** Stale: no grade where rules exist, a grade from before classes, or one under different rules. */
