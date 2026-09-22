@@ -8,3 +8,7 @@ coverage/
 .env.local
 e2e/.results/
 playwright-report/
+# poe2-craft-research skill: generated catalogue + effect-text cache (refresh-catalogue.mjs)
+.claude/skills/poe2-craft-research/data/
+# Playwright MCP session output (snapshots, console logs)
+.playwright-mcp/

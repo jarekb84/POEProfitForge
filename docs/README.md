@@ -6,6 +6,9 @@
   PRD is implemented.
 - `ideas/` — explorations and potential features that are not scheduled. Same
   frontmatter; `status: idea`.
+- `research/` — craft research reports written by the `poe2-craft-research`
+  skill (`.claude/skills/`), one per build run: `<YYYY-MM-DD>-<ascendancy>-<skill>.md`,
+  `status: research`. Not indexed below; they're working notes, not specs.
 
 ## Index
 
