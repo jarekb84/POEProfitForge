@@ -49,8 +49,9 @@
   color: var(--text);
 }
 .class-picker__cell[aria-pressed="true"] {
-  background: var(--bg-4);
+  background: color-mix(in srgb, currentColor 22%, transparent);
   box-shadow: inset 0 0 0 1px currentColor;
+  text-shadow: 0 0 6px currentColor;
 }
 .class-picker__cell[aria-pressed="true"].cls--premium {
   color: var(--class-premium-bright);

@@ -90,6 +90,25 @@ test("craft → batch → base → plan → result → sale → profit", async (
   // Craft, then a variant whose standard plan is one Regal Orb.
   await page.fill("input[placeholder^='New craft']", "Smoke craft");
   await page.keyboard.press("Enter");
+
+  // Research: two wishes. Physical damage is premium (one click on the
+  // class control); strength lands as a filler with no build %.
+  await page.click("button.tab:has-text('Research')");
+  const addMod = page.locator("input[placeholder^='Add a modifier']");
+  await addMod.fill("increased physical damage");
+  await expect(page.locator(".popover__item").first()).toContainText("Physical Damage");
+  await addMod.press("Enter");
+  await addMod.fill("to strength");
+  await expect(page.locator(".popover__item").first()).toContainText("Strength");
+  await addMod.press("Enter");
+  const modRows = page.locator("table.mods tbody tr");
+  await expect(modRows).toHaveCount(2);
+  await modRows.nth(0).locator("input").first().fill("50");
+  await modRows.nth(0).locator("input").first().press("Enter");
+  await modRows.nth(0).locator(".class-picker__cell", { hasText: "P" }).click();
+  await modRows.nth(1).locator(".class-picker__cell", { hasText: "F" }).click();
+  await expect(modRows.nth(0).locator("[aria-pressed='true']")).toHaveText("P");
+
   await page.click("button.tab:has-text('Variants')");
   await page.fill("input[placeholder^='New variant']", "Regal it");
   await page.keyboard.press("Enter");
@@ -119,6 +138,9 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await pasteItem(page, RESULT);
   await expect(row).toContainText("Doom Whorl");
   await expect(row).toContainText("Re-paste result");
+  // Graded on capture: a mid-roll T1 premium (170 × 0.964 → 164), a T3 filler (10 × 0.48 → 5),
+  // two relevant × 0.8 → 135.
+  await expect(row.locator(".pill--muted").first()).toHaveText(/P1\s*F1.*135/);
 
   // Sale: type the amount in the exalt cell, Enter. Revenue freezes now.
   await page.goto("/#/inventory");
