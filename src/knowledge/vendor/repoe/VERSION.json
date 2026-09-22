@@ -1,0 +1,15 @@
+{
+  "repo": "repoe-fork/poe2",
+  "commit": "b818b843337cae43b090b272fd98bbc0fd3a34f3",
+  "gameVersion": "4.5.5.2",
+  "vendoredAt": "2026-09-22T02:56:17.696Z",
+  "files": [
+    "data/mods.json",
+    "data/base_items.json",
+    "version.txt"
+  ],
+  "counts": {
+    "mods": 2872,
+    "bases": 1880
+  }
+}

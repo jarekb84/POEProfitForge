@@ -4,6 +4,7 @@ import { db } from "@/db/schema";
 import { priceSource } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import VERSION from "@/knowledge/vendor/ee2/VERSION.json";
+import REPOE from "@/knowledge/vendor/repoe/VERSION.json";
 import { IconDownload, IconTrash, IconUpload } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { PageTitle, Panel } from "@/ui/primitives";
@@ -141,7 +142,12 @@ export function SettingsPage() {
           </a>{" "}
           (MIT) at commit <code>{VERSION.commit.slice(0, 10)}</code>, pulled{" "}
           {new Date(VERSION.vendoredAt).toLocaleDateString()}. Tiers and affix types are read from
-          the game's own item text (Advanced Mod Descriptions), not from a database.
+          the game's own item text (Advanced Mod Descriptions), not from a database. What can roll
+          on a base comes from the{" "}
+          <a href={`https://github.com/${REPOE.repo}`} target="_blank" rel="noreferrer">
+            RePoE
+          </a>{" "}
+          poe2 export at commit <code>{REPOE.commit.slice(0, 10)}</code> (game {REPOE.gameVersion}).
         </p>
       </Panel>
     </>
