@@ -16,6 +16,7 @@ import { useToast } from "@/ui/toast";
 import { DesiredModsTable, guessAffix } from "./DesiredModsTable";
 import { GradeExplain, GradePill } from "./GradeView";
 import { gradeIsStale, gradeItem, gradeWithRules } from "./grade";
+import { SeedFromBase } from "./SeedFromBase";
 import { useGradingWeights } from "./weights.repo";
 
 export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
@@ -121,6 +122,13 @@ export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
             }
             onPick={(s) => addMod(s.ref, s.ref)}
             onFreeText={(t) => addMod(toTemplate(t))}
+          />
+        </div>
+        <div className="mt">
+          <SeedFromBase
+            items={items}
+            existing={craft.desiredMods}
+            onSeed={(rows) => setMods([...craft.desiredMods, ...rows])}
           />
         </div>
       </Panel>

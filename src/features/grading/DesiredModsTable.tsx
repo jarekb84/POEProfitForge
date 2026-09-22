@@ -109,10 +109,14 @@ export function DesiredModsTable({
               {!m.statRef && (
                 <span
                   className="dim"
-                  title="Free text — matched on exact wording only"
+                  title={
+                    m.template.includes(" / ")
+                      ? "Hybrid — every line must be on the same modifier, matched on exact wording"
+                      : "Free text — matched on exact wording only"
+                  }
                   style={{ marginLeft: 6, fontSize: 11 }}
                 >
-                  (free text)
+                  {m.template.includes(" / ") ? "(hybrid)" : "(free text)"}
                 </span>
               )}
             </td>
