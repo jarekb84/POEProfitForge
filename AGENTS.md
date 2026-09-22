@@ -59,7 +59,7 @@ reject a paste; accept it with `warnings`.
 | What can roll on a base (mod pools, family tier counts) | `src/knowledge/modpool.ts` | Vendored RePoE poe2 export (`src/knowledge/vendor/repoe`, pinned). Re-pull with `npm run vendor:repoe`. Loaded lazily; only research asks. |
 | Market prices | `src/features/prices/source.ts` (+ `poeNinja.ts`) | Through the Cloudflare Worker in `worker/` (Vite dev proxy locally). Swap sources here only. |
 | Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
-| Grading | `src/features/grading/grade.ts` | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. |
+| Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
 
 Mutations live in `*.repo.ts` next to their feature. Components never touch
