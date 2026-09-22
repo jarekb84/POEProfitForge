@@ -1,10 +1,11 @@
-// "Seed from base": one wish-list row per family that can roll on a base, as filler.
+// "Seed from base": one wish-list row per family that can roll on an item
+// class and attribute flavour, as filler.
 import { useEffect, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
 import type { DesiredModifier, Item } from "@/domain/entities";
 import { knowledge } from "@/knowledge";
-import { modPool, type PoolBase } from "@/knowledge/modpool";
-import { Autocomplete } from "@/ui/autocomplete";
+import { attributeKey, modPool } from "@/knowledge/modpool";
+import { useModPool } from "@/knowledge/ready";
 import { InfoTip } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 
@@ -41,6 +42,13 @@ export function seedRows(baseName: string, existing: DesiredModifier[]): Desired
   return out;
 }
 
+/**
+ * What can roll is decided by the item class and its attribute flavour — an
+ * Intelligence helmet and a Strength one share almost nothing — not by which
+ * named base of that flavour you happen to buy. So the picker asks for those
+ * two, and seeds from the plainest base carrying them. Pre-set to whatever
+ * the craft is mostly run on.
+ */
 export function SeedFromBase({
   items,
   existing,
@@ -51,52 +59,87 @@ export function SeedFromBase({
   onSeed: (rows: DesiredModifier[]) => void;
 }) {
   const toast = useToast();
-  const [ready, setReady] = useState(modPool.isLoaded);
-  useEffect(() => {
-    modPool.load().then(() => setReady(true));
-  }, []);
+  const ready = useModPool();
   const suggested = useMemo(() => commonBase(items), [items]);
+  const [itemClass, setItemClass] = useState("");
+  const [attr, setAttr] = useState("");
 
-  const seed = (base: string) => {
-    if (!modPool.baseNamed(base)) {
-      toast.error(`No such base: “${base}”.`);
-      return;
-    }
-    const rows = seedRows(base, existing);
+  // Once the pool can answer, start where this craft already works.
+  useEffect(() => {
+    if (!ready || itemClass) return;
+    const base = suggested ? modPool.baseNamed(suggested) : undefined;
+    if (!base) return;
+    setItemClass(base.class);
+    setAttr(attributeKey(base.tags));
+  }, [ready, suggested, itemClass]);
+
+  const classes = useMemo(() => (ready ? modPool.classes() : []), [ready]);
+  const subtypes = useMemo(
+    () => (ready && itemClass ? modPool.subtypesFor(itemClass) : []),
+    [ready, itemClass],
+  );
+  const chosen = subtypes.find((s) => s.key === attr) ?? subtypes[0];
+
+  const seed = () => {
+    if (!chosen) return;
+    const rows = seedRows(chosen.base, existing);
+    const what = subtypes.length > 1 ? `${itemClass} · ${chosen.label}` : itemClass;
     if (rows.length === 0) {
-      toast.notify(`Every family that rolls on ${base} is already listed.`);
+      toast.notify(`Every family that rolls on ${what} is already listed.`);
       return;
     }
     onSeed(rows);
-    toast.notify(`Added ${rows.length} families from ${base} as filler.`);
+    toast.notify(`Added ${rows.length} families from ${what} as filler.`);
   };
 
   return (
     <div className="row" style={{ gap: 6 }}>
       <span className="label">Seed from base</span>
-      <InfoTip text="Adds one row per modifier family that can roll on the base (T1 wording, prefix/suffix from the game data), as filler. Promote the ones poe.ninja shows; mark the trash. Desecrated and essence mods are added by hand." />
-      <Autocomplete<PoolBase>
-        size="sm"
-        width={280}
-        placeholder={ready ? "Base type, e.g. “Elite Greathelm”" : "Loading mod pools…"}
-        initial={suggested ?? ""}
-        clearOnPick={false}
-        suggest={(q) =>
-          ready
-            ? modPool.searchBases(q, 10).map((b) => ({
-                key: b.name,
-                value: b,
-                label: (
-                  <span>
-                    {b.name} <span className="dim">{b.class}</span>
-                  </span>
-                ),
-              }))
-            : []
-        }
-        onPick={(b) => seed(b.name)}
-        onFreeText={(t) => seed(t.trim())}
-      />
+      <InfoTip text="Adds one row per modifier family that can roll on this kind of base (T1 wording, prefix/suffix from the game data), as filler. Promote the ones poe.ninja shows; mark the trash. Desecrated and essence mods are added by hand." />
+      <select
+        className="input input--sm"
+        style={{ width: 150 }}
+        value={itemClass}
+        disabled={!ready}
+        onChange={(e) => {
+          setItemClass(e.target.value);
+          setAttr("");
+        }}
+      >
+        <option value="">{ready ? "Item class…" : "Loading mod pools…"}</option>
+        {classes.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select>
+      {subtypes.length > 1 && (
+        <select
+          className="input input--sm"
+          style={{ width: 190 }}
+          value={chosen?.key ?? ""}
+          onChange={(e) => setAttr(e.target.value)}
+        >
+          {subtypes.map((s) => (
+            <option
+              key={s.key}
+              value={s.key}
+              title={`${s.count} base${s.count === 1 ? "" : "s"}; reads the pool of ${s.base}`}
+            >
+              {s.label}
+            </option>
+          ))}
+        </select>
+      )}
+      <button
+        type="button"
+        className="btn btn--sm"
+        disabled={!chosen}
+        onClick={seed}
+        title={chosen ? `Reads the pool of ${chosen.base}` : "Pick an item class first"}
+      >
+        Seed
+      </button>
     </div>
   );
 }
