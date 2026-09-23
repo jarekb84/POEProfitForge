@@ -164,11 +164,16 @@ function LeagueSummary({
           label="Unsold"
           text={String(total.unsold)}
           sub={
-            total.unsold > 0
-              ? `sunk cost until sold${total.scrapped > 0 ? ` · ${total.scrapped} scrapped` : ""}`
-              : total.scrapped > 0
-                ? `all sold · ${total.scrapped} scrapped`
-                : "all sold"
+            <>
+              {total.unsold > 0 ? "sunk cost until sold" : "all sold"}
+              {total.scrapped > 0 && (
+                <>
+                  {" "}
+                  · {total.scrapped} scrapped, lost{" "}
+                  <MoneyText divine={total.scrappedCost} tone="loss" />
+                </>
+              )}
+            </>
           }
         />
         {losses > 0 && (

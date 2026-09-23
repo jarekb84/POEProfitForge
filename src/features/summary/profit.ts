@@ -11,6 +11,8 @@ export interface ProfitLine {
   sold: number;
   /** Vendored for gold: cost sunk for good, no revenue. Not "unsold" — nothing is waiting. */
   scrapped: number;
+  /** Cost of the scrapped items: a realized loss, already inside `cost`. */
+  scrappedCost: number;
   /** Still to sell: neither sold nor scrapped. */
   unsold: number;
   baseCost: number;
@@ -30,6 +32,7 @@ export function summarize(items: Iterable<Item>): ProfitLine {
     items: 0,
     sold: 0,
     scrapped: 0,
+    scrappedCost: 0,
     unsold: 0,
     baseCost: 0,
     craftCost: 0,
@@ -42,16 +45,20 @@ export function summarize(items: Iterable<Item>): ProfitLine {
   let sellDays = 0;
   for (const it of items) {
     line.items++;
-    line.baseCost += itemBaseCost(it);
-    line.craftCost += itemCraftCost(it);
+    const baseCost = itemBaseCost(it);
+    const craftCost = itemCraftCost(it);
+    line.baseCost += baseCost;
+    line.craftCost += craftCost;
     const rev = itemRevenue(it);
     if (rev !== undefined) {
       line.sold++;
       line.revenue += rev;
       const d = daysToSell(it);
       if (d !== undefined) sellDays += d;
-    } else if (it.scrapped) line.scrapped++;
-    else line.unsold++;
+    } else if (it.scrapped) {
+      line.scrapped++;
+      line.scrappedCost += baseCost + craftCost;
+    } else line.unsold++;
   }
   line.cost = line.baseCost + line.craftCost;
   line.profit = line.revenue - line.cost;

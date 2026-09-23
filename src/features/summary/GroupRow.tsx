@@ -90,6 +90,11 @@ function GroupDetail({
             <span className="dim"> ({Math.round(comp.baseShare * 100)}% bases)</span>
           )}
         </span>
+        {line.scrapped > 0 && (
+          <span className="subtle" title="Cost of the scrapped items — already inside the loss">
+            {line.scrapped} scrapped · lost <MoneyText divine={line.scrappedCost} tone="loss" />
+          </span>
+        )}
         {line.avgDaysToSell !== undefined && (
           <span className="subtle">avg {line.avgDaysToSell.toFixed(1)} days to sell</span>
         )}

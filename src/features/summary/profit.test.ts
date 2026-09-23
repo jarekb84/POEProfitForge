@@ -94,6 +94,7 @@ describe("summarize — two-snapshot profit", () => {
       item({ baseDiv: 1, craftDiv: 0.5, scrapped: { at: "2026-09-03T00:00:00Z" } }),
     ]);
     expect(line.scrapped).toBe(1);
+    expect(line.scrappedCost).toBeCloseTo(1.5);
     expect(line.unsold).toBe(0);
     expect(line.cost).toBeCloseTo(3.5);
     expect(line.profit).toBeCloseTo(1.5);
