@@ -23,3 +23,4 @@
 | 2026-09-19 | [Currency display — anchors and denominations](prds/2026-09-19/currency-display.md) | implemented |
 | 2026-09-19 | [Feedback round 3 — rings, catalysts and re-pasting](prds/2026-09-19/feedback-round-3.md) | implemented |
 | 2026-09-21 | [Modifier classes — premium, good, okay, filler, trash](prds/2026-09-21/modifier-classes.md) | implemented |
+| 2026-09-23 | [Feedback round 4 — daily summary, in-place materials, speed](prds/2026-09-23/feedback-round-4.md) | implemented |

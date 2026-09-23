@@ -42,6 +42,32 @@ needs. Cost breakdowns, price snapshots, ratios, raw item text, grade
 explanations live one deliberate interaction away (row chevron, "Cost
 breakdown" toggle, hover title). Never in the resting state.
 
+## Speed is part of the product
+
+The third goal, next to fewer clicks and less noise: every screen switch,
+scroll and click answers at once, at a season's worth of data (hundreds of
+items), not just at the ten a test creates. Without breaking what works:
+backward-compatible data, no regressions in the friction budget.
+
+- Any list that grows with recorded data renders through `VirtualList`
+  (`src/ui/VirtualList.tsx`) — items, batches, summary groups, crafts.
+  Tables too (`table` mode, a `<tbody>` per row). A row's open/closed state
+  lives above the list (`useOpenRows`): rows unmount when scrolled away.
+- A row that must come into view (a paste found it, a paste created it)
+  goes through `reveal`, never `getElementById`/`scrollIntoView` — it may
+  not be in the DOM.
+- Whole-table reads go through the shared, kept-warm queries in
+  `src/db/live.ts` (`useAllItems`, `useAllBatches`, `useCrafts`,
+  `useAllVariants`, settings, snapshots). Page switches then render from
+  memory. Don't add another `useLiveQuery(() => db.x.toArray())`.
+- Nothing expensive per row per render: no `Intl`/`toLocaleString` with
+  options (build the formatter once), no filtering the whole item list for
+  each group (bucket once).
+- Measure before and after on realistic data, in a production build
+  (`npm run build && npm run preview`) — dev mode with StrictMode renders
+  everything twice and is ~2–3× slower. `e2e/scale.e2e.ts` guards the
+  virtualization at 400 items by row counts, never by timings.
+
 ## Capture maximally, display minimally
 
 `parseItemText` stores everything a paste offers — raw text, every modifier
@@ -61,6 +87,8 @@ reject a paste; accept it with `warnings`.
 | Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
 | Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
+| Live whole-table data | `src/db/live.ts` | One Dexie subscription per query, shared by every reader, kept warm 30 s after the last one leaves; dropped (never served stale) after that. |
+| Long lists and tables | `src/ui/VirtualList.tsx` | Virtualized against the app's `[data-scroll-root]`; rows measure themselves; `reveal` scrolls to a row by key. |
 
 Mutations live in `*.repo.ts` next to their feature. Components never touch
 `db` directly.
@@ -84,7 +112,9 @@ should not exist. `npm run check` = typecheck + lint + tests.
 drives the real app with mocked prices. `e2e/smoke.e2e.ts` walks the golden
 path and asserts the money at each step; it is the only test that sees the
 friction budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
-from the vendored mod pool. Run them after any change to a page, a paste
+from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
+the lists stay virtual while a paste still reaches the bottom row. Shared
+helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.
 
