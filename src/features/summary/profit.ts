@@ -66,7 +66,8 @@ export function daysToSell(item: Item): number | undefined {
   return (new Date(item.sale.soldAt).getTime() - new Date(from).getTime()) / 86400000;
 }
 
-export function groupBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, ProfitLine> {
+/** Items split by `key`, in first-seen order. */
+export function bucketBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, Item[]> {
   const buckets = new Map<K, Item[]>();
   for (const it of items) {
     const k = key(it);
@@ -74,9 +75,28 @@ export function groupBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, P
     if (arr) arr.push(it);
     else buckets.set(k, [it]);
   }
+  return buckets;
+}
+
+export function groupBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, ProfitLine> {
   const out = new Map<K, ProfitLine>();
-  for (const [k, arr] of buckets) out.set(k, summarize(arr));
+  for (const [k, arr] of bucketBy(items, key)) out.set(k, summarize(arr));
   return out;
+}
+
+/** When an item counts for over-time grouping: its sale, else when it was bought. */
+export function itemWhen(item: Item): string {
+  return item.sale?.soldAt ?? item.acquiredAt;
+}
+
+/**
+ * Local calendar day ("2026-09-23") for daily grouping. Local, not UTC: a
+ * day is the player's evening of trading, not Greenwich's.
+ */
+export function dayKey(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 /** ISO week key ("2026-W38") for over-time grouping, from the sale date or acquisition date. */

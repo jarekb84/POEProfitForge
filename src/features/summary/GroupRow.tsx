@@ -11,7 +11,7 @@ import { ListRow, Pill } from "@/ui/primitives";
 import { costComposition, gradeBuckets, saleVsTier, sellThrough } from "./analytics";
 import { daysToSell, type ProfitLine } from "./profit";
 
-/** One group (batch, craft, variant or week) as a row; opens into its items. */
+/** One group (day, batch, craft, variant or week) as a row; opens into its items. */
 export function GroupRow({
   label,
   line,

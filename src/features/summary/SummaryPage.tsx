@@ -9,9 +9,9 @@ import { MoneyText } from "@/ui/money";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { GroupRow } from "./GroupRow";
 import { ProfitChart } from "./ProfitChart";
-import { groupBy, summarize, weekKey } from "./profit";
+import { bucketBy, dayKey, itemWhen, summarize, weekKey } from "./profit";
 
-type Grouping = "batch" | "craft" | "variant" | "week";
+type Grouping = "day" | "batch" | "craft" | "variant" | "week";
 
 export function SummaryPage({ craftId }: { craftId?: string }) {
   // The lens decides the league. Under "All leagues" every section below is
@@ -19,7 +19,7 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
   const { items, batches, viewing, all } = useViewedData();
   const crafts = useCrafts();
   const variants = useAllVariants();
-  const [grouping, setGrouping] = useState<Grouping>("batch");
+  const [grouping, setGrouping] = useState<Grouping>("day");
   const [filterCraft, setFilterCraft] = useState(craftId ?? "");
 
   const scoped = useMemo(
@@ -61,6 +61,7 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
       value={grouping}
       onChange={setGrouping}
       tabs={[
+        { id: "day", label: "Day" },
         { id: "batch", label: "Batch" },
         { id: "craft", label: "Craft" },
         { id: "variant", label: "Variant" },
@@ -119,21 +120,13 @@ function LeagueSummary({
   const total = useMemo(() => summarize(scoped), [scoped]);
 
   const groups = useMemo(() => {
-    const keyOf = (i: Item) =>
-      grouping === "batch"
-        ? i.batchId
-        : grouping === "craft"
-          ? i.craftId
-          : grouping === "variant"
-            ? i.variantId
-            : weekKey(i.sale?.soldAt ?? i.acquiredAt);
-    const g = groupBy(scoped, keyOf);
-    const rows = [...g.entries()].map(([key, line]) => ({
+    const rows = [...bucketBy(scoped, (i) => groupKey(grouping, i))].map(([key, items]) => ({
       key,
-      line,
+      items,
+      line: summarize(items),
       label: labelFor(grouping, key, craftById, variantById, batchById),
     }));
-    if (grouping === "week") rows.sort((a, b) => b.key.localeCompare(a.key));
+    if (grouping === "week" || grouping === "day") rows.sort((a, b) => b.key.localeCompare(a.key));
     else if (grouping === "batch")
       rows.sort(
         (a, b) => (batchById.get(b.key)?.number ?? 0) - (batchById.get(a.key)?.number ?? 0),
@@ -206,7 +199,7 @@ function LeagueSummary({
               key={g.key}
               label={g.label}
               line={g.line}
-              items={scoped.filter((i) => keyMatches(grouping, i, g.key))}
+              items={g.items}
               batch={grouping === "batch" ? batchById.get(g.key) : undefined}
               craftById={craftById}
             />
@@ -217,16 +210,18 @@ function LeagueSummary({
   );
 }
 
-function keyMatches(grouping: Grouping, i: Item, key: string): boolean {
+function groupKey(grouping: Grouping, i: Item): string {
   switch (grouping) {
+    case "day":
+      return dayKey(itemWhen(i));
     case "batch":
-      return i.batchId === key;
+      return i.batchId;
     case "craft":
-      return i.craftId === key;
+      return i.craftId;
     case "variant":
-      return i.variantId === key;
+      return i.variantId;
     case "week":
-      return weekKey(i.sale?.soldAt ?? i.acquiredAt) === key;
+      return weekKey(itemWhen(i));
   }
 }
 
@@ -254,7 +249,21 @@ function labelFor(
     }
     case "week":
       return key;
+    case "day":
+      return dayLabel(key);
   }
+}
+
+/** "Wed, Sep 23" — the year only when it is not this one. */
+function dayLabel(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const date = new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  });
 }
 
 function Tile({

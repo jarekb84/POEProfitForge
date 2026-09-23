@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { groupBy, summarize, weekKey } from "./profit";
+import { dayKey, groupBy, summarize, weekKey } from "./profit";
 
 const base = parseItemText(
   "Item Class: Rings\nRarity: Normal\nTopaz Ring\n--------\nItem Level: 80\n",
@@ -124,5 +124,12 @@ describe("weekKey", () => {
     expect(weekKey("2026-09-17T12:00:00Z")).toBe("2026-W38");
     expect(weekKey("2026-01-01T00:00:00Z")).toBe("2026-W01");
     expect(weekKey("2025-12-29T00:00:00Z")).toBe("2026-W01");
+  });
+});
+
+describe("dayKey", () => {
+  it("is the local calendar day, so a late-evening sale stays on its evening", () => {
+    expect(dayKey(new Date(2026, 8, 23, 23, 30).toISOString())).toBe("2026-09-23");
+    expect(dayKey(new Date(2026, 8, 24, 0, 10).toISOString())).toBe("2026-09-24");
   });
 });
