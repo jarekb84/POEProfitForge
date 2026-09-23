@@ -7,7 +7,7 @@ import {
   resetAllData,
   validateBackup,
 } from "./backup";
-import { ForgeDB, LEGACY_LEAGUE } from "./schema";
+import { CURRENT_SCHEMA_VERSION, ForgeDB, LEGACY_LEAGUE } from "./schema";
 
 function freshDb() {
   return new ForgeDB(`test-${crypto.randomUUID()}`);
@@ -88,7 +88,7 @@ describe("backup round trip", () => {
       },
     };
     const migrated = migrateBackup(validateBackup(legacy));
-    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.tables.batches).toEqual([
       expect.objectContaining({ id: "b1", league: "Runes of Aldur" }),
       expect.objectContaining({ id: "b2", league: "Standard" }),
@@ -148,6 +148,27 @@ describe("backup round trip", () => {
     const d = freshDb();
     await importBackup(d, legacy, "replace");
     expect((await d.crafts.get("c1"))?.desiredMods[1]?.class).toBe("premium");
+  });
+
+  it("gives a schema-4 variant's situational materials one per click", () => {
+    const legacy = {
+      app: "poe-profit-forge",
+      schemaVersion: 4,
+      exportedAt: "2026-09-22T00:00:00Z",
+      tables: {
+        crafts: [],
+        variants: [{ id: "v1", standard: [], situational: ["Omen of Whittling"] }],
+        items: [],
+        settings: [],
+        batches: [],
+        snapshots: [],
+      },
+    };
+    const migrated = migrateBackup(validateBackup(legacy));
+    expect(migrated.tables.variants[0]).toMatchObject({
+      situational: [{ currency: "Omen of Whittling", qty: 1 }],
+    });
+    expect(legacy.tables.variants[0]?.situational).toEqual(["Omen of Whittling"]);
   });
 
   it("round-trips the league on batches and snapshots", async () => {

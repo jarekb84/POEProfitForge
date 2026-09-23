@@ -68,10 +68,7 @@ export function CraftingStage({
   );
 
   const materials = useMemo(
-    () => [
-      ...variant.standard.map((s) => s.currency),
-      ...variant.situational.filter((c) => !variant.standard.some((s) => s.currency === c)),
-    ],
+    () => [...new Set([...variant.standard, ...variant.situational].map((s) => s.currency))],
     [variant],
   );
 

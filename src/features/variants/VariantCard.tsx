@@ -11,7 +11,7 @@ import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyInput, MoneyText } from "@/ui/money";
 import { CurrencyIcon, Island, ListRow } from "@/ui/primitives";
-import { CurrencyListEditor, PlanEditor } from "./PlanEditor";
+import { PlanEditor } from "./PlanEditor";
 import { projectVariantCost } from "./projectedCost";
 import { deleteVariant, duplicateVariant, updateVariant } from "./variant.repo";
 
@@ -118,7 +118,7 @@ function VariantDetail({
   // The theory next to the practice: this variant's batches, one click away while taking notes.
   const [showBatches, setShowBatches] = useState(false);
   const materials = useMemo(
-    () => [...new Set([...variant.standard.map((s) => s.currency), ...variant.situational])],
+    () => [...new Set([...variant.standard, ...variant.situational].map((s) => s.currency))],
     [variant.standard, variant.situational],
   );
 
@@ -145,13 +145,17 @@ function VariantDetail({
           <PlanEditor
             entries={variant.standard}
             onChange={(standard) => updateVariant(variant.id, { standard })}
+            minQty={0}
+            qtyTitle="How many each item gets when the plan is applied"
           />
         </div>
         <div className="inset stack">
-          <div className="label">Situational — one click away on good rolls</div>
-          <CurrencyListEditor
-            currencies={variant.situational}
+          <div className="label">Situational — one click away on good rolls, qty per click</div>
+          <PlanEditor
+            entries={variant.situational}
             onChange={(situational) => updateVariant(variant.id, { situational })}
+            minQty={1}
+            qtyTitle="How many one click adds. Removing always takes back one."
           />
         </div>
       </div>

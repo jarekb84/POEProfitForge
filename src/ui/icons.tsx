@@ -168,3 +168,9 @@ export const LogoMark = (p: P) => (
     />
   </svg>
 );
+
+export const IconGrip = (p: P) => (
+  <svg {...base({ strokeWidth: 2.6, ...p })}>
+    <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
+  </svg>
+);

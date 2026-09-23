@@ -11,7 +11,7 @@ const variant: Variant = {
     { currency: "Perfect Regal Orb", qty: 1 },
     { currency: "Greater Exalted Orb", qty: 3 },
   ],
-  situational: ["Omen of Whittling"],
+  situational: [{ currency: "Omen of Whittling", qty: 1 }],
   baseEstimate: { amount: 40, currency: "Exalted Orb" },
   createdAt: "",
   updatedAt: "",

@@ -99,8 +99,12 @@ export interface Variant {
   baseLinks: RefLink[];
   /** What every item normally gets. Bulk-apply uses this. */
   standard: MaterialPlanEntry[];
-  /** Things sometimes used on good rolls. One click away, never searched for. */
-  situational: CurrencyName[];
+  /**
+   * Things sometimes used on good rolls. One click away, never searched for.
+   * `qty` is how many one click applies (quality currency goes in fives);
+   * removing always takes back one.
+   */
+  situational: MaterialPlanEntry[];
   /** Typical cost of a base, for projections. Live-converted, never frozen. */
   baseEstimate?: Money;
   createdAt: Timestamp;

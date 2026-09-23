@@ -11,7 +11,7 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
 export const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 /**
  * League stamped onto batches and snapshots that predate the league field
@@ -97,6 +97,28 @@ export function applySchema(db: Dexie): void {
     .upgrade(async (tx) => {
       await tx.table("crafts").toCollection().modify(classifyDesiredMods);
     });
+  // v5 (situational quantities): a variant's situational materials carry a
+  // per-click quantity, like its standard plan. Bare currency names become
+  // one per click. Mirrored for backups in `migrateBackup`.
+  db.version(5)
+    .stores({
+      crafts: "id, name, archived, updatedAt",
+      variants: "id, craftId, archived, updatedAt",
+      batches: "id, craftId, variantId, stage, number, league, createdAt",
+      items: "id, batchId, variantId, craftId, status, updatedAt",
+      snapshots: "id, takenAt, league",
+      settings: "key",
+    })
+    .upgrade(async (tx) => {
+      await tx.table("variants").toCollection().modify(quantifySituational);
+    });
+}
+
+/** v4 → v5 for one variant row: situational names become `{ currency, qty: 1 }`. In place, idempotent. */
+export function quantifySituational(variant: { situational?: unknown[] }): void {
+  variant.situational = (variant.situational ?? []).map((s) =>
+    typeof s === "string" ? { currency: s, qty: 1 } : s,
+  );
 }
 
 /** v3 → v4 for one craft row: `key` → `class`, `keyMultiplier` dropped. In place. */

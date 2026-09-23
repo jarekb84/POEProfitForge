@@ -53,3 +53,17 @@ describe("schema 3 upgrade: every batch and snapshot gets a league", () => {
     db.close();
   });
 });
+
+describe("schema 5 upgrade: situational materials carry a quantity", () => {
+  it("turns each bare currency name into one per click", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const old = new Dexie(name);
+    old.version(4).stores({ variants: "id, craftId, archived, updatedAt" });
+    await old.open();
+    await old.table("variants").add({ id: "v1", standard: [], situational: ["Chaos Orb"] });
+    old.close();
+    const db = new ForgeDB(name);
+    expect((await db.variants.get("v1"))?.situational).toEqual([{ currency: "Chaos Orb", qty: 1 }]);
+    db.close();
+  });
+});

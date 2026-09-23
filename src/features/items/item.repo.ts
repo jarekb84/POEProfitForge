@@ -132,6 +132,26 @@ export async function removeApplication(itemId: string, applicationId: string): 
   });
 }
 
+/**
+ * The × on a row's material: takes back one unit, from the newest
+ * application of that currency, whatever quantity it was applied in. Its
+ * frozen per-unit price is kept; an application that reaches zero goes.
+ */
+export async function removeOneUnit(itemId: string, currency: CurrencyName): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    const i = item.applications.findLastIndex((a) => a.currency === currency);
+    const last = item.applications[i];
+    if (!last) return;
+    const applications =
+      last.qty > 1
+        ? item.applications.with(i, { ...last, qty: last.qty - 1 })
+        : item.applications.toSpliced(i, 1);
+    await db.items.update(itemId, { applications, updatedAt: now() });
+  });
+}
+
 export async function captureResult(
   itemId: string,
   result: ParsedItem,

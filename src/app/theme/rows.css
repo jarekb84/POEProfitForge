@@ -17,7 +17,7 @@
 }
 /* Scrapped: vendored for gold. Still listed on request, visibly out of play. */
 .lrow--scrapped .lrow__main > .row .item-name,
-.lrow--scrapped .lrow__main > .mat-icons {
+.lrow--scrapped .lrow__main > .mat-bar {
   opacity: 0.55;
 }
 .lrow--open {

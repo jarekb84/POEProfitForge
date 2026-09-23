@@ -1,9 +1,10 @@
-import type { Variant } from "@/domain/entities";
+import { useState } from "react";
+import type { MaterialPlanEntry } from "@/domain/entities";
 import type { CurrencyName } from "@/domain/money";
 import { knowledge } from "@/knowledge";
 import { useKnowledge } from "@/knowledge/ready";
 import { Autocomplete } from "@/ui/autocomplete";
-import { IconX } from "@/ui/icons";
+import { IconGrip, IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
 import { CurrencyIcon } from "@/ui/primitives";
 
@@ -39,26 +40,84 @@ function CurrencySearch({
   );
 }
 
+/**
+ * A variant's material list: standard (qty per item, bulk-applied) or
+ * situational (qty per click). Rows reorder by dragging the grip; the order
+ * is the order the buttons sit in on every craft row.
+ */
 export function PlanEditor({
   entries,
   onChange,
+  minQty,
+  qtyTitle,
 }: {
-  entries: Variant["standard"];
-  onChange: (e: Variant["standard"]) => void;
+  entries: MaterialPlanEntry[];
+  onChange: (e: MaterialPlanEntry[]) => void;
+  /** Standard allows 0 (listed, skipped by bulk apply); a situational click adds at least one. */
+  minQty: number;
+  qtyTitle: string;
 }) {
+  const [dragFrom, setDragFrom] = useState<number>();
+  const [dragOver, setDragOver] = useState<number>();
+  const endDrag = () => {
+    setDragFrom(undefined);
+    setDragOver(undefined);
+  };
+  const drop = (to: number) => {
+    if (dragFrom !== undefined && dragFrom !== to) onChange(moveEntry(entries, dragFrom, to));
+    endDrag();
+  };
   return (
     <div className="stack" style={{ gap: 6 }}>
-      {entries.map((e) => (
-        <div key={e.currency} className="row">
+      {entries.map((e, i) => (
+        <div
+          key={e.currency}
+          className={`row plan-row ${dragFrom === i ? "plan-row--dragging" : ""} ${
+            dragOver === i && dragFrom !== i
+              ? dragFrom !== undefined && dragFrom < i
+                ? "plan-row--drop-after"
+                : "plan-row--drop-before"
+              : ""
+          }`}
+          onDragOver={(ev) => {
+            if (dragFrom === undefined) return;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = "move";
+            setDragOver(i);
+          }}
+          onDrop={(ev) => {
+            ev.preventDefault();
+            drop(i);
+          }}
+        >
+          <span
+            className="plan-row__grip"
+            draggable
+            title="Drag to reorder"
+            role="presentation"
+            onDragStart={(ev) => {
+              const row = ev.currentTarget.parentElement;
+              if (row) ev.dataTransfer.setDragImage(row, 12, 12);
+              ev.dataTransfer.effectAllowed = "move";
+              ev.dataTransfer.setData("text/plain", e.currency);
+              setDragFrom(i);
+            }}
+            onDragEnd={endDrag}
+          >
+            <IconGrip />
+          </span>
           <CurrencyIcon currency={e.currency} size={20} />
           <span className="grow">{e.currency}</span>
           <NumberField
             value={e.qty}
-            min={0}
+            min={minQty}
             width={60}
+            title={qtyTitle}
             onCommit={(qty) =>
               onChange(
-                entries.map((x) => (x.currency === e.currency ? { ...x, qty: qty ?? 0 } : x)),
+                entries.map((x) =>
+                  x.currency === e.currency ? { ...x, qty: Math.max(minQty, qty ?? minQty) } : x,
+                ),
               )
             }
           />
@@ -80,30 +139,11 @@ export function PlanEditor({
   );
 }
 
-export function CurrencyListEditor({
-  currencies,
-  onChange,
-}: {
-  currencies: CurrencyName[];
-  onChange: (c: CurrencyName[]) => void;
-}) {
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      {currencies.map((c) => (
-        <div key={c} className="row">
-          <CurrencyIcon currency={c} size={20} />
-          <span className="grow">{c}</span>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm btn--icon"
-            title="Remove"
-            onClick={() => onChange(currencies.filter((x) => x !== c))}
-          >
-            <IconX />
-          </button>
-        </div>
-      ))}
-      <CurrencySearch exclude={currencies} onPick={(c) => onChange([...currencies, c])} />
-    </div>
-  );
+/** `entries` with the one at `from` moved to index `to`. */
+export function moveEntry<T>(entries: T[], from: number, to: number): T[] {
+  const out = [...entries];
+  const [moved] = out.splice(from, 1);
+  if (moved === undefined) return entries;
+  out.splice(to, 0, moved);
+  return out;
 }

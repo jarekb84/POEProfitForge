@@ -159,3 +159,28 @@
   color: var(--text-muted);
   font-weight: 400;
 }
+
+/* Variant material lists: rows reorder by their grip. */
+.plan-row {
+  border-radius: 4px;
+  box-shadow: 0 0 0 transparent;
+}
+.plan-row__grip {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  color: var(--text-dim);
+  cursor: grab;
+}
+.plan-row__grip:hover {
+  color: var(--gold);
+}
+.plan-row--dragging {
+  opacity: 0.4;
+}
+.plan-row--drop-before {
+  box-shadow: 0 -2px 0 var(--gold);
+}
+.plan-row--drop-after {
+  box-shadow: 0 2px 0 var(--gold);
+}

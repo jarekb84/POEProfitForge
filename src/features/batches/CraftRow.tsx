@@ -1,21 +1,16 @@
-import { useMemo } from "react";
 import type { Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemActive, itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import type { CurrencyName } from "@/domain/money";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
-import {
-  applyMaterial,
-  deleteItem,
-  removeApplication,
-  unscrapItem,
-} from "@/features/items/item.repo";
+import { applyMaterial, deleteItem, removeOneUnit, unscrapItem } from "@/features/items/item.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { CurrencyIcon, Island, ListRow, Pill } from "@/ui/primitives";
+import { Island, ListRow, Pill } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
+import { MaterialBar } from "./MaterialBar";
 
 /** One item in the crafting stage: what it is, what went into it, what it cost. */
 export function CraftRow({
@@ -49,23 +44,10 @@ export function CraftRow({
   // A scrapped or sold item takes no more materials and no more pastes.
   const inert = readOnly || !itemActive(item);
 
-  const add = (currency: CurrencyName) => {
+  const add = (currency: CurrencyName, qty: number) => {
     if (!snapshot) return toast.error("No craft-time prices.");
-    return guarded(() => applyMaterial(item.id, currency, 1, snapshot));
+    return guarded(() => applyMaterial(item.id, currency, qty, snapshot));
   };
-
-  // Group applications by currency for a compact chip row; removal targets the newest of that currency.
-  const grouped = useMemo(() => {
-    const m = new Map<CurrencyName, { qty: number; divine: number; lastId: string }>();
-    for (const a of item.applications) {
-      const g = m.get(a.currency) ?? { qty: 0, divine: 0, lastId: a.id };
-      g.qty += a.qty;
-      g.divine += a.qty * a.divineEach;
-      g.lastId = a.id;
-      m.set(a.currency, g);
-    }
-    return [...m.entries()];
-  }, [item.applications]);
 
   return (
     <ListRow
@@ -97,57 +79,13 @@ export function CraftRow({
         </Pill>
       )}
 
-      <span className="mat-icons" style={{ marginLeft: 8 }}>
-        {grouped.map(([currency, g]) => (
-          <span
-            key={currency}
-            className="mat-chip"
-            title={`${g.qty}× ${currency} — ${g.divine.toFixed(3)} div frozen`}
-          >
-            <CurrencyIcon currency={currency} size={16} />
-            <span className="mat-chip__qty">{g.qty}</span>
-            {!inert && (
-              <button
-                type="button"
-                className="mat-chip__x"
-                title={`Remove one ${currency}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeApplication(item.id, g.lastId);
-                }}
-              >
-                ×
-              </button>
-            )}
-          </span>
-        ))}
-        {!inert && (
-          <Island className="mat-add">
-            {variant.standard.map((s) => (
-              <button
-                key={s.currency}
-                type="button"
-                className="mat-add__btn"
-                title={`+1 ${s.currency}`}
-                onClick={() => add(s.currency)}
-              >
-                <CurrencyIcon currency={s.currency} size={16} />
-              </button>
-            ))}
-            {variant.situational.map((c) => (
-              <button
-                key={c}
-                type="button"
-                className="mat-add__btn mat-add__btn--situational"
-                title={`+1 ${c} (situational)`}
-                onClick={() => add(c)}
-              >
-                <CurrencyIcon currency={c} size={16} />
-              </button>
-            ))}
-          </Island>
-        )}
-      </span>
+      <MaterialBar
+        item={item}
+        variant={variant}
+        inert={inert}
+        onAdd={add}
+        onRemoveOne={(currency) => guarded(() => removeOneUnit(item.id, currency))}
+      />
 
       <span className="lrow__meta craft-cost" title="Base cost + crafting cost">
         <MoneyText divine={itemBaseCost(item)} /> <span className="dim">+</span>{" "}

@@ -131,7 +131,19 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await page.click("button:has-text('Start crafting')");
   await expect(page.locator("text=Craft-time prices")).toBeVisible();
   await page.click("button:has-text('Apply plan to all')");
-  await expect(row.locator(".mat-chip")).toContainText("1");
+  const regal = row.locator(".mat-slot");
+  await expect(regal).toHaveCount(1);
+  await expect(regal.locator(".mat-slot__qty")).toHaveText("1");
+  await expect(row.locator(".craft-cost")).toContainText(/5.*\+.*4.*=.*9/);
+  // One more on the same spot — the slot fills in place, nothing is inserted —
+  // and the × takes back exactly one.
+  await regal.locator(".mat-slot__btn").click();
+  await expect(regal).toHaveCount(1);
+  await expect(regal.locator(".mat-slot__qty")).toHaveText("2");
+  await expect(row.locator(".craft-cost")).toContainText(/5.*\+.*8.*=.*13/);
+  await regal.hover();
+  await regal.locator(".mat-slot__x").click();
+  await expect(regal.locator(".mat-slot__qty")).toHaveText("1");
   await expect(row.locator(".craft-cost")).toContainText(/5.*\+.*4.*=.*9/);
 
   // The result is matched to its base by what it kept.

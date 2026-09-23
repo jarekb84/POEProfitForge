@@ -8,6 +8,7 @@ import {
   classifyDesiredMods,
   type ForgeDB,
   leagueForLegacyRows,
+  quantifySituational,
   SETTING_LEAGUE_KEY,
   TABLE_NAMES,
   type TableName,
@@ -109,6 +110,13 @@ export function migrateBackup(backup: BackupFile): BackupFile {
       craft.desiredMods = craft.desiredMods?.map((m) => ({ ...m }));
       classifyDesiredMods(craft);
       return craft;
+    });
+  }
+  if (backup.schemaVersion < 5) {
+    out.tables.variants = (out.tables.variants ?? []).map((row) => {
+      const variant = { ...(row as object) } as Parameters<typeof quantifySituational>[0];
+      quantifySituational(variant);
+      return variant;
     });
   }
   out.schemaVersion = CURRENT_SCHEMA_VERSION;

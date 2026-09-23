@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import type { GradeResult } from "@/domain/entities";
+import { type GradeResult, itemCraftCost, type PriceSnapshot } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { addBaseItem, captureResult, scrapItem, unscrapItem } from "./item.repo";
+import {
+  addBaseItem,
+  applyMaterial,
+  captureResult,
+  removeOneUnit,
+  scrapItem,
+  unscrapItem,
+} from "./item.repo";
 
 const ring = (mods: string) =>
   parseItemText(
@@ -69,5 +76,41 @@ describe("captureResult keeps every earlier capture", () => {
     await captureResult(item.id, FULL, undefined);
     await captureResult(item.id, parseItemText(`${FULL.raw}\n`), undefined);
     expect((await db.items.get(item.id))?.resultHistory).toEqual([]);
+  });
+});
+
+describe("removeOneUnit", () => {
+  const snap = (id: string, scrap: number): PriceSnapshot => ({
+    id,
+    takenAt: "",
+    rates: { "Armourer's Scrap": scrap, "Regal Orb": 0.01 },
+    source: "manual",
+    league: "L",
+  });
+
+  it("takes back one unit from the newest application, at the price it was frozen at", async () => {
+    const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
+    await applyMaterial(item.id, "Armourer's Scrap", 5, snap("s1", 0.001));
+    await applyMaterial(item.id, "Regal Orb", 1, snap("s1", 0.001));
+    await applyMaterial(item.id, "Armourer's Scrap", 2, snap("s2", 0.002));
+
+    await removeOneUnit(item.id, "Armourer's Scrap");
+    let stored = await db.items.get(item.id);
+    expect(stored?.applications.map((a) => [a.currency, a.qty])).toEqual([
+      ["Armourer's Scrap", 5],
+      ["Regal Orb", 1],
+      ["Armourer's Scrap", 1],
+    ]);
+    // 5 × 0.001 + 0.01 + 1 × 0.002
+    expect(itemCraftCost(stored ?? item)).toBeCloseTo(0.017);
+
+    // Reaching zero drops that application; the next × reaches into the older one.
+    await removeOneUnit(item.id, "Armourer's Scrap");
+    await removeOneUnit(item.id, "Armourer's Scrap");
+    stored = await db.items.get(item.id);
+    expect(stored?.applications.map((a) => [a.currency, a.qty, a.snapshotId])).toEqual([
+      ["Armourer's Scrap", 4, "s1"],
+      ["Regal Orb", 1, "s1"],
+    ]);
   });
 });
