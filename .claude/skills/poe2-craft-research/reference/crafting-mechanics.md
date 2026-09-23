@@ -154,6 +154,33 @@ Prices vary a lot (Necromancy ~2 ex, Whittling ~11 div). Cost them every run.
 ## Verified facts (append; newest first)
 
 <!-- Format: - YYYY-MM-DD · fact · source (poe2db URL / in-game / user) -->
+- 2026-09-22 · **Bow essences:** Perfect Battle → **+2 to Level of all Attack Skills** (suffix, lvl 72,
+  essence-only, so it stacks with natural +proj levels) · Perfect Abrasion/Ice/Flames/Electricity →
+  (15–20)% gain as extra phys/cold/fire/lightning (prefix, one group) · Perfect Haste → Onslaught on
+  kill · Greater Abrasion (16–24)-(28–42) flat phys · Greater Ice (31–38)-(47–59) flat cold · Greater
+  Seeking +(3.11–3.8)% crit (T1 natural is 4.41–5) · poe2db.tw/us/Perfect_Essence_of_Battle, /Essence
+- 2026-09-22 · **Bow weights** (poe2db): prefixes 44,755 = flat phys 6,300 (9t) · fire 5,880 · cold
+  5,880 · lightning 8,820 (10t each) · phys% 3,775 (8t) · phys%/accuracy 5,300 (8t) · accuracy 5,800 ·
+  ele-attack% 3,000. Suffixes 52,277 = +proj levels **1,600 (4t)** · crit chance 3,875 (6t) · crit dmg
+  3,875 · Surpassing extra arrow **1,025 (4t)** · Dex 8,000 · life/mana per kill 6,000 each · leech
+  3,001 each · attr req 5,000 · life per hit 4,000 · attack speed 3,900 · light radius 3,000.
+  Bow desecrated: Kurgal cold pen (15–25)% / chain from terrain / quiver bonuses (30–40)% (prefixes).
+  Obliterator Bow implicit = 50% reduced Projectile Range; Warmonger none · poe2db.tw/us/Bows
+- 2026-09-22 · **Ring/Gloves have no adder for flat attack damage.** Ring essences: life/mana
+  prefixes only; Swift Alloy (7–9)% attack speed suffix (ring); **Sovereign Alloy on jewellery =
+  (20–30)% increased Explicit Resistance Modifier magnitudes (prefix)**. Ring prefixes 69,500 (flat
+  phys to attacks 7,800, each ele to attacks 3,900). Dex gloves prefixes 63,700 (flat phys 7,800, ele
+  3,900 each); gloves suffix Deflection 5,000; gloves Perfect/Alloy prefix "Damage Penetrates (9–15)%
+  Elemental Resistances" (source item unchecked) · poe2db.tw/us/Rings, /Gloves_dex
+- 2026-09-22 · **Dex body weights:** prefixes 54,000 = life 13,000 · flat eva 11,000 · eva% 8,000 ·
+  eva%/life 6,000 · eva%/flat eva 6,000 · thorns 7,000 · Spirit 3,000. Suffix Deflection 6,000 of
+  70,500. Desecrated body suffix "Prevent +(3–5)% of Damage from Deflected Hits". Slipstrike Vest:
+  req 70, 519 eva, implicit −0.03 base movement speed · poe2db.tw/us/Body_Armours_dex, /Slipstrike_Vest
+- 2026-09-22 · Int helmet prefixes 56,200 = life 10,000 · mana 10,000 · flat ES 8,000 · ES% 7,000 ·
+  ES%/life 6,000 · ES%/mana 6,000 · accuracy 6,200 · rarity 3,000 · poe2db.tw/us/Helmets_int
+- 2026-09-22 · Runeforged bases show extra pools on poe2db ("Kolr's Hunt" on dex gloves: +proj
+  damage, Surpassing extra projectile, +Mark levels; "Medved's Tending" on dex body). How a base gets
+  them is [verify] · poe2db.tw/us/Gloves_dex
 - 2026-09-22 · **Perfect essences, per class:** Mind → Ring (4–6)% max Mana (ring only) ·
   Body → Body (8–10)% max Life · Enhancement → Amulet (20–30)% global Armour/Eva/ES ·
   Infinite → Amulet (7–10)% Str/Dex/Int · Sorcery → Wand +3 all Spell Skills (suffix, lvl 72),
