@@ -84,9 +84,12 @@ export function groupBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, P
   return out;
 }
 
-/** When an item counts for over-time grouping: its sale, else when it was bought. */
+/**
+ * When an item counts for over-time grouping: when it left play — sold, or
+ * scrapped (a sale for nothing) — else when it was bought.
+ */
 export function itemWhen(item: Item): string {
-  return item.sale?.soldAt ?? item.acquiredAt;
+  return item.sale?.soldAt ?? item.scrapped?.at ?? item.acquiredAt;
 }
 
 /**

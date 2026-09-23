@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { dayKey, groupBy, summarize, weekKey } from "./profit";
+import { dayKey, groupBy, itemWhen, summarize, weekKey } from "./profit";
 
 const base = parseItemText(
   "Item Class: Rings\nRarity: Normal\nTopaz Ring\n--------\nItem Level: 80\n",
@@ -124,6 +124,15 @@ describe("weekKey", () => {
     expect(weekKey("2026-09-17T12:00:00Z")).toBe("2026-W38");
     expect(weekKey("2026-01-01T00:00:00Z")).toBe("2026-W01");
     expect(weekKey("2025-12-29T00:00:00Z")).toBe("2026-W01");
+  });
+});
+
+describe("itemWhen", () => {
+  it("files a scrapped item under the day it was scrapped, like a sale for nothing", () => {
+    const scrapped = item({ baseDiv: 1, scrapped: { at: "2026-09-23T12:00:00Z" } });
+    expect(itemWhen(scrapped)).toBe("2026-09-23T12:00:00Z");
+    expect(itemWhen(item({ baseDiv: 1, soldDiv: 2 }))).toBe("2026-09-06T00:00:00Z");
+    expect(itemWhen(item({ baseDiv: 1 }))).toBe("2026-09-01T00:00:00Z");
   });
 });
 
