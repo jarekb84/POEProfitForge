@@ -22,7 +22,7 @@ export function App() {
     <ToastProvider>
       <div className="app">
         <Rail route={route} />
-        <main className="content">
+        <main className="content" data-scroll-root>
           <div className="page">
             <Page route={route} />
           </div>

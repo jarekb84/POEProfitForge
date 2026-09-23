@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
+import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type { Batch, BatchStage } from "@/domain/entities";
 
@@ -57,6 +58,8 @@ export function useBatchesForCraft(craftId: string | undefined): Batch[] | undef
   );
 }
 
+const allBatches = sharedLiveQuery(() => db.batches.orderBy("number").reverse().toArray());
+
 export function useAllBatches(): Batch[] | undefined {
-  return useLiveQuery(() => db.batches.orderBy("number").reverse().toArray(), []);
+  return useSharedQuery(allBatches);
 }

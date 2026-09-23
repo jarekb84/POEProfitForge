@@ -1,4 +1,4 @@
-import { useLiveQuery } from "dexie-react-hooks";
+import { sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db, SETTING_LEAGUE_KEY } from "@/db/schema";
 
 export const SETTING_KEYS = {
@@ -19,8 +19,10 @@ export async function setSetting<T>(key: string, value: T): Promise<void> {
 }
 
 /** Live-updating setting value; `fallback` until the row exists. */
+const settingRow = sharedLiveQueryFamily((key) => db.settings.get(key));
+
 export function useSetting<T>(key: string, fallback: T): T {
-  const row = useLiveQuery(() => db.settings.get(key), [key]);
+  const row = useSharedQuery(settingRow(key));
   return row === undefined ? fallback : (row.value as T);
 }
 

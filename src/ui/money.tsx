@@ -77,8 +77,10 @@ export function MoneyAsPaid({ money, divine }: { money: Money; divine: number })
   );
 }
 
+const TRIM_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+
 export function trimNumber(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toLocaleString("en-US", { maximumFractionDigits: 3 });
+  return Number.isInteger(n) ? String(n) : TRIM_FORMAT.format(n);
 }
 
 /* ------------------------------ currency picker ------------------------------ */

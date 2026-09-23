@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
+import type { Craft } from "@/domain/entities";
 import { craftStatsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
@@ -9,7 +10,10 @@ import { IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
 import { Empty, ListRow, PageTitle, Panel, Pill } from "@/ui/primitives";
+import { VirtualList } from "@/ui/VirtualList";
 import { createCraft, deleteCraft, useCrafts } from "./craft.repo";
+
+const craftKey = (c: Craft) => c.id;
 
 export function CraftsPage() {
   const crafts = useCrafts();
@@ -69,14 +73,17 @@ export function CraftsPage() {
         {crafts && crafts.length === 0 && (
           <Empty title="No crafts yet">Name a crafting idea above to start tracking it.</Empty>
         )}
-        <div className="list">
-          {crafts?.map((c) => {
+        <VirtualList
+          items={crafts ?? []}
+          getKey={craftKey}
+          estimateSize={40}
+          gap={4}
+          renderItem={(c) => {
             const vCount = variants?.filter((v) => v.craftId === c.id).length ?? 0;
             const open = openBatches.get(c.id) ?? 0;
             const lines = linesFor(c.id);
             return (
               <ListRow
-                key={c.id}
                 onActivate={() => navigate({ view: "craft", craftId: c.id })}
                 actions={
                   <ConfirmButton
@@ -109,8 +116,8 @@ export function CraftsPage() {
                 ))}
               </ListRow>
             );
-          })}
-        </div>
+          }}
+        />
       </Panel>
     </>
   );

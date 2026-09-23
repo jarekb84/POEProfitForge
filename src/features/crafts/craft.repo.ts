@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
+import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type { Craft, LinkKind, RefLink } from "@/domain/entities";
 
@@ -42,8 +43,10 @@ export function makeLink(kind: LinkKind, label: string, url: string): RefLink {
   };
 }
 
+const allCrafts = sharedLiveQuery(() => db.crafts.orderBy("updatedAt").reverse().toArray());
+
 export function useCrafts(): Craft[] | undefined {
-  return useLiveQuery(() => db.crafts.orderBy("updatedAt").reverse().toArray(), []);
+  return useSharedQuery(allCrafts);
 }
 
 export function useCraft(id: string | undefined): Craft | undefined {

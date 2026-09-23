@@ -4,6 +4,7 @@
  */
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
+import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type {
   GradeResult,
@@ -262,6 +263,9 @@ export function useUnsoldItems(): Item[] | undefined {
   return useLiveQuery(() => db.items.where("status").anyOf("base", "crafted").toArray(), []);
 }
 
+const allItems = sharedLiveQuery(() => db.items.toArray());
+
+/** Every item, shared and kept warm: the crafts list, inventory and summary all start from it. */
 export function useAllItems(): Item[] | undefined {
-  return useLiveQuery(() => db.items.toArray(), []);
+  return useSharedQuery(allItems);
 }

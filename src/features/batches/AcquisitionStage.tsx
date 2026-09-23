@@ -18,6 +18,7 @@ import { ConfirmButton } from "@/ui/inputs";
 import { PasteBox, usePageItemPaste } from "@/ui/paste";
 import { Empty, Island, ListRow, Panel, Pill, relativeTime } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
+import { useOpenRows, VirtualList } from "@/ui/VirtualList";
 import { setBatchStage, updateBatch } from "./batch.repo";
 
 /** Buying bases: paste + price + Enter, then "Start crafting" freezes the market. */
@@ -38,6 +39,7 @@ export function AcquisitionStage({
   const toast = useToast();
   const ready = useKnowledge();
   const [focusId, setFocusId] = useState<string>();
+  const rows = useOpenRows();
   const [starting, setStarting] = useState(false);
 
   const onPaste = useCallback(
@@ -126,38 +128,50 @@ export function AcquisitionStage({
           type what you paid. A merchant-tab copy brings its buyout note along as the price.
         </Empty>
       )}
-      <div className="list">
-        {items.map((it) => (
+      {/* A fresh paste scrolls its row into view; the row then takes the cursor for its price. */}
+      <VirtualList
+        items={items}
+        getKey={itemKey}
+        estimateSize={44}
+        gap={4}
+        reveal={focusId}
+        renderItem={(it) => (
           <BaseRow
-            key={it.id}
             item={it}
             snapshot={snapshot}
+            open={rows.isOpen(it.id)}
+            onToggle={() => rows.toggle(it.id)}
             autoFocus={it.id === focusId}
             onFocused={() => setFocusId(undefined)}
           />
-        ))}
-      </div>
+        )}
+      />
     </Panel>
   );
 }
 
+const itemKey = (it: Item) => it.id;
+
 function BaseRow({
   item,
   snapshot,
+  open,
+  onToggle,
   autoFocus,
   onFocused,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
+  open: boolean;
+  onToggle: () => void;
   autoFocus: boolean;
   onFocused: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const implicit = item.base.implicits.map((m) => m.lines.map((l) => l.text).join(", ")).join("; ");
   return (
     <ListRow
       open={open}
-      onToggle={() => setOpen((o) => !o)}
+      onToggle={onToggle}
       detail={<ItemDetail item={item.base} />}
       actions={
         <ConfirmButton

@@ -5,6 +5,7 @@ import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
 import { ListRow, Pill } from "@/ui/primitives";
+import { VirtualList } from "@/ui/VirtualList";
 import { BatchTimes, VariantLabel } from "./BatchMeta";
 import { deleteBatch } from "./batch.repo";
 
@@ -13,6 +14,8 @@ import { deleteBatch } from "./batch.repo";
  * same wherever batches are listed: the craft's Batches tab and, on
  * request, inside a variant's card.
  */
+const batchKey = (b: Batch) => b.id;
+
 export function BatchLists({
   batches,
   variantById,
@@ -66,14 +69,17 @@ function BatchList({
 }) {
   if (batches.length === 0) return null;
   return (
-    <div className="list">
-      {batches.map((b) => {
+    <VirtualList
+      items={batches}
+      getKey={batchKey}
+      estimateSize={40}
+      gap={4}
+      renderItem={(b) => {
         const p = byBatch.get(b.id);
         const stageTone =
           b.stage === "acquisition" ? "prefix" : b.stage === "crafting" ? "gold" : "muted";
         return (
           <ListRow
-            key={b.id}
             onActivate={() => navigate({ view: "batch", batchId: b.id })}
             actions={
               <ConfirmButton
@@ -120,7 +126,7 @@ function BatchList({
             )}
           </ListRow>
         );
-      })}
-    </div>
+      }}
+    />
   );
 }

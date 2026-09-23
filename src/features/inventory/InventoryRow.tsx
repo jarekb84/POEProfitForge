@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemActive, itemTotalCost } from "@/domain/entities";
@@ -15,16 +14,19 @@ export function InventoryRow({
   item,
   snapshot,
   highlighted,
+  open,
+  onToggle,
   context,
   onSold,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
   highlighted: boolean;
+  open: boolean;
+  onToggle: () => void;
   context: string;
   onSold: () => void;
 }) {
-  const [open, setOpen] = useState(highlighted);
   const shown = item.result ?? item.base;
   const cost = itemTotalCost(item);
   const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
@@ -33,7 +35,7 @@ export function InventoryRow({
     <div style={highlighted ? { outline: "2px solid var(--gold)", borderRadius: 6 } : undefined}>
       <ListRow
         open={open}
-        onToggle={() => setOpen((o) => !o)}
+        onToggle={onToggle}
         className={item.scrapped ? "lrow--scrapped" : undefined}
         detail={
           <ItemDossier

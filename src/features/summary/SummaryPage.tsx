@@ -7,6 +7,7 @@ import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { MoneyText } from "@/ui/money";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
+import { useOpenRows, VirtualList } from "@/ui/VirtualList";
 import { GroupRow } from "./GroupRow";
 import { ProfitChart } from "./ProfitChart";
 import { bucketBy, dayKey, itemWhen, summarize, weekKey } from "./profit";
@@ -118,6 +119,7 @@ function LeagueSummary({
   groupingTabs?: React.ReactNode;
 }) {
   const total = useMemo(() => summarize(scoped), [scoped]);
+  const rows = useOpenRows();
 
   const groups = useMemo(() => {
     const rows = [...bucketBy(scoped, (i) => groupKey(grouping, i))].map(([key, items]) => ({
@@ -193,22 +195,29 @@ function LeagueSummary({
             />
           </div>
         )}
-        <div className="list">
-          {groups.map((g) => (
+        <VirtualList
+          items={groups}
+          getKey={groupKeyOf}
+          estimateSize={44}
+          gap={4}
+          renderItem={(g) => (
             <GroupRow
-              key={g.key}
               label={g.label}
               line={g.line}
               items={g.items}
               batch={grouping === "batch" ? batchById.get(g.key) : undefined}
               craftById={craftById}
+              open={rows.isOpen(`${grouping}:${g.key}`)}
+              onToggle={() => rows.toggle(`${grouping}:${g.key}`)}
             />
-          ))}
-        </div>
+          )}
+        />
       </Panel>
     </>
   );
 }
+
+const groupKeyOf = (g: { key: string }) => g.key;
 
 function groupKey(grouping: Grouping, i: Item): string {
   switch (grouping) {

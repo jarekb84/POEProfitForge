@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
+import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type { Variant } from "@/domain/entities";
 
@@ -63,6 +64,8 @@ export function useVariant(id: string | undefined): Variant | undefined {
   return useLiveQuery(() => (id ? db.variants.get(id) : undefined), [id]);
 }
 
+const allVariants = sharedLiveQuery(() => db.variants.toArray());
+
 export function useAllVariants(): Variant[] | undefined {
-  return useLiveQuery(() => db.variants.toArray(), []);
+  return useSharedQuery(allVariants);
 }

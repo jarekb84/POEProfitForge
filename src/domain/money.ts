@@ -230,9 +230,13 @@ function roundTo(value: number, decimals: number): number {
   return Math.round((value + Number.EPSILON) * f) / f;
 }
 
+// One formatter: `toLocaleString` with options builds a new one per call,
+// and every money figure on screen passes through here.
+const NUMBER_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
 function numberText(n: number): string {
   if (!Number.isFinite(n)) return "?";
-  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return NUMBER_FORMAT.format(n);
 }
 
 /** Short label for a currency, used only where an icon cannot be shown (titles, exports). */

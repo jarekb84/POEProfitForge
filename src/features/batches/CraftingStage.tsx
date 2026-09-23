@@ -13,11 +13,14 @@ import { IconRefresh } from "@/ui/icons";
 import { PasteBox } from "@/ui/paste";
 import { Empty, Panel, Tabs } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
+import { VirtualList } from "@/ui/VirtualList";
 import { setBatchStage, updateBatch } from "./batch.repo";
 import { CraftRow } from "./CraftRow";
 import { useResultPaste } from "./useResultPaste";
 
 type ItemFilter = "active" | "sold" | "scrapped" | "all";
+
+const itemKey = (it: Item) => it.id;
 
 /** Applying materials and capturing results; also where a closed batch is read back. */
 export function CraftingStage({
@@ -73,13 +76,10 @@ export function CraftingStage({
   );
 
   // Show what just landed: open only this row and bring it into view.
+  const [reveal, setReveal] = useState<string>();
   const showRow = useCallback((id: string) => {
     setOpenId(id);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(`item-${id}`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-    );
+    setReveal(id);
   }, []);
 
   const readOnly = batch.stage === "done";
@@ -303,10 +303,15 @@ export function CraftingStage({
           />
         )}
         {shownItems.length === 0 && <Empty title="Nothing here" />}
-        <div className="list">
-          {shownItems.map((it) => (
+        <VirtualList
+          items={shownItems}
+          getKey={itemKey}
+          estimateSize={44}
+          gap={4}
+          reveal={reveal}
+          onRevealed={() => setReveal(undefined)}
+          renderItem={(it) => (
             <CraftRow
-              key={it.id}
               item={it}
               variant={variant}
               snapshot={snapshot}
@@ -318,8 +323,8 @@ export function CraftingStage({
               focusPrice={focusPriceId === it.id}
               onPriceFocused={() => setFocusPriceId(undefined)}
             />
-          ))}
-        </div>
+          )}
+        />
       </Panel>
     </>
   );

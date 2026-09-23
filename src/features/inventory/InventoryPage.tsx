@@ -14,6 +14,7 @@ import { IconSearch } from "@/ui/icons";
 import { usePageItemPaste } from "@/ui/paste";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
+import { useOpenRows, VirtualList } from "@/ui/VirtualList";
 import { InventoryRow } from "./InventoryRow";
 import { focusFirstSaleCell, SaleColumnsHeader } from "./SaleEntry";
 
@@ -33,6 +34,9 @@ export function InventoryPage() {
   const [batchFilter, setBatchFilter] = useState("");
   const [gradeFilter, setGradeFilter] = useState("");
   const [highlight, setHighlight] = useState<string>();
+  // The row to bring into view once it is in the list (after a paste found it).
+  const [reveal, setReveal] = useState<string>();
+  const rows = useOpenRows();
 
   // Sales freeze against the latest snapshot; make sure it is not stale.
   useEffect(() => {
@@ -61,9 +65,11 @@ export function InventoryPage() {
       setQ("");
       setCraftFilter("");
       setHighlight(hit.id);
+      setReveal(hit.id);
+      rows.open(hit.id);
       if (hits.length > 1) toast.notify(`${hits.length} items match; showing the first.`);
     },
-    [items, toast],
+    [items, toast, rows.open],
   );
   usePageItemPaste(onPaste);
 
@@ -231,6 +237,9 @@ export function InventoryPage() {
             items={list}
             tab={tab}
             highlight={highlight}
+            reveal={reveal}
+            onRevealed={() => setReveal(undefined)}
+            rows={rows}
             context={context}
             onSold={onSold}
           />
@@ -240,6 +249,8 @@ export function InventoryPage() {
   );
 }
 
+const itemKey = (it: Item) => it.id;
+
 /** One league's rows. Its sale-time snapshot is that league's latest, never another's. */
 function LeagueSection({
   league,
@@ -247,6 +258,9 @@ function LeagueSection({
   items,
   tab,
   highlight,
+  reveal,
+  onRevealed,
+  rows,
   context,
   onSold,
 }: {
@@ -255,6 +269,9 @@ function LeagueSection({
   items: Item[];
   tab: Tab;
   highlight: string | undefined;
+  reveal: string | undefined;
+  onRevealed: () => void;
+  rows: ReturnType<typeof useOpenRows>;
   context: (it: Item) => string;
   onSold: () => void;
 }) {
@@ -263,18 +280,25 @@ function LeagueSection({
     <div>
       {heading && <LeagueHeading league={league} />}
       {tab === "unsold" && items.length > 0 && <SaleColumnsHeader />}
-      <div className="list">
-        {items.map((it) => (
+      <VirtualList
+        items={items}
+        getKey={itemKey}
+        estimateSize={44}
+        gap={4}
+        reveal={reveal}
+        onRevealed={onRevealed}
+        renderItem={(it) => (
           <InventoryRow
-            key={it.id}
             item={it}
             snapshot={snapshot}
             highlighted={it.id === highlight}
+            open={rows.isOpen(it.id)}
+            onToggle={() => rows.toggle(it.id)}
             context={context(it)}
             onSold={onSold}
           />
-        ))}
-      </div>
+        )}
+      />
     </div>
   );
 }

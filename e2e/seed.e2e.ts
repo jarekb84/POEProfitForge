@@ -1,20 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { mockPrices } from "./support";
 
 /**
  * Seeding the wish list from an item class and its attribute flavour, in the
  * real app: the two selects come from the vendored mod pool loaded at
  * startup, and Seed fills the table with that flavour's families.
  */
-
-async function mockPrices(page: Page) {
-  await page.route("**/proxy/ninja/**", async (route) => {
-    const url = route.request().url();
-    if (url.includes("index-state")) {
-      return route.fulfill({ json: { economyLeagues: [{ name: "Standard", hardcore: false }] } });
-    }
-    return route.fulfill({ json: { lines: [], items: [] } });
-  });
-}
 
 test("seed from an item class and attribute flavour", async ({ page }) => {
   const errors: string[] = [];

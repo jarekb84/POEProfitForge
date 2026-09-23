@@ -25,6 +25,18 @@
 .table tr:last-child td {
   border-bottom: 0;
 }
+/* Virtualized tables (ui/VirtualList): one <tbody> per row, spacers around them. */
+.table tbody.vrow tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.table .vspacer td {
+  padding: 0;
+  border: 0;
+}
+.table tr:hover .vspacer td,
+.table .vspacer tr:hover td {
+  background: none;
+}
 .table tr:hover td {
   background: rgba(255, 255, 255, 0.015);
 }

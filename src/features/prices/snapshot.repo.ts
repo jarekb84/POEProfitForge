@@ -6,6 +6,7 @@
  */
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
+import { NO_QUERY, sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type { PriceSnapshot, SnapshotSource } from "@/domain/entities";
 import type { Rates } from "@/domain/money";
@@ -74,10 +75,12 @@ export function sameRates(a: Rates, b: Rates): boolean {
  * until the league is known or before any exist. Pass a batch's league when
  * working inside that batch so its figures freeze in the right unit.
  */
+const latestIn = sharedLiveQueryFamily((league) => latestSnapshot(league));
+
 export function useLatestSnapshot(league?: string): PriceSnapshot | undefined {
   const selected = useLeague();
   const l = league ?? selected;
-  return useLiveQuery(() => latestSnapshot(l), [l]);
+  return useSharedQuery(l ? latestIn(l) : NO_QUERY);
 }
 
 /** Current display rates: the selected league's latest snapshot's, or undefined before any exist. */
@@ -85,8 +88,10 @@ export function useRates(): Rates | undefined {
   return useLatestSnapshot()?.rates;
 }
 
+const snapshotById = sharedLiveQueryFamily((id) => db.snapshots.get(id));
+
 export function useSnapshot(id: string | undefined): PriceSnapshot | undefined {
-  return useLiveQuery(() => (id ? db.snapshots.get(id) : undefined), [id]);
+  return useSharedQuery(id ? snapshotById(id) : NO_QUERY);
 }
 
 const NO_LEAGUES = new Map<string, string>();

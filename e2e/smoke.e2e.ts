@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { mockPrices, pasteItem } from "./support";
 
 /**
  * The golden path, as the user does it: craft → variant with a plan → batch →
@@ -49,40 +50,10 @@ const RESULT = BASE.replace(
 `,
   );
 
-/** Stand in for poe.ninja behind the Vite proxy: one league, fixed rates, no network. */
-async function mockPrices(page: Page) {
-  await page.route("**/proxy/ninja/**", async (route) => {
-    const url = route.request().url();
-    if (url.includes("index-state")) {
-      return route.fulfill({ json: { economyLeagues: [{ name: "Standard", hardcore: false }] } });
-    }
-    const type = new URL(url).searchParams.get("type");
-    const entries = type === "Currency" ? Object.entries(RATES) : [];
-    return route.fulfill({
-      json: {
-        lines: entries.map(([name, primaryValue]) => ({ id: name, primaryValue })),
-        items: entries.map(([name]) => ({ id: name, name })),
-      },
-    });
-  });
-}
-
-/** An in-game Ctrl+V: the app listens for paste on the document, wherever focus is. */
-async function pasteItem(page: Page, text: string) {
-  await page.locator("body").click({ position: { x: 700, y: 990 } });
-  await page.evaluate((t) => {
-    const dt = new DataTransfer();
-    dt.setData("text/plain", t);
-    (document.activeElement ?? document.body).dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }),
-    );
-  }, text);
-}
-
 test("craft → batch → base → plan → result → sale → profit", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await mockPrices(page);
+  await mockPrices(page, RATES);
   await page.goto("/");
   // The startup snapshot has landed once the header reads the mocked anchor.
   await expect(page.locator("body")).toContainText("400");
