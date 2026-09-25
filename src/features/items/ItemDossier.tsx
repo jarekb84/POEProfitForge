@@ -82,7 +82,8 @@ export function ItemDossier({
         {actions && <span className="row">{actions}</span>}
       </div>
 
-      <div className="grid-2">
+      {/* Even halves, with daylight between the history's credit and the result. */}
+      <div className="grid-2 grid-2--even" style={{ columnGap: 48 }}>
         <div className="stack" style={{ gap: 6 }}>
           <div
             className="label"

@@ -220,18 +220,16 @@
  * Modifier lines as aligned columns: tag · roll · text · build % · credit.
  * `.mod-grid` owns the tracks; every list and line inside it subgrids into
  * them, so implicits, explicits and the score row share one set of columns.
- * The whole block is only as wide as its longest line: the credit sits
- * right after the names, not at the far edge of the panel.
+ * The text track takes the panel's width and the credit sits at its right
+ * edge, so a long line wraps inside its own panel instead of widening it.
  */
 .mod-grid {
   display: grid;
-  grid-template-columns: max-content max-content minmax(0, max-content);
+  grid-template-columns: max-content max-content minmax(0, 1fr);
   column-gap: 8px;
-  width: max-content;
-  max-width: 100%;
 }
 .mod-grid--graded {
-  grid-template-columns: max-content max-content minmax(0, max-content) max-content max-content;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
 }
 .mod-list {
   display: grid;
@@ -279,9 +277,10 @@
   min-width: 27px;
   text-align: right;
 }
-/* The score, under the credit column, ruled off from the lines above. */
+/* The score, ruled off from the lines above: the number under the credit,
+   its label across the rest, so a long explanation never widens a column. */
 .mod-list__total {
-  grid-column: 4 / -1;
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
   align-items: baseline;
@@ -294,11 +293,18 @@
   text-align: right;
   justify-self: end;
 }
+.mod-list__total > .label {
+  grid-column: 1 / -2;
+}
 
 .grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+/* Exact halves: a column's content wraps rather than taking the other's width. */
+.grid-2--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .grid-3 {
   display: grid;
@@ -307,6 +313,7 @@
 }
 @media (max-width: 900px) {
   .grid-2,
+  .grid-2--even,
   .grid-3 {
     grid-template-columns: 1fr;
   }
