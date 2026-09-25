@@ -62,6 +62,9 @@ videos (see patterns.md) · **[verify]** believed but unconfirmed.
   likewise for prefixes). Keyson relies on this ("Hysteria is always a suffix"). [user + keyson]
 - Omen of Sinistral / Dextral Crystallisation: the removal hits only prefixes / only
   suffixes. On a side holding a single removable mod, removal is deterministic. [game + keyson]
+- The removal side and the added mod's side are independent. A suffix essence under
+  **Sinistral** Crystallisation removes a *prefix* and adds the suffix (needs an open
+  suffix). This is the cross-side swap, patterns.md I5. [runic-ward video; verify]
 - **Essence of the Abyss** adds **Mark of the Abyssal Lord**: modifier level 0, prefix or
   suffix, any equipment. It's a cheap removable placeholder, and whittling always picks
   it because it's the lowest-level mod. [poe2db + keyson]
@@ -154,6 +157,12 @@ Prices vary a lot (Necromancy ~2 ex, Whittling ~11 div). Cost them every run.
 ## Verified facts (append; newest first)
 
 <!-- Format: - YYYY-MM-DD · fact · source (poe2db URL / in-game / user) -->
+- 2026-09-24 · **Runic Ward boots market:** 400+ ward + 35% MS + 40% res from ~25 div; most
+  listings under ~50 div have one crafted mod; two-craft (Astrid's) versions from ~70 div.
+  Two-socket normal ilvl-82 bases went 1c → 8–10c after a small video · user, trade site
+- 2026-09-24 · A Preserved Rib shows no modifier-level floor, and in 10 simulated boots attempts
+  its MS rolls were mostly low tiers (10–15%). Ancient Rib (floor 40) gave T1–T3 MS about 6 in 10 ·
+  user, Craft of Exile crafter
 - 2026-09-22 · **Bow essences:** Perfect Battle → **+2 to Level of all Attack Skills** (suffix, lvl 72,
   essence-only, so it stacks with natural +proj levels) · Perfect Abrasion/Ice/Flames/Electricity →
   (15–20)% gain as extra phys/cold/fire/lightning (prefix, one group) · Perfect Haste → Onslaught on

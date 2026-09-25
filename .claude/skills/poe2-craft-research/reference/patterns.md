@@ -6,8 +6,9 @@ pays. A recommendation names the pattern it uses. Add a new pattern when researc
 user turns one up, and mark it [proposed] until the user has run it.
 
 Mechanics, floors and confidence tags: `crafting-mechanics.md`. Prices: `../data/catalogue.md`.
-Tiers stack: build a base (N0) → novice rare (N1/N2) → intermediate fixes (I1–I4) →
-master finishing (M1–M5) only on items already worth it.
+Tiers stack: build a base (N0) → novice rare (N1/N2) → intermediate fixes (I1–I5) →
+master finishing (M1–M6) only on items already worth it. Before costing any plan, read
+**Sequencing a craft** and **Anti-patterns** near the end.
 
 ## Novice — gamble on families, the floor trims junk
 
@@ -74,6 +75,22 @@ master finishing (M1–M5) only on items already worth it.
 - Annulment / Chaos plus Sinistral/Dextral Annulment or Erasure to clear a bad mod from one
   side, then refill with Sinistral/Dextral Exaltation. Price the omens: some
   Annulment/Erasure omens cost 9–17 div. M2 is often cheaper.
+
+### I5 · Cross-side swap: bad mod out of one side, good mod into the other  [runic-ward video; proposed]
+- **Needs:** a bad mod on side A, an **open slot on side B**, and a Perfect/Corrupted
+  essence whose guaranteed mod is a side-B mod you want (boots: Horror → 60% socketed
+  augment effect, Hysteria → 30% MS; both suffixes).
+- **Steps:** Crystallisation omen for **side A** (Sinistral = prefix) + the side-B
+  essence. The removal hits side A and the new mod lands on side B.
+- **Targeted:** the added mod, always. The removal too, when side A holds only one
+  removable mod. With two removable mods on side A it's 50/50, and so on.
+- **Why:** it turns "remove a random mod" into "delete the one bad mod". Without the omen,
+  a full side makes the removal land on the essence's own side (I1). The omen lets you
+  aim it at the other side instead.
+- **Cost:** omen ~0.25–0.5 div + a corrupted essence (Horror ~1.5 div, Hysteria several
+  div). Crafted: this is the item's one crafted mod unless Astrid's Creativity is in.
+- **Use it early:** it's a control step, so do it before any gamble that could land a
+  mod you'd hate to lose on side A.
 
 ## Master — Keyson's techniques  [keyson: "3 crafting tips/tricks you must know in 0.5" + wand video]
 
@@ -164,6 +181,34 @@ the other side can be finished with alloys/exalts/desecration.
   premium). Compare with buying an already-fractured base, which is usually cheaper. Then
   work around it with M1–M3.
 
+### M6 · Runic Ward boots (worked example)  [runic-ward video 2026-09; user simulated ×2, both negative]
+Useful for its sequence even if the market has moved: every step before the last one is
+a control step.
+- **Base:** normal two-socket boots, ilvl 82 (35% MS and T1 resistances need it). They
+  were ~1c each and rose to 8–10c within days of the video.
+- **Steps (video):** Transmute/Augment/Perfect Regal until the suffixes are good (a T1 res)
+  → **I5**: Sinistral Crystallisation + Essence of Horror deletes the lone bad prefix
+  (mana) and adds a 60% socketed-augment-effect suffix → Perfect Exalt to try for MS
+  → Astrid's Creativity (needed from here: a second crafted mod) → **M2**: Sinistral
+  Crystallisation + Essence of the Abyss 50/50s the bad prefix into the Mark → Ancient
+  Rib over the Mark (it replaces the Mark, so nothing else is at risk) → hit 35% MS →
+  **Sovereign Alloy** (Runic Ward prefix; with 3 prefixes it's a 1-in-3 chance to lose
+  the MS) → runeforge, quality, runes, Divine, Vaal.
+- **Only one removal gamble, and it's last:** the alloy. The creator spent ~12 div,
+  called the run lucky, and priced it at ~100 div.
+- **User's simulation, round 1** (Craft of Exile, 10 attempts, rare bases with T1 life /
+  armour / res): perfect exalts + Ancient Rib + alloy on the same prefix side. **~133 div
+  including bases, ~13 div per attempt, the worst ~20 div, one sellable hit (~25–35
+  div).** The alloy and the desecration kept removing each other (see the sequencing
+  rules below).
+- **Round 2:** Greater exalts + Preserved Rib. **~38 div, ~3.8 per attempt.** The best
+  result (35% MS, T2 fire res, T1 armour-applies-to-elemental, ~20 div) came from Greater
+  exalts alone. Preserved Rib MS rolls were mostly trash tiers, and nothing reached the
+  Astrid's gate.
+- **Market check (user):** 400+ ward / 35 MS / 40% res boots start at ~25 div, and most
+  listings under ~50 div carry **one** crafted mod. The two-craft (Astrid's) versions
+  start ~70 div. Price the one-craft route before paying 5 div for Astrid's.
+
 ## Buying bases (trade filters that make a master craft viable)
 
 - Premiums at tier on the side you're keeping. The **other mods have lower modifier
@@ -175,6 +220,61 @@ the other side can be finished with alloys/exalts/desecration.
 - Pricing the output: search with premiums at min roll, prefixes/suffixes you don't
   control unchecked, and compare the closest comps.
 
+## Sequencing a craft  [user + runic-ward video, 2026-09-24]
+
+- **Control steps first, gambles last.** Targeted steps (I5, M2, Necromancy to pick a
+  side, whittle handles) set up the item. The random-removal gamble goes at the end,
+  once, on the fewest mods you'd hate to lose. The user's habit of "cheapest steps
+  first" put the gambles up front. The video did the opposite and needed one gamble.
+- **Adding can't make the item worse; removing can.** Exalts, essences into an open
+  slot and desecration into an open slot only add. Perfect/Corrupted essences, alloys,
+  annulments and desecration on a full side remove at random. Take the adding gambles
+  freely and the removal gambles rarely.
+- **Count the random removers on each side before starting.** Two on one side (e.g.
+  Sovereign Alloy + a Rib, both prefixes) can remove each other's mod, and each time
+  you pay for the lost one again. User round 1 hit this loop at least twice in 10
+  attempts. Keep one random remover per side, or put the cheap one first and land the
+  expensive mod over a Mark (M2), where it removes nothing else.
+- **Land the most expensive mod last** when the order is free. Then the step exposed to
+  a later removal is the cheap one.
+- **Gate each expensive step on the item already being worth it.** Astrid's, Ancient
+  bones and Echoes go only on items that passed the cheap steps. Aborting at a gate is
+  the cheapest outcome. Cost per attempt is mostly set by the gate pass rates.
+- **Rehearse anything that costs several divines per attempt** in Craft of Exile's
+  crafter first: 10 manual attempts, recording the cost and outcome of each. It showed
+  M6 round 1 losing ~100 div before any currency was spent. Ten attempts give a cost
+  per attempt you can trust, not a hit rate (1 in 10 fits anything from under 1% to
+  ~45%).
+
+## Anti-patterns (tested)
+
+- **Desecration hunting one specific mod.** Six looks at one family (35% MS) mostly
+  return other families or low tiers, especially with a Preserved bone. Desecration
+  pays when **many** offered families are sellable. For a single must-have mod, price a
+  base that already has it.
+- **Perfect Exalt + Greater Exaltation (~3 div for two mods) on a side you'll mostly
+  overwrite.** If the plan later removes or replaces about half the mods (alloy,
+  essence, desecration), those rolls are thrown away. Use Greater exalts, or skip
+  straight to the steps that stay.
+- **Ancient bone on a side that still has a random remover to come** (the collision
+  above). 5 div at risk on a 1-in-3.
+- **Astrid's Creativity just for a second craft**, when the price band you're aiming at
+  sells with one. It pays when you use its extra slot to cycle essences (M1/M2/I5), or
+  when two-craft listings actually sell higher.
+- **Copying a fresh video recipe late.** A ~2,000-view video moved the base price
+  8–10× in days. Check the base supply and finished-item prices before you commit.
+
+## Cost ladder (user, 2026-09-24; check the catalogue for current prices)
+
+| Band | Tools |
+|---|---|
+| Cheap (≤ ~0.5 div) | Greater exalts/regals, Perfect Transmute, Necromancy omens, Crystallisation omens (~0.25–0.5), Annulment (~0.5), Preserved Rib |
+| Mid (~1–3 div) | Essence of the Abyss (~100–300 ex), Essence of Horror (~1.5), Perfect Exalt (~3), Abyssal Echoes (~150 ex) |
+| Expensive (5–10+ div) | Astrid's Creativity (~5), Ancient Rib (5–7), Hysteria (several), Fracturing Orb (~8), Whittling / side-specific Annulment omens (~10) |
+
+At ~10 div per attempt, a 25–35 div sale needs about a 1-in-3 hit rate. Before a
+master-band craft, check that the patterns above can plausibly deliver that.
+
 ## Choosing a pattern for a slot
 
 1. Is there a cheap guaranteed adder (Perfect essence / alloy / desecrated family) for a
@@ -185,3 +285,7 @@ the other side can be finished with alloys/exalts/desecration.
    → **M4** (with M1–M3 as the tools).
 4. Does the item only sell with 2+ premiums at top tier and there's no cheap base?
    → master patterns only. Flag the capital needed.
+5. Is there a bad mod on one side and an open slot on the other, with a demanded
+   corrupted/Perfect essence mod for that open side? → **I5** before anything random.
+6. Whatever the pattern: check the plan against the sequencing rules (one random remover
+   per side, gambles last) and quote the cost per attempt against the break-even hit rate.
