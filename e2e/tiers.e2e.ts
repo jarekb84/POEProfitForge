@@ -58,8 +58,22 @@ test("group tiers; record listings and price in one pass, re-check on the row", 
   await expect(four).toContainText("56");
   await expect(four).not.toContainText("never");
 
-  // Both sit under the heading: the heading's tbody holds them.
-  await expect(heading.locator("xpath=..").locator("tr")).toHaveCount(3);
+  // A base search: … → price → Tab past the currency → Tab → Space marks it, Enter saves.
+  await heading.getByRole("button", { name: "Tier", exact: true }).click();
+  await expect(tierName).toBeFocused();
+  await page.keyboard.type("Armour base search");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await page.keyboard.type("1");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("input[type='checkbox']:focus")).toHaveCount(1);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Enter");
+  const baseRow = page.locator("table.tiers tr", { hasText: "Armour base search" });
+  await expect(baseRow.locator(".pill", { hasText: "base" })).toBeVisible();
+
+  // All three sit under the heading: the heading's tbody holds them.
+  await expect(heading.locator("xpath=..").locator("tr")).toHaveCount(4);
 
   expect(errors).toEqual([]);
 });

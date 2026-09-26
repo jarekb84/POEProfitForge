@@ -98,6 +98,26 @@ describe("variantSpread", () => {
     expect(costPerHit(4, 0)).toBeUndefined();
   });
 
+  it("leaves base searches out of the spread", () => {
+    const withBase: Craft = {
+      ...craft,
+      outcomeTiers: [
+        {
+          id: "b",
+          name: "Armour base",
+          base: true,
+          observed: {
+            price: { amount: 50, currency: "Divine Orb", divine: 50, snapshotId: "s" },
+            at: "2026-09-10T00:00:00Z",
+          },
+        },
+        ...craft.outcomeTiers,
+      ],
+    };
+    const s = variantSpread(withBase, variant, [], snapshot);
+    expect(s.tiers.map((t) => t.tier.id)).toEqual(["t1", "t2"]);
+  });
+
   it("falls back to recent batches for the base cost", () => {
     const s = variantSpread(
       craft,

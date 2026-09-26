@@ -7,7 +7,7 @@ import { formatChance } from "@/features/variants/projectedCost";
 import { MoneyText } from "@/ui/money";
 import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { OutcomeTiersPanel } from "./OutcomeTiersPanel";
-import { type TierSpread, type VariantSpread, variantSpread } from "./spread";
+import { resultTiers, type TierSpread, type VariantSpread, variantSpread } from "./spread";
 import { formatListings } from "./TierRow";
 import { tierSections } from "./tierGroups";
 
@@ -64,7 +64,7 @@ export function ProfitabilityTab({
         }
       >
         {variants.length === 0 && <Empty title="No variants to price" />}
-        {craft.outcomeTiers.length === 0 && variants.length > 0 && (
+        {resultTiers(craft).length === 0 && variants.length > 0 && (
           <div className="warn mb" style={{ fontSize: 12.5 }}>
             Add outcome tiers with observed prices above to see the spread.
           </div>

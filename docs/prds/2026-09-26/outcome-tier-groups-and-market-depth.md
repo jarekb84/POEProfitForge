@@ -44,6 +44,16 @@ places a tier under one. Nothing changes for a craft with no groups.
 - Ungrouped tiers come first, without a heading; then each group. The
   spread card shows the same headings (empty groups skipped).
 
+## 3. Base searches among the tiers
+
+A group can hold a search for the *base* itself (armour, armour/evasion, …)
+so its listing count and price sit next to the results it becomes. A
+**base** checkbox in the add/edit row (after the price; Space toggles)
+marks it (`OutcomeTier.base`); the row shows a small *base* pill. Base
+searches never enter the "Still profitable?" spread: not as rows, not in
+multiples, margins or the best-tier badge. They don't feed the variant's
+base cost either — that stays the variant's estimate or recent batches.
+
 ## Not done
 
 - A pasted results page parsed for its count: tried first, dropped in favour

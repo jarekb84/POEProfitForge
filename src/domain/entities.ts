@@ -75,6 +75,11 @@ export interface OutcomeTier {
   listings?: ListingCount;
   /** The heading this tier sits under; absent (or a removed group) = ungrouped. */
   groupId?: Id;
+  /**
+   * A search for the *base*, not a result: its count and price are tracked
+   * with the tiers but it never enters the profitability spread.
+   */
+  base?: boolean;
 }
 
 export interface ListingCount {

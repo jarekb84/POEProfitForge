@@ -41,6 +41,11 @@ export interface VariantSpread {
   tiers: TierSpread[];
 }
 
+/** The tiers a result can land in: base searches are tracked, never priced against. */
+export function resultTiers(craft: Craft): OutcomeTier[] {
+  return craft.outcomeTiers.filter((t) => !t.base);
+}
+
 /** Average frozen base cost over the variant's most recent items (up to `limit`). */
 export function recentAverageBaseCost(items: Item[], limit = 24): number | undefined {
   const priced = items
@@ -72,7 +77,7 @@ export function variantSpread(
   const costDivine = projected.materialsDivine + (baseDivine ?? 0);
   const costPerHitDivine = costPerHit(costDivine, variant.hitChance);
   const against = costPerHitDivine ?? costDivine;
-  const tiers: TierSpread[] = craft.outcomeTiers.map((tier) => {
+  const tiers: TierSpread[] = resultTiers(craft).map((tier) => {
     const priceDivine = tier.observed?.price.divine;
     const observedLeague = tier.observed
       ? leagueOfSnapshot(tier.observed.price.snapshotId)

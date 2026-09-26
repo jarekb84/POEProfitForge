@@ -4,7 +4,7 @@ import { DIVINE, freeze, type Money } from "@/domain/money";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { IconEdit, IconExternal, IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
-import { ageDays, shortDate, stalenessClass } from "@/ui/primitives";
+import { ageDays, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 
 /** One outcome tier at rest (link, name, listings, price, re-check) and in edit mode. */
@@ -130,7 +130,14 @@ export function TierRow({
           </span>
         )}
       </td>
-      <td className="tiers__name">{tier.name}</td>
+      <td className="tiers__name">
+        {tier.name}{" "}
+        {tier.base && (
+          <Pill tone="muted" size="xs" title="Base search — tracked here, left out of the spread">
+            base
+          </Pill>
+        )}
+      </td>
       <td className="r num">
         {tier.listings ? (
           <span
@@ -210,7 +217,7 @@ export function TierRow({
 }
 
 /**
- * Name → Tab → trade link → Tab → listed → Tab → price (→ group); Enter or
+ * Name → Tab → trade link → Tab → listed → Tab → price (→ base → group); Enter or
  * Done commits, Escape cancels. A new tier is fully recorded in one pass; on
  * an existing one, empty count and price keep the last reading.
  */
@@ -231,12 +238,14 @@ export function TierEditRow({
   const [count, setCount] = useState("");
   const [price, setPrice] = useState<Money>(NO_PRICE);
   const [groupId, setGroupId] = useState(tier.groupId ?? "");
+  const [base, setBase] = useState(tier.base ?? false);
   const done = () => {
     const u = url.trim();
     onDone({
       name: name.trim(),
       tradeUrl: u ? (/^https?:\/\//.test(u) ? u : `https://${u}`) : undefined,
       groupId: groupId || undefined,
+      base: base || undefined,
       ...reading(count, price),
     });
   };
@@ -275,6 +284,19 @@ export function TierEditRow({
             placeholder={tier.listings ? formatListings(tier.listings) : "listed"}
           />
           <MoneyInput size="sm" value={price} onChange={setPrice} placeholder="seen at" />
+          <label
+            className="row"
+            style={{ gap: 4 }}
+            title="A search for the base itself: tracked here, left out of the profitability spread"
+          >
+            <input
+              type="checkbox"
+              checked={base}
+              onChange={(e) => setBase(e.target.checked)}
+              style={{ accentColor: "var(--gold)" }}
+            />
+            <span className="dim">base</span>
+          </label>
           {groups.length > 0 && (
             <select
               className="input input--sm"
