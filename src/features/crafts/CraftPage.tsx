@@ -138,12 +138,16 @@ export function CraftPage({
           { id: "batches", label: "Batches", count: openCount },
           { id: "variants", label: "Variants", count: variants?.length },
           { id: "modifiers", label: "Modifiers", count: craft.desiredMods.length },
-          { id: "builds", label: "Builds", count: craft.outcomeTiers.length },
+          {
+            id: "builds",
+            label: "Builds",
+            count: craft.builds?.length || craft.outcomeTiers.length,
+          },
         ]}
       />
 
       {active === "modifiers" && (
-        <ModifiersTab craft={craft} variants={variants ?? []} items={items ?? []} />
+        <ModifiersTab craft={craft} variants={variants ?? []} items={items ?? []} focus={focus} />
       )}
       {active === "builds" && (
         <BuildsTab craft={craft} variants={variants ?? []} items={items ?? []} />

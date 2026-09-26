@@ -51,3 +51,26 @@
   box-shadow: var(--shadow-inset);
   padding: 10px 12px;
 }
+
+/* A panel whose heading opens and closes it (one of several wish lists). */
+.panel-toggle {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-toggle svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+  transition: transform 0.15s;
+}
+.panel-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+.panel-toggle:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}

@@ -6,6 +6,7 @@ import { BuildPill } from "@/features/variants/VariantCard";
 import { IconPlus } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
 import { Pill, shortDate, stalenessClass } from "@/ui/primitives";
+import { BuildModifiersButton } from "./BuildModifiersButton";
 import { newBuildVariant } from "./openBuildVariant";
 import type { CostLine, SpreadSection, TierSpread, VariantSpread } from "./spread";
 import { formatListings } from "./TierRow";
@@ -187,7 +188,7 @@ function SectionHeading({
   return (
     <tr className="tiers__group">
       <td colSpan={SPREAD_COLUMNS}>
-        <span className="row row--wrap row--between" style={{ gap: 10 }}>
+        <span className="row row--between" style={{ gap: 10 }}>
           <span className="row row--wrap" style={{ gap: 10 }}>
             <span className="tiers__group-name">{build.name}</span>
             {build.characters && (
@@ -204,16 +205,19 @@ function SectionHeading({
               </span>
             )}
           </span>
-          {!card.build && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              title={`Copy “${card.variant.name}” into a variant crafting for ${build.name} only`}
-              onClick={() => newBuildVariant(craft, build, card.variant)}
-            >
-              <IconPlus /> Own variant
-            </button>
-          )}
+          <span className="row tiers__group-actions" style={{ gap: 2, flex: "none" }}>
+            {!card.build && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                title={`Copy “${card.variant.name}” into a variant crafting for ${build.name} only`}
+                onClick={() => newBuildVariant(craft, build, card.variant)}
+              >
+                <IconPlus /> Own variant
+              </button>
+            )}
+            <BuildModifiersButton craftId={craft.id} build={build} />
+          </span>
         </span>
       </td>
     </tr>

@@ -1,6 +1,7 @@
 // Builds live on the craft record; removing one also lets go of what pointed at it.
 import { now } from "@/db/ids";
 import { db } from "@/db/schema";
+import type { Build } from "@/domain/entities";
 
 /**
  * Drops the build. Its searches stay, as the craft's own; its variants go
@@ -24,5 +25,21 @@ export async function removeBuild(craftId: string, buildId: string): Promise<voi
       .modify((v) => {
         delete v.buildId;
       });
+  });
+}
+
+/** Patches one build in place, reading the craft fresh so concurrent edits to other builds survive. */
+export async function updateBuild(
+  craftId: string,
+  buildId: string,
+  patch: (build: Build) => Build,
+): Promise<void> {
+  await db.transaction("rw", db.crafts, async () => {
+    const craft = await db.crafts.get(craftId);
+    if (!craft) return;
+    await db.crafts.update(craftId, {
+      builds: (craft.builds ?? []).map((b) => (b.id === buildId ? patch(b) : b)),
+      updatedAt: now(),
+    });
   });
 }

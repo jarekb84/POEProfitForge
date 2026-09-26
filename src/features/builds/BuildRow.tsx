@@ -6,6 +6,7 @@ import { LinksBar } from "@/features/crafts/LinksBar";
 import { IconArrowRight, IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { stalenessClass } from "@/ui/primitives";
+import { BuildModifiersButton } from "./BuildModifiersButton";
 import { CountInput, countReading, formatListings, TIER_COLUMNS } from "./TierRow";
 
 export function BuildRow({
@@ -76,6 +77,7 @@ export function BuildRow({
             >
               <IconPlus /> Variant
             </button>
+            <BuildModifiersButton craftId={craftId} build={build} />
             <button
               type="button"
               className="btn btn--ghost btn--sm btn--icon"
@@ -86,7 +88,7 @@ export function BuildRow({
             </button>
             <ConfirmButton
               className="btn btn--ghost btn--sm btn--icon btn--danger"
-              title="Remove this build — its searches stay, as the craft's own; its variants craft for every build"
+              title={`Remove this build — its searches stay, as the craft's own; its variants craft for every build${build.desiredMods ? "; its own wish list goes" : ""}`}
               confirmText="Remove?"
               onConfirm={onRemove}
             >

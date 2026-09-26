@@ -96,7 +96,8 @@ export interface CountReading {
 /**
  * Who a craft's output is for: "Armour/Evasion gloves", "Arc Stormweaver".
  * Optional — a craft with none keeps everything at craft level. Its trade
- * searches sit under it.
+ * searches sit under it, variants may be bound to it (`Variant.buildId`),
+ * and it may keep a wish list of its own.
  */
 export interface Build {
   id: Id;
@@ -105,6 +106,11 @@ export interface Build {
   links?: RefLink[];
   /** How many characters play it, as last read off one of `links`. */
   characters?: CountReading;
+  /**
+   * The build's own wish list. Absent = it grades with the craft's. Items
+   * grade against it when their variant is bound to this build.
+   */
+  desiredMods?: DesiredModifier[];
 }
 
 export interface Craft {
@@ -112,6 +118,7 @@ export interface Craft {
   name: string;
   notes?: string;
   links: RefLink[];
+  /** The craft's wish list: grades every item whose build has none of its own. */
   desiredMods: DesiredModifier[];
   outcomeTiers: OutcomeTier[];
   /** Optional builds the searches sit under, in display order. */
@@ -133,8 +140,9 @@ export interface Variant {
   notes?: string;
   /**
    * The build this variant crafts for: only that build's searches price it,
-   * and its base search stands in for missing base links and estimate.
-   * Absent = crafts for every build without a variant of its own.
+   * its base search stands in for missing base links and estimate, and its
+   * wish list (when it has one) grades the items. Absent = crafts for every
+   * build without a variant of its own.
    */
   buildId?: Id;
   /** Variant-specific base searches. When empty, the build's (then the craft's) apply. */

@@ -67,6 +67,15 @@
   border-bottom: 1px solid var(--line-strong);
   background: transparent;
 }
+/* A build heading's actions in the spread: there on hover, out of the resting view. */
+.tiers__group-actions {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.tiers__group:hover .tiers__group-actions,
+.tiers__group:focus-within .tiers__group-actions {
+  opacity: 1;
+}
 .tiers__group-name {
   font-family: var(--font-display);
   font-variant: small-caps;
