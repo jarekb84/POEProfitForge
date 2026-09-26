@@ -131,7 +131,13 @@ export interface Variant {
   craftId: Id;
   name: string;
   notes?: string;
-  /** Variant-specific base searches. When empty, the craft's base links apply. */
+  /**
+   * The build this variant crafts for: only that build's searches price it,
+   * and its base search stands in for missing base links and estimate.
+   * Absent = crafts for every build without a variant of its own.
+   */
+  buildId?: Id;
+  /** Variant-specific base searches. When empty, the build's (then the craft's) apply. */
   baseLinks: RefLink[];
   /** What every item normally gets: "apply plan" gives each item `qty`, and so does one click on its row. */
   standard: MaterialPlanEntry[];

@@ -146,6 +146,7 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
             {(variants ?? []).map((v) => (
               <VariantCard
                 key={v.id}
+                craft={craft}
                 variant={v}
                 onStartBatch={startBatch && (() => startBatch(v))}
                 batches={(batches ?? []).filter((b) => b.variantId === v.id)}

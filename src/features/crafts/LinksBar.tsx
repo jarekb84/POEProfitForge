@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useState } from "react";
 import type { LinkKind, RefLink } from "@/domain/entities";
+import type { BaseLinks } from "@/features/builds/bound";
 import { IconEdit, IconExternal, IconLink, IconPlus, IconX } from "@/ui/icons";
 import { editLink, makeLink } from "./craft.repo";
 
@@ -183,29 +184,22 @@ function LinkPill({
 }
 
 /**
- * Read-only base-search buttons for where bases are actually bought: the
- * variant's own links when it has any, else the craft's.
+ * Read-only base-search buttons for where bases are actually bought, as
+ * `baseLinksFor` resolved them: the variant's own, its build's, or the craft's.
  */
-export function BaseLinkButtons({
-  variantLinks,
-  craftLinks,
-}: {
-  variantLinks: RefLink[];
-  craftLinks: RefLink[];
-}) {
-  const own = variantLinks.filter((l) => l.kind === "base");
-  const list = own.length > 0 ? own : craftLinks.filter((l) => l.kind === "base");
-  if (list.length === 0) return null;
+export function BaseLinkButtons({ links, from }: BaseLinks) {
+  if (links.length === 0) return null;
+  const who = { variant: "Variant", build: "Build", craft: "Craft" }[from];
   return (
     <span className="row row--wrap" style={{ gap: 6 }}>
-      {list.map((l) => (
+      {links.map((l) => (
         <a
           key={l.id}
           className="btn btn--sm"
           href={l.url}
           target="_blank"
           rel="noreferrer"
-          title={`${own.length > 0 ? "Variant" : "Craft"} base search — ${l.url}`}
+          title={`${who} base search — ${l.url}`}
         >
           <IconExternal /> {l.label}
         </a>

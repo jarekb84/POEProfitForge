@@ -37,4 +37,12 @@ describe("projectVariantCost", () => {
     expect(p.missing).toEqual(["Perfect Regal Orb", "Greater Exalted Orb"]);
     expect(p.materials[0]?.divine).toBeUndefined();
   });
+
+  it("falls back to the build's base price only when there is no estimate", () => {
+    const rates = { "Perfect Regal Orb": 0.1, "Greater Exalted Orb": 0.02, "Exalted Orb": 1 / 400 };
+    expect(projectVariantCost(variant, rates, 2).baseSource).toBe("estimate");
+    const bare = projectVariantCost({ ...variant, baseEstimate: undefined }, rates, 2);
+    expect(bare.baseSource).toBe("build");
+    expect(bare.totalDivine).toBeCloseTo(2.16);
+  });
 });

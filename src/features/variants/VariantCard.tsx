@@ -1,37 +1,50 @@
 import { useMemo, useState } from "react";
-import type { Batch, Variant } from "@/domain/entities";
-import { EXALTED, type Money } from "@/domain/money";
+import type { Batch, Craft, Variant } from "@/domain/entities";
 import { BatchLists } from "@/features/batches/BatchList";
+import { baseLinksFor, buildOf } from "@/features/builds/bound";
+import { useBuildBase } from "@/features/builds/useBuildBase";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
 import { SwitchBackButton } from "@/features/league/LeagueLens";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
 import type { ProfitLine } from "@/features/summary/profit";
 import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
-import { ConfirmButton, InlineText, NotesField, NumberField } from "@/ui/inputs";
-import { MoneyInput, MoneyText } from "@/ui/money";
-import { CurrencyIcon, Island, ListRow } from "@/ui/primitives";
+import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
+import { MoneyText } from "@/ui/money";
+import { CurrencyIcon, Island, ListRow, Pill } from "@/ui/primitives";
 import { PlanEditor } from "./PlanEditor";
 import { costPerHit, formatChance, projectVariantCost } from "./projectedCost";
+import { VariantCost } from "./VariantCost";
 import { deleteVariant, duplicateVariant, updateVariant } from "./variant.repo";
 
 export function VariantCard({
+  craft,
   variant,
   onStartBatch,
   batches,
   byBatch,
+  initiallyOpen = false,
 }: {
+  craft: Craft;
   variant: Variant;
   /** Absent while the lens is on another league: batches start only in the selected one. */
   onStartBatch: (() => void) | undefined;
   /** This variant's batches in the viewed league, for the count and the list on request. */
   batches: Batch[];
   byBatch: Map<string, ProfitLine>;
+  /** Open on arrival — the variant a link from another tab pointed at. */
+  initiallyOpen?: boolean;
 }) {
   const batchCount = batches.length;
-  const [open, setOpen] = useState(variant.standard.length === 0);
+  const [open, setOpen] = useState(initiallyOpen || variant.standard.length === 0);
   const rates = useRates();
-  const cost = useMemo(() => projectVariantCost(variant, rates), [variant, rates]);
+  const build = buildOf(craft, variant.buildId);
+  const buildBase = useBuildBase(craft, variant.buildId);
+  const cost = useMemo(
+    () => projectVariantCost(variant, rates, buildBase?.divine),
+    [variant, rates, buildBase],
+  );
+  const links = baseLinksFor(craft, variant);
 
   return (
     <ListRow
@@ -65,9 +78,19 @@ export function VariantCard({
         </>
       }
       alwaysShowActions
-      detail={<VariantDetail variant={variant} batches={batches} byBatch={byBatch} />}
+      detail={
+        <VariantDetail
+          craft={craft}
+          variant={variant}
+          batches={batches}
+          byBatch={byBatch}
+          cost={cost}
+          buildBase={buildBase}
+        />
+      }
     >
       <span className="lrow__title">{variant.name}</span>
+      {build && <BuildPill name={build.name} />}
       <span className="mat-icons" title="Standard material plan">
         {variant.standard.map((m) => (
           <span key={m.currency} className="mat-chip" title={`${m.qty}× ${m.currency}`}>
@@ -77,9 +100,9 @@ export function VariantCard({
         ))}
         {variant.standard.length === 0 && <span className="dim">no material plan</span>}
       </span>
-      {variant.baseLinks.length > 0 && (
+      {links.from !== "craft" && links.links.length > 0 && (
         <Island className="row" style={{ gap: 4 }}>
-          <BaseLinkButtons variantLinks={variant.baseLinks} craftLinks={[]} />
+          <BaseLinkButtons {...links} />
         </Island>
       )}
       <span className="lrow__meta">
@@ -109,40 +132,84 @@ export function VariantCard({
   );
 }
 
+/** "for Armour/Evasion gloves" — the build a variant crafts for. */
+export function BuildPill({ name }: { name: string }) {
+  return (
+    <Pill tone="gold" size="xs" title="The build this variant crafts for">
+      <span className="dim" style={{ fontWeight: 400 }}>
+        for
+      </span>
+      {name}
+    </Pill>
+  );
+}
+
 function VariantDetail({
+  craft,
   variant,
   batches,
   byBatch,
+  cost,
+  buildBase,
 }: {
+  craft: Craft;
   variant: Variant;
   batches: Batch[];
   byBatch: Map<string, ProfitLine>;
+  cost: ReturnType<typeof projectVariantCost>;
+  buildBase: Parameters<typeof VariantCost>[0]["buildBase"];
 }) {
-  const rates = useRates();
-  const cost = useMemo(() => projectVariantCost(variant, rates), [variant, rates]);
-  const [showShares, setShowShares] = useState(false);
   // The theory next to the practice: this variant's batches, one click away while taking notes.
   const [showBatches, setShowBatches] = useState(false);
   const materials = useMemo(
     () => [...new Set([...variant.standard, ...variant.situational].map((s) => s.currency))],
     [variant.standard, variant.situational],
   );
+  const builds = craft.builds ?? [];
+  const links = baseLinksFor(craft, variant);
 
   return (
     <div className="stack">
-      <div className="row row--between">
-        <InlineText
-          value={variant.name}
-          onCommit={(name) => updateVariant(variant.id, { name })}
-          className="heading heading--md"
-        />
-        <LinksBar
-          kind="base"
-          label="Base search for this variant"
-          links={variant.baseLinks}
-          onChange={(baseLinks) => updateVariant(variant.id, { baseLinks })}
-          compact
-        />
+      <div className="row row--between row--wrap">
+        <span className="row" style={{ gap: 10 }}>
+          <InlineText
+            value={variant.name}
+            onCommit={(name) => updateVariant(variant.id, { name })}
+            className="heading heading--md"
+          />
+          {builds.length > 0 && (
+            <select
+              className="input input--sm"
+              value={buildOf(craft, variant.buildId) ? variant.buildId : ""}
+              title="The build this variant crafts for: only its searches price it, and its base search stands in for base links and cost"
+              onChange={(e) => updateVariant(variant.id, { buildId: e.target.value || undefined })}
+            >
+              <option value="">Every build</option>
+              {builds.map((b) => (
+                <option key={b.id} value={b.id}>
+                  for {b.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </span>
+        <span className="row row--wrap" style={{ gap: 6 }}>
+          {links.from === "build" && (
+            <>
+              <span className="label" title="The build's base searches, read live">
+                Base search from build
+              </span>
+              <BaseLinkButtons {...links} />
+            </>
+          )}
+          <LinksBar
+            kind="base"
+            label={links.from === "build" ? "" : "Base search for this variant"}
+            links={variant.baseLinks}
+            onChange={(baseLinks) => updateVariant(variant.id, { baseLinks })}
+            compact
+          />
+        </span>
       </div>
 
       <div className="grid-2">
@@ -171,92 +238,7 @@ function VariantDetail({
         <MaterialPrices currencies={materials} />
       </div>
 
-      <div className="row row--wrap" style={{ gap: 14 }}>
-        <span className="row" style={{ gap: 6 }}>
-          <span className="label">Typical base cost</span>
-          <MoneyInput
-            size="sm"
-            value={variant.baseEstimate ?? { amount: 0, currency: EXALTED }}
-            onChange={(baseEstimate: Money) => updateVariant(variant.id, { baseEstimate })}
-          />
-        </span>
-        <span
-          className="row"
-          style={{ gap: 6 }}
-          title="How often one attempt lands the target (a Craft of Exile estimate). Empty = every attempt counts."
-        >
-          <span className="label">Hit chance</span>
-          <NumberField
-            value={
-              variant.hitChance === undefined
-                ? undefined
-                : Math.round(variant.hitChance * 1000) / 10
-            }
-            min={0}
-            width={56}
-            placeholder="100"
-            suffix={<span className="dim">%</span>}
-            onCommit={(pct) =>
-              updateVariant(variant.id, {
-                hitChance: pct !== undefined && pct > 0 && pct < 100 ? pct / 100 : undefined,
-              })
-            }
-          />
-        </span>
-        <span className="row" style={{ gap: 6 }}>
-          <span className="label">Projected / item</span>
-          <MoneyText divine={cost.totalDivine} size="lg" />
-          {variant.hitChance !== undefined && (
-            <>
-              <span className="label">/ hit</span>
-              <MoneyText divine={costPerHit(cost.totalDivine, variant.hitChance) ?? 0} size="lg" />
-            </>
-          )}
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            onClick={() => setShowShares((s) => !s)}
-          >
-            {showShares ? "Hide" : "Cost breakdown"}
-          </button>
-        </span>
-      </div>
-
-      {showShares && (
-        <table className="table table--compact" style={{ maxWidth: 520 }}>
-          <thead>
-            <tr>
-              <th>Material</th>
-              <th className="r">Qty</th>
-              <th className="r">Cost</th>
-              <th className="r">Share</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {cost.baseDivine !== undefined && (
-              <ShareRow
-                label="Base"
-                divine={cost.baseDivine}
-                share={cost.baseDivine / cost.totalDivine}
-              />
-            )}
-            {cost.materials.map((m) => (
-              <ShareRow
-                key={m.currency}
-                label={
-                  <span className="row" style={{ gap: 6 }}>
-                    <CurrencyIcon currency={m.currency} size={18} /> {m.currency}
-                  </span>
-                }
-                qty={m.qty}
-                divine={m.divine}
-                share={m.share}
-              />
-            ))}
-          </tbody>
-        </table>
-      )}
+      <VariantCost variant={variant} cost={cost} buildBase={buildBase} />
 
       <NotesField
         value={variant.notes}
@@ -287,38 +269,6 @@ function VariantDetail({
         </div>
       )}
     </div>
-  );
-}
-
-function ShareRow({
-  label,
-  qty,
-  divine,
-  share,
-}: {
-  label: React.ReactNode;
-  qty?: number;
-  divine: number | undefined;
-  share: number | undefined;
-}) {
-  return (
-    <tr>
-      <td>{label}</td>
-      <td className="r">{qty ?? ""}</td>
-      <td className="r">
-        {divine === undefined ? (
-          <span className="warn">no price</span>
-        ) : (
-          <MoneyText divine={divine} />
-        )}
-      </td>
-      <td className="r">{share === undefined ? "—" : `${Math.round(share * 100)}%`}</td>
-      <td style={{ width: 120 }}>
-        <div className="bar">
-          <div className="bar__fill" style={{ width: `${Math.round((share ?? 0) * 100)}%` }} />
-        </div>
-      </td>
-    </tr>
   );
 }
 

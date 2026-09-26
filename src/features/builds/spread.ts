@@ -2,13 +2,21 @@
  * The "is this still profitable?" math: what a variant costs per item *right
  * now* against what its trade searches last sold for. Both sides carry their
  * observation dates because both rot independently. With a hit chance on
- * the variant, a tier's price is what a *hit* fetches, so it is weighed
+ * the variant, a search's price is what a *hit* fetches, so it is weighed
  * against the cost of one hit (cost per attempt ÷ chance), not one attempt.
+ *
+ * Builds split the spread into sections. A variant bound to a build is
+ * priced against that build's searches only; an unbound one against the
+ * craft's own searches and every build no variant is bound to. Each section
+ * has its own base cost: the variant's estimate, else the build's base
+ * search, else what recent batches paid.
  */
-import type { Craft, Item, OutcomeTier, PriceSnapshot, Variant } from "@/domain/entities";
+import type { Build, Craft, Item, OutcomeTier, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemBaseCost } from "@/domain/entities";
 import { ratio } from "@/domain/money";
 import { costPerHit, projectVariantCost } from "@/features/variants/projectedCost";
+import { boundBuildIds, buildBasePrice, buildOf } from "./bound";
+import { buildSections } from "./buildSections";
 
 export interface TierSpread {
   tier: OutcomeTier;
@@ -26,19 +34,34 @@ export interface TierSpread {
   marginDivine: number | undefined;
 }
 
-export interface VariantSpread {
-  variant: Variant;
+/** One attempt's cost and where its base figure came from. */
+export interface CostLine {
   /** One attempt: materials + base. */
   costDivine: number;
   /** One hit on average: `costDivine / variant.hitChance`; absent without a chance. */
   costPerHitDivine: number | undefined;
-  materialsDivine: number;
   baseDivine: number | undefined;
-  /** Where the base figure came from. */
-  baseSource: "estimate" | "recent batches" | "none";
+  baseSource: "estimate" | "build base search" | "recent batches" | "none";
+}
+
+export interface SpreadSection extends CostLine {
+  /** Absent: the craft's own searches. */
+  build?: Build;
+  tiers: TierSpread[];
+}
+
+export interface VariantSpread extends CostLine {
+  variant: Variant;
+  /** The build the variant is bound to, when it still exists. */
+  build?: Build;
+  materialsDivine: number;
   costObservedAt: string | undefined;
   missing: string[];
+  sections: SpreadSection[];
+  /** Every section's searches, in order. */
   tiers: TierSpread[];
+  /** Builds left out because a variant of their own prices them. */
+  elsewhere: Build[];
 }
 
 /** The tiers a result can land in: base searches are tracked, never priced against. */
@@ -63,46 +86,76 @@ export function variantSpread(
   snapshot: PriceSnapshot | undefined,
   /** League of the snapshot an observation was frozen against; unknown ids pass as same-league. */
   leagueOfSnapshot: (id: string) => string | undefined = () => undefined,
+  /** Every variant of the craft, to know which builds have one of their own. */
+  variants: Variant[] = [variant],
 ): VariantSpread {
-  const projected = projectVariantCost(variant, snapshot?.rates);
-  let baseDivine = projected.baseDivine;
-  let baseSource: VariantSpread["baseSource"] = baseDivine !== undefined ? "estimate" : "none";
-  if (baseDivine === undefined) {
-    const avg = recentAverageBaseCost(itemsOfVariant);
-    if (avg !== undefined) {
-      baseDivine = avg;
+  const foreignLeague = (snapshotId: string) => {
+    const l = leagueOfSnapshot(snapshotId);
+    return l !== undefined && snapshot !== undefined && l !== snapshot.league ? l : undefined;
+  };
+  const sameLeague = (id: string) => foreignLeague(id) === undefined;
+  const recent = recentAverageBaseCost(itemsOfVariant);
+
+  const costFor = (build: Build | undefined): CostLine => {
+    const fromBuild = build && buildBasePrice(craft, build.id, sameLeague);
+    const projected = projectVariantCost(variant, snapshot?.rates, fromBuild?.divine);
+    let baseDivine = projected.baseDivine;
+    let baseSource: CostLine["baseSource"] =
+      projected.baseSource === "estimate"
+        ? "estimate"
+        : projected.baseSource === "build"
+          ? "build base search"
+          : "none";
+    if (baseDivine === undefined && recent !== undefined) {
+      baseDivine = recent;
       baseSource = "recent batches";
     }
-  }
-  const costDivine = projected.materialsDivine + (baseDivine ?? 0);
-  const costPerHitDivine = costPerHit(costDivine, variant.hitChance);
-  const against = costPerHitDivine ?? costDivine;
-  const tiers: TierSpread[] = resultTiers(craft).map((tier) => {
+    const costDivine = projected.materialsDivine + (baseDivine ?? 0);
+    return {
+      costDivine,
+      costPerHitDivine: costPerHit(costDivine, variant.hitChance),
+      baseDivine,
+      baseSource,
+    };
+  };
+
+  const tierSpread = (tier: OutcomeTier, cost: CostLine): TierSpread => {
     const priceDivine = tier.observed?.price.divine;
     const observedLeague = tier.observed
-      ? leagueOfSnapshot(tier.observed.price.snapshotId)
+      ? foreignLeague(tier.observed.price.snapshotId)
       : undefined;
-    const foreign =
-      observedLeague !== undefined && snapshot !== undefined && observedLeague !== snapshot.league;
-    const comparable = priceDivine !== undefined && !foreign;
+    const comparable = priceDivine !== undefined && observedLeague === undefined;
+    const against = cost.costPerHitDivine ?? cost.costDivine;
     return {
       tier,
       priceDivine,
       observedAt: tier.observed?.at,
-      observedLeague: foreign ? observedLeague : undefined,
+      observedLeague,
       multiple: comparable ? ratio(priceDivine, against) : undefined,
       marginDivine: comparable ? priceDivine - against : undefined,
     };
+  };
+
+  const own = buildOf(craft, variant.buildId);
+  const bound = boundBuildIds(craft, variants);
+  const all = buildSections(resultTiers(craft), (t) => t, craft.builds);
+  const kept = own
+    ? all.filter((s) => s.build?.id === own.id)
+    : all.filter((s) => !s.build || !bound.has(s.build.id));
+  const sections = kept.map(({ build, rows }): SpreadSection => {
+    const cost = costFor(build);
+    return { build, ...cost, tiers: rows.map((t) => tierSpread(t, cost)) };
   });
+  const projected = projectVariantCost(variant, snapshot?.rates);
   return {
     variant,
-    costDivine,
-    costPerHitDivine,
+    build: own,
+    ...costFor(own),
     materialsDivine: projected.materialsDivine,
-    baseDivine,
-    baseSource,
     costObservedAt: snapshot?.takenAt,
     missing: projected.missing,
-    tiers,
+    sections,
+    tiers: sections.flatMap((s) => s.tiers),
+    elsewhere: own ? [] : all.flatMap((s) => (s.build && bound.has(s.build.id) ? [s.build] : [])),
   };
 }

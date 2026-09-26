@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import { displayName } from "@/domain/item-text/types";
+import { baseLinksFor } from "@/features/builds/bound";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { AffixPills, ItemDetail, ItemTitle } from "@/features/items/ItemView";
 import { addBaseItem, deleteItem } from "@/features/items/item.repo";
@@ -114,7 +115,7 @@ export function AcquisitionStage({
         <div className="grow">
           <PasteBox onItemText={onPaste} />
         </div>
-        <BaseLinkButtons variantLinks={variant.baseLinks} craftLinks={craft.links} />
+        <BaseLinkButtons {...baseLinksFor(craft, variant)} />
       </div>
       {!snapshot && (
         <div className="warn mb" style={{ fontSize: 12 }}>

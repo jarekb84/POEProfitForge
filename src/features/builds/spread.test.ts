@@ -152,6 +152,67 @@ describe("variantSpread", () => {
   });
 });
 
+describe("variantSpread with builds", () => {
+  const seen = (divine: number) => ({
+    price: { amount: divine, currency: "Divine Orb", divine, snapshotId: "s" },
+    at: "2026-09-20T00:00:00Z",
+  });
+  const withBuilds: Craft = {
+    ...craft,
+    builds: [
+      { id: "ar", name: "Armour" },
+      { id: "ev", name: "Evasion" },
+    ],
+    outcomeTiers: [
+      { id: "loose", name: "any", observed: seen(3) },
+      { id: "arBase", name: "armour base", buildId: "ar", base: true, observed: seen(0.5) },
+      { id: "ar2", name: "armour 2 good", buildId: "ar", observed: seen(4) },
+      { id: "ev2", name: "evasion 2 good", buildId: "ev", observed: seen(6) },
+    ],
+  };
+  const general = variant; // 0.5 div of materials, no estimate
+  const armour: Variant = { ...variant, id: "va", buildId: "ar" };
+
+  it("prices a bound variant against its build only, with the build's base search as base", () => {
+    const s = variantSpread(withBuilds, armour, [], snapshot, undefined, [general, armour]);
+    expect(s.build?.id).toBe("ar");
+    expect(s.sections.map((x) => x.build?.id)).toEqual(["ar"]);
+    expect(s.tiers.map((t) => t.tier.id)).toEqual(["ar2"]);
+    expect(s.baseSource).toBe("build base search");
+    expect(s.costDivine).toBeCloseTo(1);
+    expect(s.tiers[0]?.multiple).toBeCloseTo(4);
+  });
+
+  it("leaves a build with its own variant out of the general one, and names it", () => {
+    const s = variantSpread(withBuilds, general, [], snapshot, undefined, [general, armour]);
+    expect(s.sections.map((x) => x.build?.id)).toEqual([undefined, "ev"]);
+    expect(s.elsewhere.map((b) => b.id)).toEqual(["ar"]);
+  });
+
+  it("gives each build its own base cost in the general variant", () => {
+    const s = variantSpread(withBuilds, general, [], snapshot);
+    const ar = s.sections.find((x) => x.build?.id === "ar");
+    const ev = s.sections.find((x) => x.build?.id === "ev");
+    // Armour has a base search at 0.5 div; Evasion has none and no batches to go by.
+    expect(ar?.costDivine).toBeCloseTo(1);
+    expect(ar?.baseSource).toBe("build base search");
+    expect(ev?.costDivine).toBeCloseTo(0.5);
+    expect(ev?.baseSource).toBe("none");
+  });
+
+  it("lets a typed estimate beat the build's base search", () => {
+    const est = { ...armour, baseEstimate: { amount: 200, currency: "Exalted Orb" } };
+    const s = variantSpread(withBuilds, est, [], snapshot);
+    expect(s.baseSource).toBe("estimate");
+    expect(s.baseDivine).toBeCloseTo(0.5);
+  });
+
+  it("ignores a build base price seen in another league", () => {
+    const s = variantSpread(withBuilds, armour, [], snapshot, () => "Runes of Aldur");
+    expect(s.baseSource).toBe("none");
+  });
+});
+
 describe("recentAverageBaseCost", () => {
   it("averages only the most recent priced items", () => {
     const items = [item(10, "2026-01-01"), item(1, "2026-09-01"), item(3, "2026-09-02")];
