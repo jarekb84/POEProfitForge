@@ -62,6 +62,11 @@ export interface DesiredModifier {
   notes?: string;
 }
 
+/**
+ * A saved trade search (shown as "search"; stored as a tier since it began
+ * as a quality bracket): a result the craft sells, or — with `base` — the
+ * base it buys.
+ */
 export interface OutcomeTier {
   id: Id;
   /** "2 prefixes + 2 suffixes + rarity" */
@@ -72,9 +77,9 @@ export interface OutcomeTier {
   /** Grade score at or above which a result is suggested to be this tier. */
   minScore?: number;
   /** How many listings the trade search matched when last checked: market depth. */
-  listings?: ListingCount;
-  /** The heading this tier sits under; absent (or a removed group) = ungrouped. */
-  groupId?: Id;
+  listings?: CountReading;
+  /** The build this search belongs to; absent (or a removed build) = the craft's own. */
+  buildId?: Id;
   /**
    * A search for the *base*, not a result: its count and price are tracked
    * with the tiers but it never enters the profitability spread.
@@ -82,13 +87,18 @@ export interface OutcomeTier {
   base?: boolean;
 }
 
-export interface ListingCount {
+/** A number read off a page (listings matched, characters on poe.ninja) and when. */
+export interface CountReading {
   count: number;
   at: Timestamp;
 }
 
-/** An optional heading over outcome tiers: "Armour base", "Evasion base". */
-export interface OutcomeTierGroup {
+/**
+ * Who a craft's output is for: "Armour/Evasion gloves", "Arc Stormweaver".
+ * Optional — a craft with none keeps everything at craft level. Its trade
+ * searches sit under it.
+ */
+export interface Build {
   id: Id;
   name: string;
 }
@@ -100,8 +110,8 @@ export interface Craft {
   links: RefLink[];
   desiredMods: DesiredModifier[];
   outcomeTiers: OutcomeTier[];
-  /** Optional headings tiers can sit under, in display order. */
-  tierGroups?: OutcomeTierGroup[];
+  /** Optional builds the searches sit under, in display order. */
+  builds?: Build[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
   archived: boolean;

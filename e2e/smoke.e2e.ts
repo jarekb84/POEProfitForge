@@ -64,7 +64,7 @@ test("craft → batch → base → plan → result → sale → profit", async (
 
   // Research: two wishes. Physical damage is premium (one click on the
   // class control); strength lands as a filler with no build %.
-  await page.click("button.tab:has-text('Research')");
+  await page.click("button.tab:has-text('Modifiers')");
   const addMod = page.locator("input[placeholder^='Add a modifier']");
   await addMod.fill("increased physical damage");
   await expect(page.locator(".popover__item").first()).toContainText("Physical Damage");

@@ -67,3 +67,30 @@ describe("schema 5 upgrade: situational materials carry a quantity", () => {
     db.close();
   });
 });
+
+describe("schema 6 upgrade: tier groups become builds", () => {
+  it("renames the groups and each tier's group reference", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const old = new Dexie(name);
+    old.version(5).stores({ crafts: "id, name, archived, updatedAt" });
+    await old.open();
+    await old.table("crafts").add({
+      id: "c1",
+      tierGroups: [{ id: "g", name: "Evasion" }],
+      outcomeTiers: [
+        { id: "t", name: "t", groupId: "g" },
+        { id: "u", name: "u" },
+      ],
+    });
+    old.close();
+    const db = new ForgeDB(name);
+    const craft = await db.crafts.get("c1");
+    expect(craft?.builds).toEqual([{ id: "g", name: "Evasion" }]);
+    expect(craft).not.toHaveProperty("tierGroups");
+    expect(craft?.outcomeTiers).toEqual([
+      { id: "t", name: "t", buildId: "g" },
+      { id: "u", name: "u" },
+    ]);
+    db.close();
+  });
+});

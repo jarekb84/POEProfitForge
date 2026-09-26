@@ -6,17 +6,18 @@ import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapsho
 import { formatChance } from "@/features/variants/projectedCost";
 import { MoneyText } from "@/ui/money";
 import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
-import { OutcomeTiersPanel } from "./OutcomeTiersPanel";
+import { buildSections } from "./buildSections";
+import { SearchesPanel } from "./SearchesPanel";
 import { resultTiers, type TierSpread, type VariantSpread, variantSpread } from "./spread";
 import { formatListings } from "./TierRow";
-import { tierSections } from "./tierGroups";
 
 /**
- * "Given current prices, does this craft still make money?" Cost now (left)
- * against what each outcome tier last fetched (right), as a multiple, with
- * both sides' observation dates so either rotting is visible.
+ * Builds and their trade searches (top), then "given current prices, does
+ * this craft still make money?": cost now (left) against what each search
+ * last fetched (right), as a multiple, with both sides' observation dates so
+ * either rotting is visible.
  */
-export function ProfitabilityTab({
+export function BuildsTab({
   craft,
   variants,
   items,
@@ -53,7 +54,7 @@ export function ProfitabilityTab({
 
   return (
     <>
-      <OutcomeTiersPanel craft={craft} />
+      <SearchesPanel craft={craft} />
       <Panel
         flourish
         title="Still profitable?"
@@ -66,7 +67,7 @@ export function ProfitabilityTab({
         {variants.length === 0 && <Empty title="No variants to price" />}
         {resultTiers(craft).length === 0 && variants.length > 0 && (
           <div className="warn mb" style={{ fontSize: 12.5 }}>
-            Add outcome tiers with observed prices above to see the spread.
+            Add trade searches with observed prices above to see the spread.
           </div>
         )}
         <div className="stack gap-lg">
@@ -91,7 +92,7 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
           {best?.multiple !== undefined && (
             <Pill
               tone={best.multiple >= 2 ? "gain" : best.multiple >= 1 ? "warn" : "loss"}
-              title={`Best tier: ${best.tier.name}`}
+              title={`Best search: ${best.tier.name}`}
             >
               up to {best.multiple.toFixed(1)}× cost{s.costPerHitDivine !== undefined && " per hit"}
             </Pill>
@@ -169,11 +170,11 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
           </table>
         </div>
         <div>
-          <div className="label mb">Outcome tiers, last observed</div>
+          <div className="label mb">Results, last observed</div>
           <table className="table table--compact">
             <thead>
               <tr>
-                <th>Tier</th>
+                <th>Search</th>
                 <th className="r">Listed</th>
                 <th className="r">Price</th>
                 <th className="r">Multiple</th>
@@ -181,14 +182,14 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
                 <th>Seen</th>
               </tr>
             </thead>
-            {tierSections(s.tiers, (t) => t.tier, craft.tierGroups)
+            {buildSections(s.tiers, (t) => t.tier, craft.builds)
               .filter((sec) => sec.rows.length > 0)
-              .map(({ group, rows }) => (
-                <tbody key={group?.id ?? "ungrouped"}>
-                  {group && (
+              .map(({ build, rows }) => (
+                <tbody key={build?.id ?? "craft"}>
+                  {build && (
                     <tr className="tiers__group">
                       <td colSpan={SPREAD_COLUMNS}>
-                        <span className="tiers__group-name">{group.name}</span>
+                        <span className="tiers__group-name">{build.name}</span>
                       </td>
                     </tr>
                   )}
@@ -201,7 +202,7 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
               <tbody>
                 <tr>
                   <td colSpan={SPREAD_COLUMNS} className="dim">
-                    No outcome tiers defined.
+                    No trade searches defined.
                   </td>
                 </tr>
               </tbody>
@@ -243,7 +244,7 @@ function SpreadTierRow({ t }: { t: TierSpread }) {
         ) : t.observedLeague ? (
           <span
             className="warn"
-            title={`Observed in ${t.observedLeague}; re-check this tier's price here before comparing`}
+            title={`Observed in ${t.observedLeague}; re-check this search's price here before comparing`}
           >
             {t.observedLeague} · re-check
           </span>

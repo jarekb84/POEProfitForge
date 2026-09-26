@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { mockPrices } from "./support";
 
 /**
- * Outcome tiers under a group heading, and market depth: a new tier is
- * named, linked, counted and priced in one keyboard pass; an existing one
- * re-checks its count and price from fields already on its row.
+ * Trade searches under a build, and market depth: a new search is named,
+ * linked, counted and priced in one keyboard pass; an existing one re-checks
+ * its count and price from fields already on its row.
  */
 
-test("group tiers; record listings and price in one pass, re-check on the row", async ({
+test("searches under a build; listings and price in one pass, re-check on the row", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -17,20 +17,20 @@ test("group tiers; record listings and price in one pass, re-check on the row", 
 
   await page.fill("input[placeholder^='New craft']", "Tier craft");
   await page.keyboard.press("Enter");
-  await page.click("button.tab:has-text('Still profitable')");
+  await page.click("button.tab:has-text('Builds')");
   // The startup snapshot must exist before a price can freeze against it.
   await expect(page.locator("body")).toContainText("just now");
 
-  await page.getByRole("button", { name: "Group", exact: true }).click();
-  await expect(page.locator("input[placeholder^='Group name']")).toBeFocused();
+  await page.getByRole("button", { name: "Build", exact: true }).click();
+  await expect(page.locator("input[placeholder^='Build name']")).toBeFocused();
   await page.keyboard.type("Armour base");
   await page.keyboard.press("Enter");
   const heading = page.locator("tr.tiers__group");
-  const tierName = page.locator("input[placeholder^='Tier name']");
+  const tierName = page.locator("input[placeholder^='Search name']");
   await expect(heading).toContainText("Armour base");
 
   // Name → Tab → link → Tab → listed → Tab → price → Enter.
-  await heading.getByRole("button", { name: "Tier", exact: true }).click();
+  await heading.getByRole("button", { name: "Search", exact: true }).click();
   await expect(tierName).toBeFocused();
   await page.keyboard.type("3 good mods");
   await page.keyboard.press("Tab");
@@ -45,7 +45,7 @@ test("group tiers; record listings and price in one pass, re-check on the row", 
   await expect(three).not.toContainText("never");
 
   // Name only, then re-check from the row: count, Tab, price, Enter.
-  await heading.getByRole("button", { name: "Tier", exact: true }).click();
+  await heading.getByRole("button", { name: "Search", exact: true }).click();
   await expect(tierName).toBeFocused();
   await page.keyboard.type("4 good mods");
   await page.keyboard.press("Enter");
@@ -59,7 +59,7 @@ test("group tiers; record listings and price in one pass, re-check on the row", 
   await expect(four).not.toContainText("never");
 
   // A base search: … → price → Tab past the currency → Tab → Space marks it, Enter saves.
-  await heading.getByRole("button", { name: "Tier", exact: true }).click();
+  await heading.getByRole("button", { name: "Search", exact: true }).click();
   await expect(tierName).toBeFocused();
   await page.keyboard.type("Armour base search");
   for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");

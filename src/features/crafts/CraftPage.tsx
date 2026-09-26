@@ -3,13 +3,14 @@ import { href, navigate } from "@/app/router";
 import type { Batch, Item, Variant } from "@/domain/entities";
 import { BatchLists } from "@/features/batches/BatchList";
 import { createBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
-import { ResearchTab } from "@/features/grading/ResearchTab";
+import { BuildsTab } from "@/features/builds/BuildsTab";
+import { ModifiersTab } from "@/features/grading/ModifiersTab";
 import { useItemsForCraft } from "@/features/items/item.repo";
 import { LensBadge, SwitchBackButton } from "@/features/league/LeagueLens";
 import { batchesByLeague, batchesInLeague, itemsInBatches } from "@/features/league/league";
 import { useLeagueView } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
-import { ProfitabilityTab } from "@/features/profitability/ProfitabilityTab";
+
 import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
 import { AddVariantButton, VariantCard } from "@/features/variants/VariantCard";
 import { createVariant, useVariants } from "@/features/variants/variant.repo";
@@ -20,8 +21,10 @@ import { Empty, LeagueHeading, Panel, Tabs } from "@/ui/primitives";
 import { deleteCraft, updateCraft, useCraft } from "./craft.repo";
 import { LinksBar } from "./LinksBar";
 
-type Tab = "batches" | "variants" | "research" | "profit";
-const TABS: Tab[] = ["batches", "variants", "research", "profit"];
+type Tab = "batches" | "variants" | "modifiers" | "builds";
+const TABS: Tab[] = ["batches", "variants", "modifiers", "builds"];
+/** Tab slugs from before the rename, so old links and bookmarks still land. */
+const RENAMED: Record<string, Tab> = { research: "modifiers", profit: "builds" };
 
 export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
   const craft = useCraft(craftId);
@@ -29,7 +32,8 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
   const allBatches = useBatchesForCraft(craftId);
   const allItems = useItemsForCraft(craftId);
   const view = useLeagueView();
-  const active: Tab = TABS.includes(tab as Tab) ? (tab as Tab) : "batches";
+  const slug = tab && (RENAMED[tab] ?? tab);
+  const active: Tab = TABS.includes(slug as Tab) ? (slug as Tab) : "batches";
 
   // Everything on the page is the viewed league's; the craft itself is knowledge.
   const batches = useMemo(
@@ -124,14 +128,14 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
         tabs={[
           { id: "batches", label: "Batches", count: openCount },
           { id: "variants", label: "Variants", count: variants?.length },
-          { id: "research", label: "Research & grading", count: craft.desiredMods.length },
-          { id: "profit", label: "Still profitable?", count: craft.outcomeTiers.length },
+          { id: "modifiers", label: "Modifiers", count: craft.desiredMods.length },
+          { id: "builds", label: "Builds", count: craft.outcomeTiers.length },
         ]}
       />
 
-      {active === "research" && <ResearchTab craft={craft} items={items ?? []} />}
-      {active === "profit" && (
-        <ProfitabilityTab craft={craft} variants={variants ?? []} items={items ?? []} />
+      {active === "modifiers" && <ModifiersTab craft={craft} items={items ?? []} />}
+      {active === "builds" && (
+        <BuildsTab craft={craft} variants={variants ?? []} items={items ?? []} />
       )}
 
       {active === "variants" && (

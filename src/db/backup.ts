@@ -7,6 +7,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   classifyDesiredMods,
   type ForgeDB,
+  groupsToBuilds,
   leagueForLegacyRows,
   quantifySituational,
   SETTING_LEAGUE_KEY,
@@ -117,6 +118,14 @@ export function migrateBackup(backup: BackupFile): BackupFile {
       const variant = { ...(row as object) } as Parameters<typeof quantifySituational>[0];
       quantifySituational(variant);
       return variant;
+    });
+  }
+  if (backup.schemaVersion < 6) {
+    out.tables.crafts = (out.tables.crafts ?? []).map((row) => {
+      const craft = { ...(row as object) } as Parameters<typeof groupsToBuilds>[0];
+      craft.outcomeTiers = craft.outcomeTiers?.map((t) => ({ ...t }));
+      groupsToBuilds(craft);
+      return craft;
     });
   }
   out.schemaVersion = CURRENT_SCHEMA_VERSION;

@@ -1,81 +1,81 @@
 import { useRef, useState } from "react";
 import { newId } from "@/db/ids";
-import type { Craft, OutcomeTier, OutcomeTierGroup } from "@/domain/entities";
+import type { Build, Craft, OutcomeTier } from "@/domain/entities";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { Empty, Panel } from "@/ui/primitives";
+import { buildSections } from "./buildSections";
 import { TIER_COLUMNS, TierEditRow, TierRow } from "./TierRow";
-import { tierSections } from "./tierGroups";
 
 /**
- * Outcome tiers: the quality brackets a craft's results fall into, each with
- * a saved trade search, how many listings it shows and the last price seen
- * there. A new tier is named, linked, counted and priced in one pass;
- * re-checking is one click on the link, then the count and price typed on
- * the row — no edit mode. Optional group headings ("Armour base", "Evasion
- * base") hold permutations side by side.
+ * Trade searches: what a craft's results sell as (and, marked *base*, what it
+ * buys), each with how many listings it shows and the last price seen there.
+ * A new search is named, linked, counted and priced in one pass; re-checking
+ * is one click on the link, then the count and price typed on the row — no
+ * edit mode. Optional builds ("Armour/Evasion gloves", "Evasion gloves") hold
+ * permutations side by side, each with its own searches.
  */
-export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
+export function SearchesPanel({ craft }: { craft: Craft }) {
   const [editingId, setEditingId] = useState<string>();
-  const [editingGroupId, setEditingGroupId] = useState<string>();
-  const groups = craft.tierGroups ?? [];
+  const [editingBuildId, setEditingBuildId] = useState<string>();
+  const builds = craft.builds ?? [];
 
   const setTiers = (outcomeTiers: OutcomeTier[]) => updateCraft(craft.id, { outcomeTiers });
-  const setGroups = (tierGroups: OutcomeTierGroup[]) => updateCraft(craft.id, { tierGroups });
+  const setBuilds = (next: Build[]) => updateCraft(craft.id, { builds: next });
   const patch = (id: string, p: Partial<OutcomeTier>) =>
     setTiers(craft.outcomeTiers.map((t) => (t.id === id ? { ...t, ...p } : t)));
   const remove = (id: string) => setTiers(craft.outcomeTiers.filter((x) => x.id !== id));
 
-  const addTier = async (groupId?: string) => {
+  const addTier = async (buildId?: string) => {
     const id = newId();
-    await setTiers([...craft.outcomeTiers, { id, name: "", groupId }]);
+    await setTiers([...craft.outcomeTiers, { id, name: "", buildId }]);
     setEditingId(id);
   };
-  const addGroup = async () => {
+  const addBuild = async () => {
     const id = newId();
-    await setGroups([...groups, { id, name: "" }]);
-    setEditingGroupId(id);
+    await setBuilds([...builds, { id, name: "" }]);
+    setEditingBuildId(id);
   };
-  const renameGroup = (id: string, name: string) =>
-    name ? setGroups(groups.map((g) => (g.id === id ? { ...g, name } : g))) : removeGroup(id);
-  /** Drops the heading only; its tiers stay, ungrouped. */
-  const removeGroup = (id: string) =>
+  const renameBuild = (id: string, name: string) =>
+    name ? setBuilds(builds.map((b) => (b.id === id ? { ...b, name } : b))) : removeBuild(id);
+  /** Drops the build only; its searches stay, as the craft's own. */
+  const removeBuild = (id: string) =>
     updateCraft(craft.id, {
-      tierGroups: groups.filter((g) => g.id !== id),
+      builds: builds.filter((b) => b.id !== id),
       outcomeTiers: craft.outcomeTiers.map((t) =>
-        t.groupId === id ? { ...t, groupId: undefined } : t,
+        t.buildId === id ? { ...t, buildId: undefined } : t,
       ),
     });
 
-  const sections = tierSections(craft.outcomeTiers, (t) => t, groups);
+  const sections = buildSections(craft.outcomeTiers, (t) => t, builds);
 
   return (
     <Panel
       flourish
-      title="Outcome tiers"
+      title="Trade searches"
       right={
         <span className="row" style={{ gap: 4 }}>
           <button
             type="button"
             className="btn btn--ghost btn--sm"
-            onClick={addGroup}
-            title="A heading to hold related tiers — one per base or permutation"
+            onClick={addBuild}
+            title="Who the output is for — an armour type, a skill — with its own searches"
           >
-            <IconPlus /> Group
+            <IconPlus /> Build
           </button>
           <button type="button" className="btn btn--sm" onClick={() => addTier()}>
-            <IconPlus /> Tier
+            <IconPlus /> Search
           </button>
         </span>
       }
     >
       {sections.length === 0 && (
-        <Empty title="No outcome tiers yet">
-          Describe the quality brackets your results land in (“2 prefixes + 2 suffixes”), save a
-          trade search for each, and record what you see there: how many are listed and at what
-          price. A tier whose price collapses is your saturation warning. Groups compare
-          permutations: armour base against evasion, three good mods against four.
+        <Empty title="No trade searches yet">
+          Save a trade search for each kind of result you sell (“2 prefixes + 2 suffixes”) and
+          record what you see there: how many are listed and at what price. A search whose price
+          collapses is your saturation warning. Builds compare permutations: armour gloves against
+          evasion, one skill against another.
         </Empty>
       )}
       {sections.length > 0 && (
@@ -83,35 +83,35 @@ export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
           <thead>
             <tr>
               <th style={{ width: 34 }} />
-              <th>Tier</th>
+              <th>Search</th>
               <th className="r">Listed</th>
               <th>Last seen</th>
               <th>Re-check</th>
               <th />
             </tr>
           </thead>
-          {sections.map(({ group, rows }) => (
-            <tbody key={group?.id ?? "ungrouped"}>
-              {group &&
-                (group.id === editingGroupId ? (
-                  <GroupEditRow
-                    group={group}
+          {sections.map(({ build, rows }) => (
+            <tbody key={build?.id ?? "craft"}>
+              {build &&
+                (build.id === editingBuildId ? (
+                  <BuildEditRow
+                    build={build}
                     onDone={(name) => {
-                      renameGroup(group.id, name);
-                      setEditingGroupId(undefined);
+                      renameBuild(build.id, name);
+                      setEditingBuildId(undefined);
                     }}
                     onCancel={() => {
-                      if (!group.name) removeGroup(group.id);
-                      setEditingGroupId(undefined);
+                      if (!build.name) removeBuild(build.id);
+                      setEditingBuildId(undefined);
                     }}
                   />
                 ) : (
-                  <GroupRow
-                    group={group}
+                  <BuildRow
+                    build={build}
                     count={rows.length}
-                    onAddTier={() => addTier(group.id)}
-                    onEdit={() => setEditingGroupId(group.id)}
-                    onRemove={() => removeGroup(group.id)}
+                    onAddTier={() => addTier(build.id)}
+                    onEdit={() => setEditingBuildId(build.id)}
+                    onRemove={() => removeBuild(build.id)}
                   />
                 ))}
               {rows.map((t) =>
@@ -119,7 +119,7 @@ export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
                   <TierEditRow
                     key={t.id}
                     tier={t}
-                    groups={groups}
+                    builds={builds}
                     onDone={(p) => {
                       if (!p.name.trim()) remove(t.id);
                       else patch(t.id, p);
@@ -148,14 +148,14 @@ export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
   );
 }
 
-function GroupRow({
-  group,
+function BuildRow({
+  build,
   count,
   onAddTier,
   onEdit,
   onRemove,
 }: {
-  group: OutcomeTierGroup;
+  build: Build;
   count: number;
   onAddTier: () => void;
   onEdit: () => void;
@@ -166,25 +166,25 @@ function GroupRow({
       <td colSpan={TIER_COLUMNS}>
         <span className="row row--between">
           <span className="row" style={{ gap: 8 }}>
-            <span className="tiers__group-name">{group.name}</span>
-            {count === 0 && <span className="dim">no tiers yet</span>}
+            <span className="tiers__group-name">{build.name}</span>
+            {count === 0 && <span className="dim">no searches yet</span>}
           </span>
           <span className="row" style={{ gap: 2 }}>
             <button type="button" className="btn btn--ghost btn--sm" onClick={onAddTier}>
-              <IconPlus /> Tier
+              <IconPlus /> Search
             </button>
             <button
               type="button"
               className="btn btn--ghost btn--sm btn--icon"
-              title="Rename group"
+              title="Rename build"
               onClick={onEdit}
             >
               <IconEdit />
             </button>
             <ConfirmButton
               className="btn btn--ghost btn--sm btn--icon btn--danger"
-              title="Remove this heading — its tiers stay, ungrouped"
-              confirmText="Ungroup?"
+              title="Remove this build — its searches stay, as the craft's own"
+              confirmText="Remove?"
               onConfirm={onRemove}
             >
               <IconX />
@@ -196,17 +196,17 @@ function GroupRow({
   );
 }
 
-/** Group name; Enter or blur commits, Escape cancels. An empty name removes the heading. */
-function GroupEditRow({
-  group,
+/** Build name; Enter or blur commits, Escape cancels. An empty name removes the build. */
+function BuildEditRow({
+  build,
   onDone,
   onCancel,
 }: {
-  group: OutcomeTierGroup;
+  build: Build;
   onDone: (name: string) => void;
   onCancel: () => void;
 }) {
-  const [name, setName] = useState(group.name);
+  const [name, setName] = useState(build.name);
   // Escape unmounts the field; a blur that follows must not commit.
   const cancelled = useRef(false);
   return (
@@ -214,9 +214,9 @@ function GroupEditRow({
       <td colSpan={TIER_COLUMNS}>
         <input
           className="input input--sm"
-          placeholder="Group name — e.g. “Armour base”"
+          placeholder="Build name — e.g. “Armour/Evasion gloves”"
           value={name}
-          // biome-ignore lint/a11y/noAutofocus: a new group is named right away
+          // biome-ignore lint/a11y/noAutofocus: a new build is named right away
           autoFocus
           style={{ minWidth: 260 }}
           onChange={(e) => setName(e.target.value)}

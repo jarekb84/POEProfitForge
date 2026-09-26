@@ -20,7 +20,7 @@ import { gradeIsStale, gradeItem, gradeWithRules } from "./grade";
 import { SeedFromBase } from "./SeedFromBase";
 import { useGradingWeights } from "./weights.repo";
 
-export function ResearchTab({ craft, items }: { craft: Craft; items: Item[] }) {
+export function ModifiersTab({ craft, items }: { craft: Craft; items: Item[] }) {
   const ready = useKnowledge();
   const toast = useToast();
   const weights = useGradingWeights();

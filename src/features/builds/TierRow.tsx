@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
-import type { ListingCount, OutcomeTier, OutcomeTierGroup } from "@/domain/entities";
+import type { Build, CountReading, OutcomeTier } from "@/domain/entities";
 import { DIVINE, freeze, type Money } from "@/domain/money";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { IconEdit, IconExternal, IconX } from "@/ui/icons";
@@ -7,7 +7,7 @@ import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
 import { ageDays, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 
-/** One outcome tier at rest (link, name, listings, price, re-check) and in edit mode. */
+/** One trade search at rest (link, name, listings, price, re-check) and in edit mode. */
 
 export const TIER_COLUMNS = 6;
 
@@ -15,7 +15,7 @@ const COUNT = new Intl.NumberFormat();
 const NO_PRICE: Money = { amount: 0, currency: DIVINE };
 
 /** "1,234" */
-export function formatListings(l: ListingCount): string {
+export function formatListings(l: CountReading): string {
   return COUNT.format(l.count);
 }
 
@@ -197,7 +197,7 @@ export function TierRow({
           <button
             type="button"
             className="btn btn--ghost btn--sm btn--icon"
-            title="Edit name, link and group"
+            title="Edit name, link and build"
             onClick={onEdit}
           >
             <IconEdit />
@@ -205,7 +205,7 @@ export function TierRow({
           <button
             type="button"
             className="btn btn--ghost btn--sm btn--icon btn--danger"
-            title="Remove tier"
+            title="Remove search"
             onClick={onRemove}
           >
             <IconX />
@@ -217,18 +217,18 @@ export function TierRow({
 }
 
 /**
- * Name → Tab → trade link → Tab → listed → Tab → price (→ base → group); Enter or
+ * Name → Tab → trade link → Tab → listed → Tab → price (→ base → build); Enter or
  * Done commits, Escape cancels. A new tier is fully recorded in one pass; on
  * an existing one, empty count and price keep the last reading.
  */
 export function TierEditRow({
   tier,
-  groups,
+  builds,
   onDone,
   onCancel,
 }: {
   tier: OutcomeTier;
-  groups: OutcomeTierGroup[];
+  builds: Build[];
   onDone: (p: Partial<OutcomeTier> & { name: string }) => void;
   onCancel: () => void;
 }) {
@@ -237,14 +237,14 @@ export function TierEditRow({
   const [url, setUrl] = useState(tier.tradeUrl ?? "");
   const [count, setCount] = useState("");
   const [price, setPrice] = useState<Money>(NO_PRICE);
-  const [groupId, setGroupId] = useState(tier.groupId ?? "");
+  const [buildId, setBuildId] = useState(tier.buildId ?? "");
   const [base, setBase] = useState(tier.base ?? false);
   const done = () => {
     const u = url.trim();
     onDone({
       name: name.trim(),
       tradeUrl: u ? (/^https?:\/\//.test(u) ? u : `https://${u}`) : undefined,
-      groupId: groupId || undefined,
+      buildId: buildId || undefined,
       base: base || undefined,
       ...reading(count, price),
     });
@@ -264,7 +264,7 @@ export function TierEditRow({
         <span className="row row--wrap" style={{ gap: 6 }} onKeyDown={keys} role="presentation">
           <input
             className="input input--sm grow"
-            placeholder="Tier name — e.g. “2P2S + rarity”"
+            placeholder="Search name — e.g. “2P2S + rarity”"
             value={name}
             // biome-ignore lint/a11y/noAutofocus: entering edit mode places the caret in the name
             autoFocus
@@ -297,17 +297,17 @@ export function TierEditRow({
             />
             <span className="dim">base</span>
           </label>
-          {groups.length > 0 && (
+          {builds.length > 0 && (
             <select
               className="input input--sm"
-              value={groupId}
-              title="Group this tier sits under"
-              onChange={(e) => setGroupId(e.target.value)}
+              value={buildId}
+              title="Build this search belongs to"
+              onChange={(e) => setBuildId(e.target.value)}
             >
-              <option value="">No group</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
+              <option value="">No build</option>
+              {builds.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
                 </option>
               ))}
             </select>

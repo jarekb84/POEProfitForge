@@ -11,7 +11,7 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
 export const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 /**
  * League stamped onto batches and snapshots that predate the league field
@@ -112,6 +112,39 @@ export function applySchema(db: Dexie): void {
     .upgrade(async (tx) => {
       await tx.table("variants").toCollection().modify(quantifySituational);
     });
+  // v6 (builds): outcome tier groups become builds — `tierGroups` is
+  // `builds`, a tier's `groupId` its `buildId`. Mirrored for backups in
+  // `migrateBackup`.
+  db.version(6)
+    .stores({
+      crafts: "id, name, archived, updatedAt",
+      variants: "id, craftId, archived, updatedAt",
+      batches: "id, craftId, variantId, stage, number, league, createdAt",
+      items: "id, batchId, variantId, craftId, status, updatedAt",
+      snapshots: "id, takenAt, league",
+      settings: "key",
+    })
+    .upgrade(async (tx) => {
+      await tx.table("crafts").toCollection().modify(groupsToBuilds);
+    });
+}
+
+/** v5 → v6 for one craft row: `tierGroups` → `builds`, each tier's `groupId` → `buildId`. In place, idempotent. */
+export function groupsToBuilds(craft: {
+  tierGroups?: unknown[];
+  builds?: unknown[];
+  outcomeTiers?: Array<{ groupId?: string; buildId?: string }>;
+}): void {
+  if (craft.tierGroups) {
+    craft.builds = [...(craft.builds ?? []), ...craft.tierGroups];
+    delete craft.tierGroups;
+  }
+  for (const t of craft.outcomeTiers ?? []) {
+    if (t.groupId !== undefined) {
+      t.buildId ??= t.groupId;
+      delete t.groupId;
+    }
+  }
 }
 
 /** v4 → v5 for one variant row: situational names become `{ currency, qty: 1 }`. In place, idempotent. */

@@ -1,6 +1,6 @@
 /**
  * The "is this still profitable?" math: what a variant costs per item *right
- * now* against what its outcome tiers last sold for. Both sides carry their
+ * now* against what its trade searches last sold for. Both sides carry their
  * observation dates because both rot independently. With a hit chance on
  * the variant, a tier's price is what a *hit* fetches, so it is weighed
  * against the cost of one hit (cost per attempt ÷ chance), not one attempt.

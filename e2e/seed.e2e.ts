@@ -15,7 +15,7 @@ test("seed from an item class and attribute flavour", async ({ page }) => {
 
   await page.fill("input[placeholder^='New craft']", "Seed craft");
   await page.keyboard.press("Enter");
-  await page.click("button.tab:has-text('Research')");
+  await page.click("button.tab:has-text('Modifiers')");
 
   const seedRow = page.locator(".row", { hasText: "Seed from base" }).last();
   const classPick = seedRow.locator("select").first();

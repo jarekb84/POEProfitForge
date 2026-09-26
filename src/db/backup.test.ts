@@ -171,6 +171,51 @@ describe("backup round trip", () => {
     expect(legacy.tables.variants[0]?.situational).toEqual(["Omen of Whittling"]);
   });
 
+  it("turns a schema-5 craft's tier groups into builds", async () => {
+    const legacy = {
+      app: "poe-profit-forge",
+      schemaVersion: 5,
+      exportedAt: "2026-09-26T00:00:00Z",
+      tables: {
+        crafts: [
+          {
+            id: "c1",
+            name: "Gloves",
+            links: [],
+            desiredMods: [],
+            tierGroups: [{ id: "g1", name: "Armour/Evasion" }],
+            outcomeTiers: [
+              { id: "t1", name: "2 good", groupId: "g1" },
+              { id: "t2", name: "loose" },
+            ],
+            createdAt: "",
+            updatedAt: "",
+            archived: false,
+          },
+        ],
+        variants: [],
+        items: [],
+        settings: [],
+        batches: [],
+        snapshots: [],
+      },
+    };
+    const migrated = migrateBackup(validateBackup(legacy));
+    const craft = migrated.tables.crafts[0] as Record<string, unknown>;
+    expect(craft.builds).toEqual([{ id: "g1", name: "Armour/Evasion" }]);
+    expect(craft).not.toHaveProperty("tierGroups");
+    expect(craft.outcomeTiers).toEqual([
+      { id: "t1", name: "2 good", buildId: "g1" },
+      { id: "t2", name: "loose" },
+    ]);
+    // The file itself is untouched.
+    expect(legacy.tables.crafts[0]?.outcomeTiers[0]).toHaveProperty("groupId", "g1");
+
+    const d = freshDb();
+    await importBackup(d, legacy, "replace");
+    expect((await d.crafts.get("c1"))?.outcomeTiers[0]?.buildId).toBe("g1");
+  });
+
   it("round-trips the league on batches and snapshots", async () => {
     const a = freshDb();
     await a.batches.add({
