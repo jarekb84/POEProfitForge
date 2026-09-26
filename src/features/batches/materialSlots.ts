@@ -9,7 +9,7 @@ import type { CurrencyName } from "@/domain/money";
 
 export interface MaterialSlot {
   currency: CurrencyName;
-  /** How many one click applies: 1 for standard materials, the configured qty for situational. */
+  /** How many one click applies: the plan's qty (situational wins when listed in both). */
   step: number;
   /** Applied so far on this item. */
   qty: number;
@@ -26,7 +26,8 @@ export function materialSlots(
   const add = (currency: CurrencyName, step: number, kind: MaterialSlot["kind"]) => {
     if (!slots.has(currency)) slots.set(currency, { currency, step, qty: 0, divine: 0, kind });
   };
-  for (const s of variant.standard) add(s.currency, 1, "standard");
+  // One click on a row applies what the plan gives every item: 20 scraps, not 1.
+  for (const s of variant.standard) add(s.currency, Math.max(1, s.qty), "standard");
   for (const s of variant.situational) {
     const step = Math.max(1, s.qty);
     const standard = slots.get(s.currency);

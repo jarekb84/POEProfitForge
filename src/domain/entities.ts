@@ -119,7 +119,7 @@ export interface Variant {
   notes?: string;
   /** Variant-specific base searches. When empty, the craft's base links apply. */
   baseLinks: RefLink[];
-  /** What every item normally gets. Bulk-apply uses this. */
+  /** What every item normally gets: "apply plan" gives each item `qty`, and so does one click on its row. */
   standard: MaterialPlanEntry[];
   /**
    * Things sometimes used on good rolls. One click away, never searched for.

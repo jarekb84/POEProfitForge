@@ -32,7 +32,7 @@ describe("materialSlots", () => {
     expect(order([app("Omen of Whittling", 1), app("Regal Orb", 1)])).toEqual(before);
   });
 
-  it("totals what was applied per material and clicks situational ones by their step", () => {
+  it("totals what was applied per material and clicks each by its planned qty", () => {
     const slots = materialSlots(variant, [
       app("Armourer's Scrap", 5, 0.001),
       app("Armourer's Scrap", 4, 0.002),
@@ -42,6 +42,8 @@ describe("materialSlots", () => {
     expect(scrap).toMatchObject({ step: 5, qty: 9, kind: "situational" });
     expect(scrap?.divine).toBeCloseTo(0.013);
     expect(slots.find((s) => s.currency === "Regal Orb")).toMatchObject({ step: 1, qty: 0 });
+    // A standard material clicks by its plan qty too, the same as "apply plan" gives each item.
+    expect(slots.find((s) => s.currency === "Exalted Orb")).toMatchObject({ step: 3, qty: 3 });
   });
 
   it("lists a material applied outside the plan after the plan's own", () => {

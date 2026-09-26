@@ -152,7 +152,7 @@ function VariantDetail({
             entries={variant.standard}
             onChange={(standard) => updateVariant(variant.id, { standard })}
             minQty={0}
-            qtyTitle="How many each item gets when the plan is applied"
+            qtyTitle="How many each item gets — by “Apply plan to all”, or one click on the item"
           />
         </div>
         <div className="inset stack">
