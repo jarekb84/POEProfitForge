@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
+import { costPerHit } from "@/features/variants/projectedCost";
 import { recentAverageBaseCost, variantSpread } from "./spread";
 
 const craft: Craft = {
@@ -73,6 +74,28 @@ describe("variantSpread", () => {
     expect(s.tiers[0]?.observedAt).toBe("2026-09-10T00:00:00Z");
     expect(s.tiers[1]?.multiple).toBeUndefined();
     expect(s.costObservedAt).toBe(snapshot.takenAt);
+  });
+
+  it("weighs a hit's price against the cost of one hit, not one attempt", () => {
+    const s = variantSpread(
+      craft,
+      { ...variant, baseEstimate: { amount: 200, currency: "Exalted Orb" }, hitChance: 0.2 },
+      [],
+      snapshot,
+    );
+    // 1 div an attempt, one in five hits: 5 div a hit, and the 5 div tier only breaks even.
+    expect(s.costDivine).toBeCloseTo(1);
+    expect(s.costPerHitDivine).toBeCloseTo(5);
+    expect(s.tiers[0]?.multiple).toBeCloseTo(1);
+    expect(s.tiers[0]?.marginDivine).toBeCloseTo(0);
+    // Without a chance every attempt is a hit, and nothing is divided.
+    expect(variantSpread(craft, variant, [], snapshot).costPerHitDivine).toBeUndefined();
+  });
+
+  it("puts 4 div at a 21 % hit chance at about 19 div a hit", () => {
+    expect(costPerHit(4, 0.21)).toBeCloseTo(19.05, 2);
+    expect(costPerHit(4, undefined)).toBeUndefined();
+    expect(costPerHit(4, 0)).toBeUndefined();
   });
 
   it("falls back to recent batches for the base cost", () => {

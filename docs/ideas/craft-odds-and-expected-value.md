@@ -15,6 +15,15 @@ Distilled from a long voice memo (2026-09-24) written after about a month and
 > sellable result, what that costs on average, and whether the expected
 > return beats it. Right now I craft on vibes.
 
+## Shipped so far (2026-09-26): a hit chance you type
+
+Before any of the stages below: a variant takes an optional **hit chance**
+(a Craft of Exile estimate, e.g. 21 %). The Profitability tab then shows
+chance of a hit and **cost per hit** (cost per attempt ÷ chance) under the
+variant's costs, and weighs each tier's price against the cost per hit
+rather than per attempt. Stage 1 would measure that chance from history
+instead of asking for it.
+
 ## What the month of data says
 
 - **Arc / mana-stacker rings is the only consistent earner** (~70–100 div

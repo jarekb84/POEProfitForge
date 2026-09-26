@@ -3,6 +3,7 @@ import { href } from "@/app/router";
 import type { Craft, Item, Variant } from "@/domain/entities";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
+import { formatChance } from "@/features/variants/projectedCost";
 import { MoneyText } from "@/ui/money";
 import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { OutcomeTiersPanel } from "./OutcomeTiersPanel";
@@ -92,7 +93,7 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
               tone={best.multiple >= 2 ? "gain" : best.multiple >= 1 ? "warn" : "loss"}
               title={`Best tier: ${best.tier.name}`}
             >
-              up to {best.multiple.toFixed(1)}× cost
+              up to {best.multiple.toFixed(1)}× cost{s.costPerHitDivine !== undefined && " per hit"}
             </Pill>
           )}
         </div>
@@ -135,12 +136,35 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
                   <b>Total</b>
                 </td>
                 <td className="r">
-                  <MoneyText divine={s.costDivine} size="lg" />
+                  <MoneyText
+                    divine={s.costDivine}
+                    size={s.costPerHitDivine === undefined ? "lg" : undefined}
+                  />
                 </td>
                 <td className="warn">
                   {s.missing.length > 0 ? `unpriced: ${s.missing.join(", ")}` : ""}
                 </td>
               </tr>
+              {s.costPerHitDivine !== undefined && s.variant.hitChance !== undefined && (
+                <>
+                  <tr>
+                    <td>Chance of a hit</td>
+                    <td className="r num">{formatChance(s.variant.hitChance)}</td>
+                    <td className="dim">
+                      ≈ {(1 / s.variant.hitChance).toFixed(1)} attempts per hit
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Cost per hit</b>
+                    </td>
+                    <td className="r">
+                      <MoneyText divine={s.costPerHitDivine} size="lg" />
+                    </td>
+                    <td className="dim">tier prices are weighed against this</td>
+                  </tr>
+                </>
+              )}
             </tbody>
           </table>
         </div>

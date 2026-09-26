@@ -1,12 +1,14 @@
 /**
  * The "is this still profitable?" math: what a variant costs per item *right
  * now* against what its outcome tiers last sold for. Both sides carry their
- * observation dates because both rot independently.
+ * observation dates because both rot independently. With a hit chance on
+ * the variant, a tier's price is what a *hit* fetches, so it is weighed
+ * against the cost of one hit (cost per attempt ÷ chance), not one attempt.
  */
 import type { Craft, Item, OutcomeTier, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemBaseCost } from "@/domain/entities";
 import { ratio } from "@/domain/money";
-import { projectVariantCost } from "@/features/variants/projectedCost";
+import { costPerHit, projectVariantCost } from "@/features/variants/projectedCost";
 
 export interface TierSpread {
   tier: OutcomeTier;
@@ -19,14 +21,17 @@ export interface TierSpread {
    * there is not a divine here).
    */
   observedLeague?: string;
-  /** price / cost — the multiple the craft returns if the result lands in this tier. */
+  /** price / cost (per hit when the variant has a hit chance). */
   multiple: number | undefined;
   marginDivine: number | undefined;
 }
 
 export interface VariantSpread {
   variant: Variant;
+  /** One attempt: materials + base. */
   costDivine: number;
+  /** One hit on average: `costDivine / variant.hitChance`; absent without a chance. */
+  costPerHitDivine: number | undefined;
   materialsDivine: number;
   baseDivine: number | undefined;
   /** Where the base figure came from. */
@@ -65,6 +70,8 @@ export function variantSpread(
     }
   }
   const costDivine = projected.materialsDivine + (baseDivine ?? 0);
+  const costPerHitDivine = costPerHit(costDivine, variant.hitChance);
+  const against = costPerHitDivine ?? costDivine;
   const tiers: TierSpread[] = craft.outcomeTiers.map((tier) => {
     const priceDivine = tier.observed?.price.divine;
     const observedLeague = tier.observed
@@ -78,13 +85,14 @@ export function variantSpread(
       priceDivine,
       observedAt: tier.observed?.at,
       observedLeague: foreign ? observedLeague : undefined,
-      multiple: comparable ? ratio(priceDivine, costDivine) : undefined,
-      marginDivine: comparable ? priceDivine - costDivine : undefined,
+      multiple: comparable ? ratio(priceDivine, against) : undefined,
+      marginDivine: comparable ? priceDivine - against : undefined,
     };
   });
   return {
     variant,
     costDivine,
+    costPerHitDivine,
     materialsDivine: projected.materialsDivine,
     baseDivine,
     baseSource,
