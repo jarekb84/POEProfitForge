@@ -124,6 +124,11 @@ export interface Variant {
   situational: MaterialPlanEntry[];
   /** Typical cost of a base, for projections. Live-converted, never frozen. */
   baseEstimate?: Money;
+  /**
+   * Estimated share of attempts that land the target, 0–1 (0.21 from a Craft
+   * of Exile run). Absent = every attempt is a hit.
+   */
+  hitChance?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   archived: boolean;

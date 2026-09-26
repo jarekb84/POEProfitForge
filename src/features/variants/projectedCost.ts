@@ -63,3 +63,13 @@ export function projectVariantCost(variant: Variant, rates: Rates | undefined): 
   }
   return { materials, materialsDivine: total, baseDivine, totalDivine, missing };
 }
+
+/** What one hit costs on average: attempts per hit × cost per attempt. Undefined without a chance. */
+export function costPerHit(costDivine: number, hitChance: number | undefined): number | undefined {
+  return hitChance !== undefined && hitChance > 0 ? costDivine / hitChance : undefined;
+}
+
+/** 0.21 → "21 %", 0.125 → "12.5 %". */
+export function formatChance(hitChance: number): string {
+  return `${Math.round(hitChance * 1000) / 10} %`;
+}

@@ -8,11 +8,11 @@ import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
 import type { ProfitLine } from "@/features/summary/profit";
 import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
-import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
+import { ConfirmButton, InlineText, NotesField, NumberField } from "@/ui/inputs";
 import { MoneyInput, MoneyText } from "@/ui/money";
 import { CurrencyIcon, Island, ListRow } from "@/ui/primitives";
 import { PlanEditor } from "./PlanEditor";
-import { projectVariantCost } from "./projectedCost";
+import { costPerHit, formatChance, projectVariantCost } from "./projectedCost";
 import { deleteVariant, duplicateVariant, updateVariant } from "./variant.repo";
 
 export function VariantCard({
@@ -95,6 +95,12 @@ export function VariantCard({
         title="Projected per-item cost at current prices (materials + base estimate)"
       >
         ≈ <MoneyText divine={cost.totalDivine} /> / item
+        {variant.hitChance !== undefined && (
+          <span title={`${formatChance(variant.hitChance)} of attempts hit the target`}>
+            {" "}
+            · <MoneyText divine={costPerHit(cost.totalDivine, variant.hitChance) ?? 0} /> / hit
+          </span>
+        )}
         {cost.missing.length > 0 && (
           <span className="warn"> (unpriced: {cost.missing.length})</span>
         )}
@@ -174,9 +180,38 @@ function VariantDetail({
             onChange={(baseEstimate: Money) => updateVariant(variant.id, { baseEstimate })}
           />
         </span>
+        <span
+          className="row"
+          style={{ gap: 6 }}
+          title="How often one attempt lands the target (a Craft of Exile estimate). Empty = every attempt counts."
+        >
+          <span className="label">Hit chance</span>
+          <NumberField
+            value={
+              variant.hitChance === undefined
+                ? undefined
+                : Math.round(variant.hitChance * 1000) / 10
+            }
+            min={0}
+            width={56}
+            placeholder="100"
+            suffix={<span className="dim">%</span>}
+            onCommit={(pct) =>
+              updateVariant(variant.id, {
+                hitChance: pct !== undefined && pct > 0 && pct < 100 ? pct / 100 : undefined,
+              })
+            }
+          />
+        </span>
         <span className="row" style={{ gap: 6 }}>
           <span className="label">Projected / item</span>
           <MoneyText divine={cost.totalDivine} size="lg" />
+          {variant.hitChance !== undefined && (
+            <>
+              <span className="label">/ hit</span>
+              <MoneyText divine={costPerHit(cost.totalDivine, variant.hitChance) ?? 0} size="lg" />
+            </>
+          )}
           <button
             type="button"
             className="btn btn--ghost btn--sm"
