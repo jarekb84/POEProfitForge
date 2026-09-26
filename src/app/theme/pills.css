@@ -157,3 +157,13 @@
   font-size: 9px;
   font-weight: 700;
 }
+
+/* Reference-link pills: the pencil waits for a hover, like click-to-edit text. */
+.link-pill__edit {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.link-pill:hover .link-pill__edit,
+.link-pill:focus-within .link-pill__edit {
+  opacity: 1;
+}

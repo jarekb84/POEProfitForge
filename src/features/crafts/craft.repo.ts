@@ -43,6 +43,11 @@ export function makeLink(kind: LinkKind, label: string, url: string): RefLink {
   };
 }
 
+/** The same link, relabelled or re-pointed; a blank label falls back to the URL as on create. */
+export function editLink(link: RefLink, label: string, url: string): RefLink {
+  return { ...makeLink(link.kind, label, url), id: link.id };
+}
+
 const allCrafts = sharedLiveQuery(() => db.crafts.orderBy("updatedAt").reverse().toArray());
 
 export function useCrafts(): Craft[] | undefined {
