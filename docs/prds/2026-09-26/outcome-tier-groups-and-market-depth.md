@@ -2,7 +2,7 @@
 title: Outcome tier groups and market depth
 created: 2026-09-26 12:10 CDT
 source: verbal request while setting up a new craft with several permutations
-status: implemented 2026-09-26
+status: implemented 2026-09-26; groups renamed to builds by builds.md
 builds-on: docs/prds/2026-09-17/craft-profitability-tracker.md
 ---
 

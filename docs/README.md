@@ -25,4 +25,5 @@
 | 2026-09-21 | [Modifier classes — premium, good, okay, filler, trash](prds/2026-09-21/modifier-classes.md) | implemented |
 | 2026-09-23 | [Feedback round 4 — daily summary, in-place materials, speed](prds/2026-09-23/feedback-round-4.md) | implemented |
 | 2026-09-24 | [Idea: craft odds and expected value](ideas/craft-odds-and-expected-value.md) | idea |
-| 2026-09-26 | [Outcome tier groups and market depth](prds/2026-09-26/outcome-tier-groups-and-market-depth.md) | implemented |
+| 2026-09-26 | [Outcome tier groups and market depth](prds/2026-09-26/outcome-tier-groups-and-market-depth.md) | implemented; groups are builds now |
+| 2026-09-26 | [Builds — searches, variants and wish lists per build](prds/2026-09-26/builds.md) | implemented (first pass) |

@@ -86,6 +86,8 @@ reject a paste; accept it with `warnings`.
 | Market prices | `src/features/prices/source.ts` (+ `poeNinja.ts`) | Through the Cloudflare Worker in `worker/` (Vite dev proxy locally). Swap sources here only. |
 | Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
 | Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
+| Which wish list grades an item | `src/features/grading/rules.ts` (`rulesFor`, writes via `wishlist.repo.ts`) | The variant's build's own list when it has one, else the craft's. Never read `craft.desiredMods` to grade. |
+| What a variant reads from its build | `src/features/builds/bound.ts` | Base search links and base price, read live — never copied onto the variant. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
 | Live whole-table data | `src/db/live.ts` | One Dexie subscription per query, shared by every reader, kept warm 30 s after the last one leaves; dropped (never served stale) after that. |
 | Long lists and tables | `src/ui/VirtualList.tsx` | Virtualized against the app's `[data-scroll-root]`; rows measure themselves; `reveal` scrolls to a row by key. |
@@ -114,7 +116,8 @@ path and asserts the money at each step; it is the only test that sees the
 friction budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
 from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
 the lists stay virtual while a paste still reaches the bottom row.
-`e2e/tiers.e2e.ts` covers outcome-tier groups and the one-pass listed/price entry. Shared
+`e2e/tiers.e2e.ts` covers searches under a build and the one-pass listed/price entry;
+`e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.
