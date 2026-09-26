@@ -3,8 +3,10 @@ import { href } from "@/app/router";
 import type { Craft } from "@/domain/entities";
 import { formatChance } from "@/features/variants/projectedCost";
 import { BuildPill } from "@/features/variants/VariantCard";
+import { IconPlus } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
 import { Pill, shortDate, stalenessClass } from "@/ui/primitives";
+import { newBuildVariant } from "./openBuildVariant";
 import type { CostLine, SpreadSection, TierSpread, VariantSpread } from "./spread";
 import { formatListings } from "./TierRow";
 
@@ -56,7 +58,7 @@ export function SpreadCard({ craft, spread: s }: { craft: Craft; spread: Variant
             </thead>
             {s.sections.map((sec) => (
               <tbody key={sec.build?.id ?? "craft"}>
-                {sec.build && <SectionHeading section={sec} card={s} />}
+                {sec.build && <SectionHeading craft={craft} section={sec} card={s} />}
                 {sec.tiers.map((t) => (
                   <SpreadTierRow key={t.tier.id} t={t} />
                 ))}
@@ -170,27 +172,47 @@ const against = (c: CostLine) => c.costPerHitDivine ?? c.costDivine;
  * its own base search makes it cost something else than the card's total —
  * that cost, since its multiples are against it.
  */
-function SectionHeading({ section: sec, card }: { section: SpreadSection; card: VariantSpread }) {
+function SectionHeading({
+  craft,
+  section: sec,
+  card,
+}: {
+  craft: Craft;
+  section: SpreadSection;
+  card: VariantSpread;
+}) {
   const build = sec.build;
   if (!build) return null;
   const differs = Math.abs(against(sec) - against(card)) > 1e-9;
   return (
     <tr className="tiers__group">
       <td colSpan={SPREAD_COLUMNS}>
-        <span className="row row--wrap" style={{ gap: 10 }}>
-          <span className="tiers__group-name">{build.name}</span>
-          {build.characters && (
-            <span className="subtle">{formatListings(build.characters)} characters</span>
-          )}
-          {differs && (
-            <span
-              className="subtle"
-              title={`Base from ${sec.baseSource}; this build's multiples are against this cost`}
+        <span className="row row--wrap row--between" style={{ gap: 10 }}>
+          <span className="row row--wrap" style={{ gap: 10 }}>
+            <span className="tiers__group-name">{build.name}</span>
+            {build.characters && (
+              <span className="subtle">{formatListings(build.characters)} characters</span>
+            )}
+            {differs && (
+              <span
+                className="subtle"
+                title={`Base from ${sec.baseSource}; this build's multiples are against this cost`}
+              >
+                base {sec.baseDivine !== undefined ? <MoneyText divine={sec.baseDivine} /> : "?"} ·{" "}
+                <MoneyText divine={against(sec)} />
+                {sec.costPerHitDivine !== undefined ? " / hit" : " / item"}
+              </span>
+            )}
+          </span>
+          {!card.build && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              title={`Copy “${card.variant.name}” into a variant crafting for ${build.name} only`}
+              onClick={() => newBuildVariant(craft, build, card.variant)}
             >
-              base {sec.baseDivine !== undefined ? <MoneyText divine={sec.baseDivine} /> : "?"} ·{" "}
-              <MoneyText divine={against(sec)} />
-              {sec.costPerHitDivine !== undefined ? " / hit" : " / item"}
-            </span>
+              <IconPlus /> Own variant
+            </button>
           )}
         </span>
       </td>

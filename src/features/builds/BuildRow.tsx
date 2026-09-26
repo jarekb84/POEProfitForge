@@ -1,25 +1,33 @@
 // A build's heading row over its searches, at rest and while being named.
 import { useRef, useState } from "react";
-import type { Build } from "@/domain/entities";
+import { href } from "@/app/router";
+import type { Build, Variant } from "@/domain/entities";
 import { LinksBar } from "@/features/crafts/LinksBar";
-import { IconEdit, IconPlus, IconX } from "@/ui/icons";
+import { IconArrowRight, IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { stalenessClass } from "@/ui/primitives";
 import { CountInput, countReading, formatListings, TIER_COLUMNS } from "./TierRow";
 
 export function BuildRow({
   build,
+  craftId,
   count,
+  variants,
   onPatch,
   onAddTier,
+  onAddVariant,
   onEdit,
   onRemove,
 }: {
   build: Build;
+  craftId: string;
   /** How many searches sit under it. */
   count: number;
+  /** The variants bound to it. */
+  variants: Variant[];
   onPatch: (p: Partial<Build>) => void;
   onAddTier: () => void;
+  onAddVariant: () => void;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -45,10 +53,28 @@ export function BuildRow({
               compact
             />
             {count === 0 && <span className="dim">no searches yet</span>}
+            {variants.map((v) => (
+              <a
+                key={v.id}
+                className="subtle"
+                href={href({ view: "craft", craftId, tab: "variants", focus: v.id })}
+                title="The variant crafting for this build"
+              >
+                <IconArrowRight width={12} height={12} /> {v.name}
+              </a>
+            ))}
           </span>
           <span className="row" style={{ gap: 2 }}>
             <button type="button" className="btn btn--ghost btn--sm" onClick={onAddTier}>
               <IconPlus /> Search
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={onAddVariant}
+              title="A variant crafting for this build — a copy of the general plan, with this build's base search"
+            >
+              <IconPlus /> Variant
             </button>
             <button
               type="button"
@@ -60,7 +86,7 @@ export function BuildRow({
             </button>
             <ConfirmButton
               className="btn btn--ghost btn--sm btn--icon btn--danger"
-              title="Remove this build — its searches stay, as the craft's own"
+              title="Remove this build — its searches stay, as the craft's own; its variants craft for every build"
               confirmText="Remove?"
               onConfirm={onRemove}
             >

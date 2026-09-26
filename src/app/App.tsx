@@ -37,7 +37,7 @@ function Page({ route }: { route: Route }) {
     case "crafts":
       return <CraftsPage />;
     case "craft":
-      return <CraftPage craftId={route.craftId} tab={route.tab} />;
+      return <CraftPage craftId={route.craftId} tab={route.tab} focus={route.focus} />;
     case "batch":
       return <BatchPage batchId={route.batchId} />;
     case "inventory":

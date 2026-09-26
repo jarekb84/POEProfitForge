@@ -51,7 +51,7 @@ export function BuildsTab({
 
   return (
     <>
-      <SearchesPanel craft={craft} />
+      <SearchesPanel craft={craft} variants={variants} />
       <Panel
         flourish
         title="Still profitable?"

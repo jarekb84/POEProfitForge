@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Batch, Craft, Variant } from "@/domain/entities";
 import { BatchLists } from "@/features/batches/BatchList";
 import { baseLinksFor, buildOf } from "@/features/builds/bound";
@@ -45,9 +45,14 @@ export function VariantCard({
     [variant, rates, buildBase],
   );
   const links = baseLinksFor(craft, variant);
+  const rowId = `variant-${variant.id}`;
+  useEffect(() => {
+    if (initiallyOpen) document.getElementById(rowId)?.scrollIntoView({ block: "start" });
+  }, [initiallyOpen, rowId]);
 
   return (
     <ListRow
+      id={rowId}
       open={open}
       onToggle={() => setOpen((o) => !o)}
       actions={

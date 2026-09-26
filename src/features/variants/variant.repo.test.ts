@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { db } from "@/db/schema";
+import type { Craft, Variant } from "@/domain/entities";
+import { createVariantForBuild } from "./variant.repo";
+
+const general: Variant = {
+  id: "gen",
+  craftId: "c",
+  name: "Scraps, rune, regal, exalt",
+  baseLinks: [{ id: "l", kind: "base", label: "any base", url: "https://x" }],
+  standard: [{ currency: "Regal Orb", qty: 1 }],
+  situational: [{ currency: "Exalted Orb", qty: 1 }],
+  baseEstimate: { amount: 30, currency: "Exalted Orb" },
+  hitChance: 0.21,
+  createdAt: "",
+  updatedAt: "",
+  archived: false,
+};
+const craft = (baseSearch: boolean): Craft => ({
+  id: "c",
+  name: "Gloves",
+  links: [],
+  desiredMods: [],
+  builds: [{ id: "ae", name: "Armour/Evasion" }],
+  outcomeTiers: baseSearch
+    ? [
+        {
+          id: "b",
+          name: "AR/EV base",
+          buildId: "ae",
+          base: true,
+          tradeUrl: "https://trade/b",
+          observed: {
+            price: { amount: 1, currency: "Divine Orb", divine: 1, snapshotId: "s" },
+            at: "",
+          },
+        },
+      ]
+    : [],
+  createdAt: "",
+  updatedAt: "",
+  archived: false,
+});
+const build = { id: "ae", name: "Armour/Evasion" };
+
+describe("a variant for a build", () => {
+  beforeEach(async () => {
+    await db.variants.clear();
+  });
+
+  it("copies the general plan and leaves the base to the build's search", async () => {
+    const v = await createVariantForBuild(craft(true), build, general);
+    expect(v).toMatchObject({
+      buildId: "ae",
+      name: "Scraps, rune, regal, exalt — Armour/Evasion",
+      standard: general.standard,
+      situational: general.situational,
+      hitChance: 0.21,
+      baseLinks: [],
+    });
+    expect(v.baseEstimate).toBeUndefined();
+    expect(v.id).not.toBe(general.id);
+    expect(await db.variants.get(v.id)).toEqual(v);
+  });
+
+  it("keeps the copied base links and estimate when the build has no base search", async () => {
+    const v = await createVariantForBuild(craft(false), build, general);
+    expect(v.baseEstimate).toEqual(general.baseEstimate);
+    expect(v.baseLinks).toHaveLength(1);
+    expect(v.baseLinks[0]?.id).not.toBe("l");
+  });
+
+  it("starts empty, named after the build, with nothing to copy", async () => {
+    const v = await createVariantForBuild(craft(true), build, undefined);
+    expect(v).toMatchObject({ name: "Armour/Evasion", buildId: "ae", standard: [] });
+  });
+});

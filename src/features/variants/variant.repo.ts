@@ -2,7 +2,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Variant } from "@/domain/entities";
+import type { Build, Craft, Variant } from "@/domain/entities";
+import { baseSearchesOf } from "@/features/builds/bound";
 
 export async function createVariant(craftId: string, name: string): Promise<Variant> {
   const ts = now();
@@ -36,6 +37,36 @@ export async function duplicateVariant(id: string): Promise<Variant | undefined>
   };
   await db.variants.add(copy);
   return copy;
+}
+
+/**
+ * A variant of the build's own, copied from `source` (the general plan) or
+ * empty. What the build supplies is left to it, read live: its base search
+ * replaces copied base links, and a priced one the copied estimate.
+ */
+export async function createVariantForBuild(
+  craft: Craft,
+  build: Build,
+  source: Variant | undefined,
+): Promise<Variant> {
+  const searches = baseSearchesOf(craft, build.id);
+  const ts = now();
+  const v: Variant = {
+    ...(source
+      ? structuredClone(source)
+      : { baseLinks: [], standard: [], situational: [], archived: false }),
+    id: newId(),
+    craftId: craft.id,
+    name: source ? `${source.name} — ${build.name}` : build.name,
+    buildId: build.id,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+  if (searches.some((t) => t.tradeUrl)) v.baseLinks = [];
+  else v.baseLinks = v.baseLinks.map((l) => ({ ...l, id: newId() }));
+  if (searches.some((t) => t.observed)) delete v.baseEstimate;
+  await db.variants.add(v);
+  return v;
 }
 
 export async function updateVariant(

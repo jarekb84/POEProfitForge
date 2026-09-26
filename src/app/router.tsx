@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
  */
 export type Route =
   | { view: "crafts" }
-  | { view: "craft"; craftId: string; tab?: string }
+  /** `focus`: what the tab should open and bring into view — a variant, a build's wish list. */
+  | { view: "craft"; craftId: string; tab?: string; focus?: string }
   | { view: "batch"; batchId: string }
   | { view: "inventory" }
   | { view: "summary"; craftId?: string }
@@ -14,10 +15,10 @@ export type Route =
 
 export function parse(hash: string): Route {
   const path = hash.replace(/^#\/?/, "");
-  const [head = "", a, b] = path.split("/");
+  const [head = "", a, b, c] = path.split("/");
   switch (head) {
     case "craft":
-      return a ? { view: "craft", craftId: a, tab: b } : { view: "crafts" };
+      return a ? { view: "craft", craftId: a, tab: b, focus: c } : { view: "crafts" };
     case "batch":
       return a ? { view: "batch", batchId: a } : { view: "crafts" };
     case "inventory":
@@ -36,7 +37,7 @@ export function href(route: Route): string {
     case "crafts":
       return "#/crafts";
     case "craft":
-      return `#/craft/${route.craftId}${route.tab ? `/${route.tab}` : ""}`;
+      return `#/craft/${route.craftId}${route.tab ? `/${route.tab}${route.focus ? `/${route.focus}` : ""}` : ""}`;
     case "batch":
       return `#/batch/${route.batchId}`;
     case "inventory":

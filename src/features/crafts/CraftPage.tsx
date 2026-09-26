@@ -26,7 +26,16 @@ const TABS: Tab[] = ["batches", "variants", "modifiers", "builds"];
 /** Tab slugs from before the rename, so old links and bookmarks still land. */
 const RENAMED: Record<string, Tab> = { research: "modifiers", profit: "builds" };
 
-export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
+export function CraftPage({
+  craftId,
+  tab,
+  focus,
+}: {
+  craftId: string;
+  tab?: string;
+  /** What the tab opens and brings into view (a variant id on Variants). */
+  focus?: string;
+}) {
   const craft = useCraft(craftId);
   const variants = useVariants(craftId);
   const allBatches = useBatchesForCraft(craftId);
@@ -148,6 +157,7 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
                 key={v.id}
                 craft={craft}
                 variant={v}
+                initiallyOpen={v.id === focus}
                 onStartBatch={startBatch && (() => startBatch(v))}
                 batches={(batches ?? []).filter((b) => b.variantId === v.id)}
                 byBatch={byBatch}

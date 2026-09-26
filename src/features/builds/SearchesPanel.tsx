@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { newId } from "@/db/ids";
-import type { Build, Craft, OutcomeTier } from "@/domain/entities";
+import type { Build, Craft, OutcomeTier, Variant } from "@/domain/entities";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { IconPlus } from "@/ui/icons";
 import { Empty, Panel } from "@/ui/primitives";
 import { BuildEditRow, BuildRow } from "./BuildRow";
+import { removeBuild } from "./build.repo";
 import { buildSections } from "./buildSections";
+import { generalVariant, newBuildVariant } from "./openBuildVariant";
 import { TierEditRow, TierRow } from "./TierRow";
 
 /**
@@ -16,7 +18,7 @@ import { TierEditRow, TierRow } from "./TierRow";
  * edit mode. Optional builds ("Armour/Evasion gloves", "Evasion gloves") hold
  * permutations side by side, each with its own searches.
  */
-export function SearchesPanel({ craft }: { craft: Craft }) {
+export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Variant[] }) {
   const [editingId, setEditingId] = useState<string>();
   const [editingBuildId, setEditingBuildId] = useState<string>();
   const builds = craft.builds ?? [];
@@ -39,14 +41,6 @@ export function SearchesPanel({ craft }: { craft: Craft }) {
   };
   const patchBuild = (id: string, p: Partial<Build>) =>
     setBuilds(builds.map((b) => (b.id === id ? { ...b, ...p } : b)));
-  /** Drops the build only; its searches stay, as the craft's own. */
-  const removeBuild = (id: string) =>
-    updateCraft(craft.id, {
-      builds: builds.filter((b) => b.id !== id),
-      outcomeTiers: craft.outcomeTiers.map((t) =>
-        t.buildId === id ? { ...t, buildId: undefined } : t,
-      ),
-    });
 
   const sections = buildSections(craft.outcomeTiers, (t) => t, builds);
 
@@ -98,22 +92,27 @@ export function SearchesPanel({ craft }: { craft: Craft }) {
                     build={build}
                     onDone={(name, p) => {
                       if (name) patchBuild(build.id, { ...p, name });
-                      else removeBuild(build.id);
+                      else removeBuild(craft.id, build.id);
                       setEditingBuildId(undefined);
                     }}
                     onCancel={() => {
-                      if (!build.name) removeBuild(build.id);
+                      if (!build.name) removeBuild(craft.id, build.id);
                       setEditingBuildId(undefined);
                     }}
                   />
                 ) : (
                   <BuildRow
                     build={build}
+                    craftId={craft.id}
                     count={rows.length}
+                    variants={variants.filter((v) => v.buildId === build.id)}
                     onPatch={(p) => patchBuild(build.id, p)}
                     onAddTier={() => addTier(build.id)}
+                    onAddVariant={() =>
+                      newBuildVariant(craft, build, generalVariant(craft, variants))
+                    }
                     onEdit={() => setEditingBuildId(build.id)}
-                    onRemove={() => removeBuild(build.id)}
+                    onRemove={() => removeBuild(craft.id, build.id)}
                   />
                 ))}
               {rows.map((t) =>
