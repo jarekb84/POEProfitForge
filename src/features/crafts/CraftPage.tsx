@@ -133,7 +133,9 @@ export function CraftPage({ craftId, tab }: { craftId: string; tab?: string }) {
         ]}
       />
 
-      {active === "modifiers" && <ModifiersTab craft={craft} items={items ?? []} />}
+      {active === "modifiers" && (
+        <ModifiersTab craft={craft} variants={variants ?? []} items={items ?? []} />
+      )}
       {active === "builds" && (
         <BuildsTab craft={craft} variants={variants ?? []} items={items ?? []} />
       )}

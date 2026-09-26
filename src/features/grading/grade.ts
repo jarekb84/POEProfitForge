@@ -35,7 +35,6 @@
  */
 import type {
   ClassCounts,
-  Craft,
   DesiredModifier,
   EffectiveClass,
   GradeMatch,
@@ -336,26 +335,29 @@ export function gradeWithRules(
   };
 }
 
-/** Grades against a craft's current rules. Undefined when the craft has no rules yet. */
+/**
+ * Grades against a wish list's current rules (`rulesFor` picks which).
+ * Undefined when the list is empty.
+ */
 export function gradeItem(
-  craft: Craft,
+  rules: GradeRules,
   item: ParsedItem,
   weights: GradingWeights = DEFAULT_WEIGHTS,
   lookups?: GradeLookups,
 ): GradeResult | undefined {
-  if (craft.desiredMods.length === 0) return undefined;
-  return gradeWithRules(craft, item, weights, lookups);
+  if (rules.desiredMods.length === 0) return undefined;
+  return gradeWithRules(rules, item, weights, lookups);
 }
 
 /** Stale: no grade where rules exist, a grade from before classes, or one under different rules. */
 export function gradeIsStale(
-  craft: Craft,
+  rules: GradeRules,
   grade: GradeResult | undefined,
   weights: GradingWeights = DEFAULT_WEIGHTS,
 ): boolean {
-  if (!grade) return craft.desiredMods.length > 0;
+  if (!grade) return rules.desiredMods.length > 0;
   if (!isClassGrade(grade)) return true;
-  return grade.rulesVersion !== rulesVersion(craft, weights);
+  return grade.rulesVersion !== rulesVersion(rules, weights);
 }
 
 /** False for a grade stored before modifier classes existed; such a grade shows as stale. */

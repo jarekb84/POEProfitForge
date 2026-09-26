@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { navigate } from "@/app/router";
 import { newId } from "@/db/ids";
-import type { Craft, DesiredModifier, Item } from "@/domain/entities";
+import type { Craft, DesiredModifier, Item, Variant } from "@/domain/entities";
 import { parseItemText, toTemplate } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { updateCraft } from "@/features/crafts/craft.repo";
@@ -17,19 +17,33 @@ import { useToast } from "@/ui/toast";
 import { DesiredModsTable, guessAffix } from "./DesiredModsTable";
 import { GradeExplain, GradePill } from "./GradeView";
 import { gradeIsStale, gradeItem, gradeWithRules } from "./grade";
+import { rulesFor } from "./rules";
 import { SeedFromBase } from "./SeedFromBase";
 import { useGradingWeights } from "./weights.repo";
 
-export function ModifiersTab({ craft, items }: { craft: Craft; items: Item[] }) {
+export function ModifiersTab({
+  craft,
+  variants,
+  items,
+}: {
+  craft: Craft;
+  variants: Variant[];
+  items: Item[];
+}) {
   const ready = useKnowledge();
   const toast = useToast();
   const weights = useGradingWeights();
   const [trial, setTrial] = useState<ParsedItem>();
   const [explain, setExplain] = useState(false);
 
+  // Each item is graded by its variant's wish list.
+  const rulesOf = useMemo(() => {
+    const byId = new Map(variants.map((v) => [v.id, v]));
+    return (item: Item) => rulesFor(craft, byId.get(item.variantId));
+  }, [craft, variants]);
   const stale = useMemo(
-    () => items.filter((i) => i.result && gradeIsStale(craft, i.grade, weights)),
-    [items, craft, weights],
+    () => items.filter((i) => i.result && gradeIsStale(rulesOf(i), i.grade, weights)),
+    [items, rulesOf, weights],
   );
 
   const setMods = (desiredMods: DesiredModifier[]) => updateCraft(craft.id, { desiredMods });
@@ -54,7 +68,7 @@ export function ModifiersTab({ craft, items }: { craft: Craft; items: Item[] }) 
     let n = 0;
     for (const it of stale) {
       if (!it.result) continue;
-      await setGrade(it.id, gradeItem(craft, it.result, weights));
+      await setGrade(it.id, gradeItem(rulesOf(it), it.result, weights));
       n++;
     }
     toast.notify(`Re-graded ${n} item${n === 1 ? "" : "s"}.`);

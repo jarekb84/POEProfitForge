@@ -45,7 +45,15 @@ describe("tagging a modifier from an item", () => {
 
     const strength = RESULT.modifiers[1] as NonNullable<(typeof RESULT.modifiers)[1]>;
     let n = 0;
-    await tagModifier(craft, stored, strength, "filler", DEFAULT_WEIGHTS, () => `id${++n}`);
+    await tagModifier(
+      craft,
+      undefined,
+      stored,
+      strength,
+      "filler",
+      DEFAULT_WEIGHTS,
+      () => `id${++n}`,
+    );
 
     const after = await db.crafts.get(craft.id);
     expect(after?.desiredMods).toEqual([
@@ -63,6 +71,7 @@ describe("tagging a modifier from an item", () => {
     // Tagging a listed template re-classes it instead of duplicating.
     await tagModifier(
       after as typeof craft,
+      undefined,
       stored,
       strength,
       "trash",

@@ -1,12 +1,13 @@
-// Tag a modifier seen on an item: add it to the craft's wish list with a class, re-grade that item.
-import type { Craft, DesiredModifier, Item, ModifierClass } from "@/domain/entities";
+// Tag a modifier seen on an item: add it to the wish list it grades with, re-grade that item.
+import type { Craft, DesiredModifier, Item, ModifierClass, Variant } from "@/domain/entities";
 import type { ParsedModifier } from "@/domain/item-text/types";
-import { updateCraft } from "@/features/crafts/craft.repo";
 import { setGrade } from "@/features/items/item.repo";
 import { knowledge } from "@/knowledge";
 import { guessAffix } from "./DesiredModsTable";
 import { gradeItem } from "./grade";
+import { rulesFor, wishListFor } from "./rules";
 import type { GradingWeights } from "./weights";
+import { saveWishList } from "./wishlist.repo";
 
 /** The wish a pasted modifier would be filed as: its lines' templates, a hybrid joined with " / ". */
 export function wishFor(mod: ParsedModifier, cls: ModifierClass, id: string): DesiredModifier {
@@ -19,12 +20,13 @@ export function wishFor(mod: ParsedModifier, cls: ModifierClass, id: string): De
 }
 
 /**
- * Adds the modifier to the craft (or re-classes it if its template is already
- * listed) and re-grades the item in front of the user. Every other item of
- * the craft goes stale as usual.
+ * Adds the modifier to the wish list the item grades with (or re-classes it
+ * if its template is already listed) and re-grades the item in front of the
+ * user. Every other item graded by that list goes stale as usual.
  */
 export async function tagModifier(
   craft: Craft,
+  variant: Variant | undefined,
   item: Item,
   mod: ParsedModifier,
   cls: ModifierClass,
@@ -32,14 +34,16 @@ export async function tagModifier(
   newId: () => string,
 ): Promise<void> {
   const wish = wishFor(mod, cls, newId());
-  const existing = craft.desiredMods.find(
+  const list = wishListFor(craft, variant);
+  const existing = list.desiredMods.find(
     (m) => m.template.toLowerCase() === wish.template.toLowerCase(),
   );
   const desiredMods = existing
-    ? craft.desiredMods.map((m) => (m === existing ? { ...m, class: cls } : m))
-    : [...craft.desiredMods, wish];
-  await updateCraft(craft.id, { desiredMods });
+    ? list.desiredMods.map((m) => (m === existing ? { ...m, class: cls } : m))
+    : [...list.desiredMods, wish];
+  await saveWishList(craft.id, list.buildId, desiredMods);
   if (item.result) {
-    await setGrade(item.id, gradeItem({ ...craft, desiredMods }, item.result, weights));
+    const rules = { ...rulesFor(craft, variant), desiredMods };
+    await setGrade(item.id, gradeItem(rules, item.result, weights));
   }
 }

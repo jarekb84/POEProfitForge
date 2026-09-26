@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
-import type { Craft, GradeMatch, GradeResult, Item, ResultCapture } from "@/domain/entities";
+import type { GradeMatch, GradeResult, Item, ResultCapture } from "@/domain/entities";
 import { type ParsedItem, type ParsedModifier, scaledValuesText } from "@/domain/item-text/types";
-import { gradeItem, rollPosition } from "@/features/grading/grade";
+import { type GradeRules, gradeItem, rollPosition } from "@/features/grading/grade";
 import { useGradingWeights } from "@/features/grading/weights.repo";
 import { AffixTag, relativeTime, SlotPill } from "@/ui/primitives";
 import { diffCatalyst, diffModifiers, onlyQualityChanged } from "./diff";
@@ -23,12 +23,12 @@ import { CreditCells, EmptyCells, RollCell } from "./ModCells";
  */
 export function CaptureHistory({
   item,
-  craft,
+  rules,
   baseHeader,
 }: {
   item: Item;
   /** To grade the base, which has no stored grade, so its wanted lines carry credit too. */
-  craft?: Craft;
+  rules?: GradeRules;
   /** Price cell, purchase date — whatever the caller wants above the base. */
   baseHeader?: ReactNode;
 }) {
@@ -46,7 +46,7 @@ export function CaptureHistory({
   ];
   // The base has no stored grade; it is graded on the fly against today's wish list.
   const weights = useGradingWeights();
-  const baseGrade = craft ? gradeItem(craft, item.base, weights) : undefined;
+  const baseGrade = rules ? gradeItem(rules, item.base, weights) : undefined;
   // What the grade counted, keyed by the modifier object the diff hands back.
   const matchesOn = (p: ParsedItem, g: GradeResult | undefined) => {
     const out = new Map<ParsedModifier, GradeMatch>();

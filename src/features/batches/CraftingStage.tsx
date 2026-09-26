@@ -86,6 +86,7 @@ export function CraftingStage({
   const { armedId, unmatched, pending, onPaste, pasteResultFor, cancel } = useResultPaste({
     items,
     craft,
+    variant,
     readOnly,
     onCaptured: showRow,
   });
