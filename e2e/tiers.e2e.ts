@@ -23,11 +23,15 @@ test("searches under a build; listings and price in one pass, re-check on the ro
 
   await page.getByRole("button", { name: "Build", exact: true }).click();
   await expect(page.locator("input[placeholder^='Build name']")).toBeFocused();
+  // Name → Tab → how many characters play it → Enter.
   await page.keyboard.type("Armour base");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("563");
   await page.keyboard.press("Enter");
   const heading = page.locator("tr.tiers__group");
   const tierName = page.locator("input[placeholder^='Search name']");
   await expect(heading).toContainText("Armour base");
+  await expect(heading).toContainText("563 characters");
 
   // Name → Tab → link → Tab → listed → Tab → price → Enter.
   await heading.getByRole("button", { name: "Search", exact: true }).click();

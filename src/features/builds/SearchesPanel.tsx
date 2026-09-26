@@ -1,12 +1,12 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { newId } from "@/db/ids";
 import type { Build, Craft, OutcomeTier } from "@/domain/entities";
 import { updateCraft } from "@/features/crafts/craft.repo";
-import { IconEdit, IconPlus, IconX } from "@/ui/icons";
-import { ConfirmButton } from "@/ui/inputs";
+import { IconPlus } from "@/ui/icons";
 import { Empty, Panel } from "@/ui/primitives";
+import { BuildEditRow, BuildRow } from "./BuildRow";
 import { buildSections } from "./buildSections";
-import { TIER_COLUMNS, TierEditRow, TierRow } from "./TierRow";
+import { TierEditRow, TierRow } from "./TierRow";
 
 /**
  * Trade searches: what a craft's results sell as (and, marked *base*, what it
@@ -37,8 +37,8 @@ export function SearchesPanel({ craft }: { craft: Craft }) {
     await setBuilds([...builds, { id, name: "" }]);
     setEditingBuildId(id);
   };
-  const renameBuild = (id: string, name: string) =>
-    name ? setBuilds(builds.map((b) => (b.id === id ? { ...b, name } : b))) : removeBuild(id);
+  const patchBuild = (id: string, p: Partial<Build>) =>
+    setBuilds(builds.map((b) => (b.id === id ? { ...b, ...p } : b)));
   /** Drops the build only; its searches stay, as the craft's own. */
   const removeBuild = (id: string) =>
     updateCraft(craft.id, {
@@ -96,8 +96,9 @@ export function SearchesPanel({ craft }: { craft: Craft }) {
                 (build.id === editingBuildId ? (
                   <BuildEditRow
                     build={build}
-                    onDone={(name) => {
-                      renameBuild(build.id, name);
+                    onDone={(name, p) => {
+                      if (name) patchBuild(build.id, { ...p, name });
+                      else removeBuild(build.id);
                       setEditingBuildId(undefined);
                     }}
                     onCancel={() => {
@@ -109,6 +110,7 @@ export function SearchesPanel({ craft }: { craft: Craft }) {
                   <BuildRow
                     build={build}
                     count={rows.length}
+                    onPatch={(p) => patchBuild(build.id, p)}
                     onAddTier={() => addTier(build.id)}
                     onEdit={() => setEditingBuildId(build.id)}
                     onRemove={() => removeBuild(build.id)}
@@ -145,93 +147,5 @@ export function SearchesPanel({ craft }: { craft: Craft }) {
         </table>
       )}
     </Panel>
-  );
-}
-
-function BuildRow({
-  build,
-  count,
-  onAddTier,
-  onEdit,
-  onRemove,
-}: {
-  build: Build;
-  count: number;
-  onAddTier: () => void;
-  onEdit: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    <tr className="tiers__group">
-      <td colSpan={TIER_COLUMNS}>
-        <span className="row row--between">
-          <span className="row" style={{ gap: 8 }}>
-            <span className="tiers__group-name">{build.name}</span>
-            {count === 0 && <span className="dim">no searches yet</span>}
-          </span>
-          <span className="row" style={{ gap: 2 }}>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={onAddTier}>
-              <IconPlus /> Search
-            </button>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm btn--icon"
-              title="Rename build"
-              onClick={onEdit}
-            >
-              <IconEdit />
-            </button>
-            <ConfirmButton
-              className="btn btn--ghost btn--sm btn--icon btn--danger"
-              title="Remove this build — its searches stay, as the craft's own"
-              confirmText="Remove?"
-              onConfirm={onRemove}
-            >
-              <IconX />
-            </ConfirmButton>
-          </span>
-        </span>
-      </td>
-    </tr>
-  );
-}
-
-/** Build name; Enter or blur commits, Escape cancels. An empty name removes the build. */
-function BuildEditRow({
-  build,
-  onDone,
-  onCancel,
-}: {
-  build: Build;
-  onDone: (name: string) => void;
-  onCancel: () => void;
-}) {
-  const [name, setName] = useState(build.name);
-  // Escape unmounts the field; a blur that follows must not commit.
-  const cancelled = useRef(false);
-  return (
-    <tr className="tiers__group">
-      <td colSpan={TIER_COLUMNS}>
-        <input
-          className="input input--sm"
-          placeholder="Build name — e.g. “Armour/Evasion gloves”"
-          value={name}
-          // biome-ignore lint/a11y/noAutofocus: a new build is named right away
-          autoFocus
-          style={{ minWidth: 260 }}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => {
-            if (!cancelled.current) onDone(name.trim());
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-            if (e.key === "Escape") {
-              cancelled.current = true;
-              onCancel();
-            }
-          }}
-        />
-      </td>
-    </tr>
   );
 }

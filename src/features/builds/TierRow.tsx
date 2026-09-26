@@ -19,6 +19,12 @@ export function formatListings(l: CountReading): string {
   return COUNT.format(l.count);
 }
 
+/** A count as typed ("1,234"), stamped now; undefined when nothing was typed. */
+export function countReading(text: string): CountReading | undefined {
+  const digits = text.replace(/\D/g, "");
+  return digits ? { count: Number(digits), at: new Date().toISOString() } : undefined;
+}
+
 /**
  * A check of the trade search as typed: how many listed, what it's priced
  * at. Either part may be empty and is then left as it was; the price freezes
@@ -30,8 +36,8 @@ function useReading(): (count: string, price: Money) => Partial<OutcomeTier> {
   return (count, price) => {
     const at = new Date().toISOString();
     const p: Partial<OutcomeTier> = {};
-    const digits = count.replace(/\D/g, "");
-    if (digits) p.listings = { count: Number(digits), at };
+    const listings = countReading(count);
+    if (listings) p.listings = listings;
     if (price.amount > 0) {
       if (snapshot) p.observed = { price: freeze(price, snapshot.rates, snapshot.id), at };
       else toast.error("No price snapshot — refresh prices first.");
@@ -40,17 +46,19 @@ function useReading(): (count: string, price: Money) => Partial<OutcomeTier> {
   };
 }
 
-/** The listed count as typed: digits only, grouping allowed. */
-function CountInput({
+/** A count as typed: digits only, grouping allowed. Listings by default. */
+export function CountInput({
   value,
   onChange,
   onEnter,
   placeholder = "listed",
+  title = "How many listings the trade search shows",
 }: {
   value: string;
   onChange: (v: string) => void;
   onEnter?: () => void;
   placeholder?: string;
+  title?: string;
 }) {
   return (
     <input
@@ -58,7 +66,7 @@ function CountInput({
       style={{ width: 70 }}
       inputMode="numeric"
       placeholder={placeholder}
-      title="How many listings the trade search shows"
+      title={title}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {

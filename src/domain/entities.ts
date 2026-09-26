@@ -101,6 +101,10 @@ export interface CountReading {
 export interface Build {
   id: Id;
   name: string;
+  /** Where the build was researched — usually a filtered poe.ninja builds page. */
+  links?: RefLink[];
+  /** How many characters play it, as last read off one of `links`. */
+  characters?: CountReading;
 }
 
 export interface Craft {
