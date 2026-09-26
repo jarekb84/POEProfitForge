@@ -61,6 +61,18 @@
   font-weight: 600;
   color: var(--text-strong);
 }
+/* A group heading over related tiers (and their spread rows). */
+.table tr.tiers__group td {
+  padding-top: 12px;
+  border-bottom: 1px solid var(--line-strong);
+  background: transparent;
+}
+.tiers__group-name {
+  font-family: var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
 
 .infotip {
   display: inline-grid;

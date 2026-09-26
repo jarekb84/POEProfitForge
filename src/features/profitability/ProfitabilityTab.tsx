@@ -6,7 +6,9 @@ import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapsho
 import { MoneyText } from "@/ui/money";
 import { Empty, Panel, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { OutcomeTiersPanel } from "./OutcomeTiersPanel";
-import { type VariantSpread, variantSpread } from "./spread";
+import { type TierSpread, type VariantSpread, variantSpread } from "./spread";
+import { formatListings } from "./TierRow";
+import { tierSections } from "./tierGroups";
 
 /**
  * "Given current prices, does this craft still make money?" Cost now (left)
@@ -148,64 +150,93 @@ function SpreadCard({ craft, spread: s }: { craft: Craft; spread: VariantSpread 
             <thead>
               <tr>
                 <th>Tier</th>
+                <th className="r">Listed</th>
                 <th className="r">Price</th>
                 <th className="r">Multiple</th>
                 <th className="r">Margin</th>
                 <th>Seen</th>
               </tr>
             </thead>
-            <tbody>
-              {s.tiers.map((t) => (
-                <tr key={t.tier.id}>
-                  <td>{t.tier.name}</td>
-                  <td className="r">
-                    {t.priceDivine !== undefined ? (
-                      <MoneyText divine={t.priceDivine} />
-                    ) : (
-                      <span className="dim">—</span>
-                    )}
-                  </td>
-                  <td className="r">
-                    {t.multiple !== undefined ? (
-                      <span
-                        className={t.multiple >= 2 ? "gain" : t.multiple >= 1 ? "warn" : "loss"}
-                      >
-                        {t.multiple.toFixed(2)}×
-                      </span>
-                    ) : t.observedLeague ? (
-                      <span
-                        className="warn"
-                        title={`Observed in ${t.observedLeague}; re-check this tier's price here before comparing`}
-                      >
-                        {t.observedLeague} · re-check
-                      </span>
-                    ) : (
-                      <span className="dim">—</span>
-                    )}
-                  </td>
-                  <td className="r">
-                    {t.marginDivine !== undefined ? (
-                      <MoneyText divine={t.marginDivine} signed tone="auto" />
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className={stalenessClass(t.observedAt)}>
-                    {t.observedAt ? shortDate(t.observedAt) : "never"}
-                  </td>
-                </tr>
+            {tierSections(s.tiers, (t) => t.tier, craft.tierGroups)
+              .filter((sec) => sec.rows.length > 0)
+              .map(({ group, rows }) => (
+                <tbody key={group?.id ?? "ungrouped"}>
+                  {group && (
+                    <tr className="tiers__group">
+                      <td colSpan={SPREAD_COLUMNS}>
+                        <span className="tiers__group-name">{group.name}</span>
+                      </td>
+                    </tr>
+                  )}
+                  {rows.map((t) => (
+                    <SpreadTierRow key={t.tier.id} t={t} />
+                  ))}
+                </tbody>
               ))}
-              {s.tiers.length === 0 && (
+            {s.tiers.length === 0 && (
+              <tbody>
                 <tr>
-                  <td colSpan={5} className="dim">
+                  <td colSpan={SPREAD_COLUMNS} className="dim">
                     No outcome tiers defined.
                   </td>
                 </tr>
-              )}
-            </tbody>
+              </tbody>
+            )}
           </table>
         </div>
       </div>
     </div>
+  );
+}
+
+const SPREAD_COLUMNS = 6;
+
+function SpreadTierRow({ t }: { t: TierSpread }) {
+  return (
+    <tr>
+      <td>{t.tier.name}</td>
+      <td className={`r num ${t.tier.listings ? stalenessClass(t.tier.listings.at) : ""}`}>
+        {t.tier.listings ? (
+          <span title={`Listings matched on ${shortDate(t.tier.listings.at)}`}>
+            {formatListings(t.tier.listings)}
+          </span>
+        ) : (
+          <span className="dim">—</span>
+        )}
+      </td>
+      <td className="r">
+        {t.priceDivine !== undefined ? (
+          <MoneyText divine={t.priceDivine} />
+        ) : (
+          <span className="dim">—</span>
+        )}
+      </td>
+      <td className="r">
+        {t.multiple !== undefined ? (
+          <span className={t.multiple >= 2 ? "gain" : t.multiple >= 1 ? "warn" : "loss"}>
+            {t.multiple.toFixed(2)}×
+          </span>
+        ) : t.observedLeague ? (
+          <span
+            className="warn"
+            title={`Observed in ${t.observedLeague}; re-check this tier's price here before comparing`}
+          >
+            {t.observedLeague} · re-check
+          </span>
+        ) : (
+          <span className="dim">—</span>
+        )}
+      </td>
+      <td className="r">
+        {t.marginDivine !== undefined ? (
+          <MoneyText divine={t.marginDivine} signed tone="auto" />
+        ) : (
+          "—"
+        )}
+      </td>
+      <td className={stalenessClass(t.observedAt)}>
+        {t.observedAt ? shortDate(t.observedAt) : "never"}
+      </td>
+    </tr>
   );
 }

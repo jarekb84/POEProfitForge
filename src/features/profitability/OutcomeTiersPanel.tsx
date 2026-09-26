@@ -1,298 +1,236 @@
 import { useRef, useState } from "react";
 import { newId } from "@/db/ids";
-import type { Craft, OutcomeTier } from "@/domain/entities";
-import { DIVINE, freeze, type Money } from "@/domain/money";
+import type { Craft, OutcomeTier, OutcomeTierGroup } from "@/domain/entities";
 import { updateCraft } from "@/features/crafts/craft.repo";
-import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
-import { IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
-import { NumberField } from "@/ui/inputs";
-import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
-import { ageDays, Empty, InfoTip, Panel, shortDate, stalenessClass } from "@/ui/primitives";
-import { useGuarded, useToast } from "@/ui/toast";
+import { IconEdit, IconPlus, IconX } from "@/ui/icons";
+import { ConfirmButton } from "@/ui/inputs";
+import { Empty, Panel } from "@/ui/primitives";
+import { TIER_COLUMNS, TierEditRow, TierRow } from "./TierRow";
+import { tierSections } from "./tierGroups";
 
 /**
  * Outcome tiers: the quality brackets a craft's results fall into, each with
- * a saved trade search and the last price seen there. Re-checking is one
- * click on the link and one field to record what was seen — no edit mode.
- * Editing name / link / score is a separate mode per row.
+ * a saved trade search, how many listings it shows and the last price seen
+ * there. A new tier is named, linked, counted and priced in one pass;
+ * re-checking is one click on the link, then the count and price typed on
+ * the row — no edit mode. Optional group headings ("Armour base", "Evasion
+ * base") hold permutations side by side.
  */
 export function OutcomeTiersPanel({ craft }: { craft: Craft }) {
   const [editingId, setEditingId] = useState<string>();
+  const [editingGroupId, setEditingGroupId] = useState<string>();
+  const groups = craft.tierGroups ?? [];
+
   const setTiers = (outcomeTiers: OutcomeTier[]) => updateCraft(craft.id, { outcomeTiers });
+  const setGroups = (tierGroups: OutcomeTierGroup[]) => updateCraft(craft.id, { tierGroups });
   const patch = (id: string, p: Partial<OutcomeTier>) =>
     setTiers(craft.outcomeTiers.map((t) => (t.id === id ? { ...t, ...p } : t)));
   const remove = (id: string) => setTiers(craft.outcomeTiers.filter((x) => x.id !== id));
 
-  const addTier = async () => {
+  const addTier = async (groupId?: string) => {
     const id = newId();
-    await setTiers([...craft.outcomeTiers, { id, name: "" }]);
+    await setTiers([...craft.outcomeTiers, { id, name: "", groupId }]);
     setEditingId(id);
   };
+  const addGroup = async () => {
+    const id = newId();
+    await setGroups([...groups, { id, name: "" }]);
+    setEditingGroupId(id);
+  };
+  const renameGroup = (id: string, name: string) =>
+    name ? setGroups(groups.map((g) => (g.id === id ? { ...g, name } : g))) : removeGroup(id);
+  /** Drops the heading only; its tiers stay, ungrouped. */
+  const removeGroup = (id: string) =>
+    updateCraft(craft.id, {
+      tierGroups: groups.filter((g) => g.id !== id),
+      outcomeTiers: craft.outcomeTiers.map((t) =>
+        t.groupId === id ? { ...t, groupId: undefined } : t,
+      ),
+    });
+
+  const sections = tierSections(craft.outcomeTiers, (t) => t, groups);
 
   return (
     <Panel
       flourish
       title="Outcome tiers"
       right={
-        <button type="button" className="btn btn--sm" onClick={addTier}>
-          <IconPlus /> Tier
-        </button>
+        <span className="row" style={{ gap: 4 }}>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={addGroup}
+            title="A heading to hold related tiers — one per base or permutation"
+          >
+            <IconPlus /> Group
+          </button>
+          <button type="button" className="btn btn--sm" onClick={() => addTier()}>
+            <IconPlus /> Tier
+          </button>
+        </span>
       }
     >
-      {craft.outcomeTiers.length === 0 && (
+      {sections.length === 0 && (
         <Empty title="No outcome tiers yet">
           Describe the quality brackets your results land in (“2 prefixes + 2 suffixes”), save a
-          trade search for each, and record what you see there. A tier whose price collapses is your
-          saturation warning.
+          trade search for each, and record what you see there: how many are listed and at what
+          price. A tier whose price collapses is your saturation warning. Groups compare
+          permutations: armour base against evasion, three good mods against four.
         </Empty>
       )}
-      {craft.outcomeTiers.length > 0 && (
+      {sections.length > 0 && (
         <table className="table tiers">
           <thead>
             <tr>
               <th style={{ width: 34 }} />
               <th>Tier</th>
-              <th className="r" style={{ whiteSpace: "nowrap" }}>
-                Score ≥{" "}
-                <InfoTip text="Grade score at or above which a result is suggested to be this tier. Paste an item under “Try the rules” to see scores." />
-              </th>
+              <th className="r">Listed</th>
               <th>Last seen</th>
-              <th>Seen at</th>
+              <th>Re-check</th>
               <th />
             </tr>
           </thead>
-          <tbody>
-            {craft.outcomeTiers.map((t) =>
-              t.id === editingId ? (
-                <TierEditRow
-                  key={t.id}
-                  tier={t}
-                  onDone={(p) => {
-                    if (!p.name.trim()) remove(t.id);
-                    else patch(t.id, p);
-                    setEditingId(undefined);
-                  }}
-                  onCancel={() => {
-                    if (!t.name.trim()) remove(t.id);
-                    setEditingId(undefined);
-                  }}
-                />
-              ) : (
-                <TierRow
-                  key={t.id}
-                  tier={t}
-                  onPatch={(p) => patch(t.id, p)}
-                  onEdit={() => setEditingId(t.id)}
-                  onRemove={() => remove(t.id)}
-                />
-              ),
-            )}
-          </tbody>
+          {sections.map(({ group, rows }) => (
+            <tbody key={group?.id ?? "ungrouped"}>
+              {group &&
+                (group.id === editingGroupId ? (
+                  <GroupEditRow
+                    group={group}
+                    onDone={(name) => {
+                      renameGroup(group.id, name);
+                      setEditingGroupId(undefined);
+                    }}
+                    onCancel={() => {
+                      if (!group.name) removeGroup(group.id);
+                      setEditingGroupId(undefined);
+                    }}
+                  />
+                ) : (
+                  <GroupRow
+                    group={group}
+                    count={rows.length}
+                    onAddTier={() => addTier(group.id)}
+                    onEdit={() => setEditingGroupId(group.id)}
+                    onRemove={() => removeGroup(group.id)}
+                  />
+                ))}
+              {rows.map((t) =>
+                t.id === editingId ? (
+                  <TierEditRow
+                    key={t.id}
+                    tier={t}
+                    groups={groups}
+                    onDone={(p) => {
+                      if (!p.name.trim()) remove(t.id);
+                      else patch(t.id, p);
+                      setEditingId(undefined);
+                    }}
+                    onCancel={() => {
+                      if (!t.name.trim()) remove(t.id);
+                      setEditingId(undefined);
+                    }}
+                  />
+                ) : (
+                  <TierRow
+                    key={t.id}
+                    tier={t}
+                    onPatch={(p) => patch(t.id, p)}
+                    onEdit={() => setEditingId(t.id)}
+                    onRemove={() => remove(t.id)}
+                  />
+                ),
+              )}
+            </tbody>
+          ))}
         </table>
       )}
     </Panel>
   );
 }
 
-function TierRow({
-  tier,
-  onPatch,
+function GroupRow({
+  group,
+  count,
+  onAddTier,
   onEdit,
   onRemove,
 }: {
-  tier: OutcomeTier;
-  onPatch: (p: Partial<OutcomeTier>) => void;
+  group: OutcomeTierGroup;
+  count: number;
+  onAddTier: () => void;
   onEdit: () => void;
   onRemove: () => void;
 }) {
-  const snapshot = useLatestSnapshot();
-  const observedSnap = useSnapshot(tier.observed?.price.snapshotId);
-  // An observation frozen in another league is named, not aged: it is a different unit.
-  const observedLeague =
-    observedSnap && snapshot && observedSnap.league !== snapshot.league
-      ? observedSnap.league
-      : undefined;
-  const toast = useToast();
-  const guarded = useGuarded();
-  const [draft, setDraft] = useState<Money>({ amount: 0, currency: DIVINE });
-  const age = ageDays(tier.observed?.at);
-
-  const record = () => {
-    if (draft.amount <= 0) return;
-    if (!snapshot) return toast.error("No price snapshot — refresh prices first.");
-    return guarded(() => {
-      onPatch({
-        observed: {
-          price: freeze(draft, snapshot.rates, snapshot.id),
-          at: new Date().toISOString(),
-        },
-      });
-      setDraft({ amount: 0, currency: DIVINE });
-    });
-  };
-
   return (
-    <tr>
-      <td>
-        {tier.tradeUrl ? (
-          <a
-            className="btn btn--sm btn--icon"
-            href={tier.tradeUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={`Open trade search — ${tier.tradeUrl}`}
-          >
-            <IconExternal />
-          </a>
-        ) : (
-          <span
-            className="btn btn--sm btn--icon"
-            style={{ opacity: 0.3 }}
-            title="No trade link yet"
-          >
-            <IconExternal />
+    <tr className="tiers__group">
+      <td colSpan={TIER_COLUMNS}>
+        <span className="row row--between">
+          <span className="row" style={{ gap: 8 }}>
+            <span className="tiers__group-name">{group.name}</span>
+            {count === 0 && <span className="dim">no tiers yet</span>}
           </span>
-        )}
-      </td>
-      <td className="tiers__name">{tier.name}</td>
-      <td className="r num">{tier.minScore ?? <span className="dim">—</span>}</td>
-      <td>
-        {tier.observed && observedLeague ? (
-          <span
-            className="lrow__meta warn"
-            title={`Observed in ${observedLeague} on ${new Date(tier.observed.at).toLocaleString()} — a different economy. Open the trade search and record what it sells for now.`}
-          >
-            <MoneyAsPaid money={tier.observed.price} divine={tier.observed.price.divine} /> in{" "}
-            {observedLeague} · re-check
+          <span className="row" style={{ gap: 2 }}>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={onAddTier}>
+              <IconPlus /> Tier
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm btn--icon"
+              title="Rename group"
+              onClick={onEdit}
+            >
+              <IconEdit />
+            </button>
+            <ConfirmButton
+              className="btn btn--ghost btn--sm btn--icon btn--danger"
+              title="Remove this heading — its tiers stay, ungrouped"
+              confirmText="Ungroup?"
+              onConfirm={onRemove}
+            >
+              <IconX />
+            </ConfirmButton>
           </span>
-        ) : tier.observed ? (
-          <span
-            className={`lrow__meta ${stalenessClass(tier.observed.at)}`}
-            title={`Observed ${new Date(tier.observed.at).toLocaleString()}`}
-          >
-            <MoneyAsPaid money={tier.observed.price} divine={tier.observed.price.divine} /> ={" "}
-            <MoneyText divine={tier.observed.price.divine} /> · {shortDate(tier.observed.at)}
-            {age !== undefined && age > 3 && ` (${Math.round(age)}d old)`}
-          </span>
-        ) : (
-          <span className="lrow__meta warn">never</span>
-        )}
-      </td>
-      <td>
-        <span className="row" style={{ gap: 4 }}>
-          <MoneyInput
-            size="sm"
-            value={draft}
-            onChange={setDraft}
-            onSubmit={record}
-            placeholder="seen at"
-          />
-          <button
-            type="button"
-            className="btn btn--sm btn--primary"
-            onClick={record}
-            disabled={draft.amount <= 0}
-          >
-            Record
-          </button>
-        </span>
-      </td>
-      <td>
-        <span className="row" style={{ gap: 2, justifyContent: "flex-end" }}>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm btn--icon"
-            title="Edit name, link and score"
-            onClick={onEdit}
-          >
-            <IconEdit />
-          </button>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm btn--icon btn--danger"
-            title="Remove tier"
-            onClick={onRemove}
-          >
-            <IconX />
-          </button>
         </span>
       </td>
     </tr>
   );
 }
 
-/** Name → Tab → trade link → Tab → score; Enter or Done commits, Escape cancels. */
-function TierEditRow({
-  tier,
+/** Group name; Enter or blur commits, Escape cancels. An empty name removes the heading. */
+function GroupEditRow({
+  group,
   onDone,
   onCancel,
 }: {
-  tier: OutcomeTier;
-  onDone: (p: { name: string; tradeUrl?: string; minScore?: number }) => void;
+  group: OutcomeTierGroup;
+  onDone: (name: string) => void;
   onCancel: () => void;
 }) {
-  const [name, setName] = useState(tier.name);
-  const [url, setUrl] = useState(tier.tradeUrl ?? "");
-  const [score, setScore] = useState<number | undefined>(tier.minScore);
-  // Enter blurs the score field to flush its commit, then reads through this ref.
-  const scoreRef = useRef(score);
-  const done = () => {
-    const u = url.trim();
-    onDone({
-      name: name.trim(),
-      tradeUrl: u ? (/^https?:\/\//.test(u) ? u : `https://${u}`) : undefined,
-      minScore: scoreRef.current,
-    });
-  };
-  const keys = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      // NumberField commits on blur; let it flush before reading.
-      (e.target as HTMLElement).blur();
-      queueMicrotask(done);
-    }
-    if (e.key === "Escape") onCancel();
-  };
+  const [name, setName] = useState(group.name);
+  // Escape unmounts the field; a blur that follows must not commit.
+  const cancelled = useRef(false);
   return (
-    <tr>
-      <td colSpan={6}>
-        <span className="row row--wrap" style={{ gap: 6 }} onKeyDown={keys} role="presentation">
-          <input
-            className="input input--sm grow"
-            placeholder="Tier name — e.g. “2P2S + rarity”"
-            value={name}
-            // biome-ignore lint/a11y/noAutofocus: entering edit mode places the caret in the name
-            autoFocus
-            onChange={(e) => setName(e.target.value)}
-            style={{ minWidth: 220 }}
-          />
-          <input
-            className="input input--sm"
-            placeholder="https://www.pathofexile.com/trade2/search/…"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            style={{ width: 300 }}
-          />
-          <span className="row" style={{ gap: 4 }}>
-            <span className="dim">score ≥</span>
-            <NumberField
-              value={score}
-              min={0}
-              step={10}
-              width={60}
-              onCommit={(v) => {
-                scoreRef.current = v;
-                setScore(v);
-              }}
-            />
-          </span>
-          <button type="button" className="btn btn--sm btn--primary" onClick={done}>
-            Done
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onCancel}>
-            Cancel
-          </button>
-        </span>
+    <tr className="tiers__group">
+      <td colSpan={TIER_COLUMNS}>
+        <input
+          className="input input--sm"
+          placeholder="Group name — e.g. “Armour base”"
+          value={name}
+          // biome-ignore lint/a11y/noAutofocus: a new group is named right away
+          autoFocus
+          style={{ minWidth: 260 }}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            if (!cancelled.current) onDone(name.trim());
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            if (e.key === "Escape") {
+              cancelled.current = true;
+              onCancel();
+            }
+          }}
+        />
       </td>
     </tr>
   );

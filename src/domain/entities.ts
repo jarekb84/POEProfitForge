@@ -71,6 +71,21 @@ export interface OutcomeTier {
   observed?: { price: FrozenMoney; at: Timestamp };
   /** Grade score at or above which a result is suggested to be this tier. */
   minScore?: number;
+  /** How many listings the trade search matched when last checked: market depth. */
+  listings?: ListingCount;
+  /** The heading this tier sits under; absent (or a removed group) = ungrouped. */
+  groupId?: Id;
+}
+
+export interface ListingCount {
+  count: number;
+  at: Timestamp;
+}
+
+/** An optional heading over outcome tiers: "Armour base", "Evasion base". */
+export interface OutcomeTierGroup {
+  id: Id;
+  name: string;
 }
 
 export interface Craft {
@@ -80,6 +95,8 @@ export interface Craft {
   links: RefLink[];
   desiredMods: DesiredModifier[];
   outcomeTiers: OutcomeTier[];
+  /** Optional headings tiers can sit under, in display order. */
+  tierGroups?: OutcomeTierGroup[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
   archived: boolean;

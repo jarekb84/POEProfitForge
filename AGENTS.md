@@ -113,7 +113,8 @@ drives the real app with mocked prices. `e2e/smoke.e2e.ts` walks the golden
 path and asserts the money at each step; it is the only test that sees the
 friction budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
 from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
-the lists stay virtual while a paste still reaches the bottom row. Shared
+the lists stay virtual while a paste still reaches the bottom row.
+`e2e/tiers.e2e.ts` covers outcome-tier groups and the one-pass listed/price entry. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.
