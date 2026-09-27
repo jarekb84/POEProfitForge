@@ -12,18 +12,18 @@ describe("buildSections", () => {
       { id: "ar", name: "Armour" },
       { id: "ev", name: "Evasion" },
     ];
-    const s = buildSections(tiers, (t) => t, builds);
+    const s = buildSections(tiers, builds);
     expect(s.map((x) => x.build?.name)).toEqual([undefined, "Armour", "Evasion"]);
     expect(s.map(ids)).toEqual([["b"], ["c"], ["a", "d"]]);
   });
 
   it("never loses a search whose build was removed", () => {
-    const s = buildSections([tier("a", "gone")], (t) => t, []);
+    const s = buildSections([tier("a", "gone")], []);
     expect(s.map(ids)).toEqual([["a"]]);
   });
 
   it("keeps an empty build so searches can be added under it", () => {
-    const s = buildSections([], (t: OutcomeTier) => t, [{ id: "g", name: "G" }]);
+    const s = buildSections<OutcomeTier>([], [{ id: "g", name: "G" }]);
     expect(s).toEqual([{ build: { id: "g", name: "G" }, rows: [] }]);
   });
 });

@@ -42,7 +42,7 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
   const patchBuild = (id: string, p: Partial<Build>) =>
     setBuilds(builds.map((b) => (b.id === id ? { ...b, ...p } : b)));
 
-  const sections = buildSections(craft.outcomeTiers, (t) => t, builds);
+  const sections = buildSections(craft.outcomeTiers, builds);
 
   return (
     <Panel

@@ -12,8 +12,8 @@ import { useLeagueView } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 
 import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
-import { AddVariantButton, VariantCard } from "@/features/variants/VariantCard";
-import { createVariant, useVariants } from "@/features/variants/variant.repo";
+import { VariantsTab } from "@/features/variants/VariantsTab";
+import { useVariants } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
@@ -154,27 +154,14 @@ export function CraftPage({
       )}
 
       {active === "variants" && (
-        <Panel flourish title="Variants">
-          <div className="stack">
-            {(variants ?? []).map((v) => (
-              <VariantCard
-                key={v.id}
-                craft={craft}
-                variant={v}
-                initiallyOpen={v.id === focus}
-                onStartBatch={startBatch && (() => startBatch(v))}
-                batches={(batches ?? []).filter((b) => b.variantId === v.id)}
-                byBatch={byBatch}
-              />
-            ))}
-            {variants && variants.length === 0 && (
-              <Empty title="No variants yet">
-                A variant is one way of executing this craft: a material plan you apply per item.
-              </Empty>
-            )}
-            <AddVariantButton onAdd={(name) => createVariant(craft.id, name)} />
-          </div>
-        </Panel>
+        <VariantsTab
+          craft={craft}
+          variants={variants}
+          batches={batches ?? []}
+          byBatch={byBatch}
+          focus={focus}
+          onStartBatch={startBatch}
+        />
       )}
 
       {active === "batches" && (

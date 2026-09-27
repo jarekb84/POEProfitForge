@@ -138,7 +138,7 @@ export function variantSpread(
 
   const own = buildOf(craft, variant.buildId);
   const bound = boundBuildIds(craft, variants);
-  const all = buildSections(resultTiers(craft), (t) => t, craft.builds);
+  const all = buildSections(resultTiers(craft), craft.builds);
   const kept = own
     ? all.filter((s) => s.build?.id === own.id)
     : all.filter((s) => !s.build || !bound.has(s.build.id));
