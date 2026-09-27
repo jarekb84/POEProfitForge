@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { newId } from "@/db/ids";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/entities";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
@@ -44,7 +44,7 @@ export function ItemDossier({
 }) {
   const cost = itemTotalCost(item);
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
-  const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
+  const profit = itemProfit(item);
   const captures = (item.resultHistory?.length ?? 0) + (item.result ? 1 : 0);
   // The wish list, so the history can flag wanted modifiers on the base too.
   const craft = useCraft(item.craftId);

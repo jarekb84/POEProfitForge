@@ -1,6 +1,6 @@
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { itemActive, itemTotalCost } from "@/domain/entities";
+import { itemActive, itemProfit, itemTotalCost } from "@/domain/entities";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
@@ -30,7 +30,7 @@ export function InventoryRow({
 }) {
   const shown = item.result ?? item.base;
   const cost = itemTotalCost(item);
-  const profit = item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
+  const profit = itemProfit(item);
 
   return (
     <div style={highlighted ? { outline: "2px solid var(--gold)", borderRadius: 6 } : undefined}>

@@ -379,6 +379,12 @@ export function itemRevenue(item: Item): number | undefined {
   return item.sale?.price.divine;
 }
 
+/** Realized profit: sale − cost when sold, −cost when scrapped; undefined while still for sale. */
+export function itemProfit(item: Item): number | undefined {
+  const cost = itemTotalCost(item);
+  return item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
+}
+
 export function itemStatus(item: Pick<Item, "result" | "sale" | "scrapped">): ItemStatus {
   if (item.sale) return "sold";
   if (item.scrapped) return "scrapped";
