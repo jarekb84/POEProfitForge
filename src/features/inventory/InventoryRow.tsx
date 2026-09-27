@@ -17,7 +17,7 @@ export function InventoryRow({
   open,
   onToggle,
   context,
-  onSold,
+  onLeftStock,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
@@ -25,7 +25,8 @@ export function InventoryRow({
   open: boolean;
   onToggle: () => void;
   context: string;
-  onSold: () => void;
+  /** Sold or scrapped: it left the unsold list. */
+  onLeftStock: () => void;
 }) {
   const shown = item.result ?? item.base;
   const cost = itemTotalCost(item);
@@ -61,7 +62,7 @@ export function InventoryRow({
                     Unscrap
                   </button>
                 )}
-                {itemActive(item) && <ScrapButton itemId={item.id} />}
+                {itemActive(item) && <ScrapButton itemId={item.id} onScrapped={onLeftStock} />}
                 <a
                   className="btn btn--ghost btn--sm"
                   href={href({ view: "batch", batchId: item.batchId })}
@@ -74,7 +75,12 @@ export function InventoryRow({
         }
         actions={
           itemActive(item) ? (
-            <SaleEntry item={item} snapshot={snapshot} autoFocus={highlighted} onSold={onSold} />
+            <SaleEntry
+              item={item}
+              snapshot={snapshot}
+              autoFocus={highlighted}
+              onSold={onLeftStock}
+            />
           ) : undefined
         }
         alwaysShowActions

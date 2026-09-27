@@ -105,8 +105,8 @@ export function InventoryPage() {
 
   const context = (it: Item) =>
     `${craftName.get(it.craftId) ?? "?"} · ${variantName.get(it.variantId) ?? "?"} · #${batchNumber.get(it.batchId) ?? "?"}`;
-  const onSold = () => {
-    // The next search starts clean.
+  const onLeftStock = () => {
+    // Sold or scrapped: the next search starts clean.
     setQ("");
     setHighlight(undefined);
   };
@@ -241,7 +241,7 @@ export function InventoryPage() {
             onRevealed={() => setReveal(undefined)}
             rows={rows}
             context={context}
-            onSold={onSold}
+            onLeftStock={onLeftStock}
           />
         ))}
       </Panel>
@@ -262,7 +262,7 @@ function LeagueSection({
   onRevealed,
   rows,
   context,
-  onSold,
+  onLeftStock,
 }: {
   league: string;
   heading: boolean;
@@ -273,7 +273,7 @@ function LeagueSection({
   onRevealed: () => void;
   rows: ReturnType<typeof useOpenRows>;
   context: (it: Item) => string;
-  onSold: () => void;
+  onLeftStock: () => void;
 }) {
   const snapshot = useLatestSnapshot(league);
   return (
@@ -295,7 +295,7 @@ function LeagueSection({
             open={rows.isOpen(it.id)}
             onToggle={() => rows.toggle(it.id)}
             context={context(it)}
-            onSold={onSold}
+            onLeftStock={onLeftStock}
           />
         )}
       />

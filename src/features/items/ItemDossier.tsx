@@ -193,13 +193,16 @@ const noop = () => {};
  * Vendor it for gold: out of the crafting and selling lists, costs kept as a
  * loss. Two clicks, reversible — unlike Remove, which deletes the spend.
  */
-export function ScrapButton({ itemId }: { itemId: string }) {
+export function ScrapButton({ itemId, onScrapped }: { itemId: string; onScrapped?: () => void }) {
   return (
     <ConfirmButton
       className="btn btn--ghost btn--sm"
       title="Scrap: vendored for gold. Its cost stays in the batch as a loss; it leaves the lists. Reversible."
       confirmText="Scrap?"
-      onConfirm={() => scrapItem(itemId)}
+      onConfirm={async () => {
+        await scrapItem(itemId);
+        onScrapped?.();
+      }}
     >
       Scrap
     </ConfirmButton>
