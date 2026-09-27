@@ -28,3 +28,4 @@
 | 2026-09-26 | [Outcome tier groups and market depth](prds/2026-09-26/outcome-tier-groups-and-market-depth.md) | implemented; groups are builds now |
 | 2026-09-26 | [Builds — searches, variants and wish lists per build](prds/2026-09-26/builds.md) | implemented (first pass) |
 | 2026-09-27 | [Feedback round 5 — summary columns, score buckets, stock age](prds/2026-09-27/feedback-round-5.md) | implemented |
+| 2026-09-27 | [Feedback round 6 — hit estimates, variants from bases, score distribution](prds/2026-09-27/feedback-round-6.md) | implemented |

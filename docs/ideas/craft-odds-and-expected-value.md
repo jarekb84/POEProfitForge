@@ -24,6 +24,13 @@ variant's costs, and weighs each tier's price against the cost per hit
 rather than per attempt. Stage 1 would measure that chance from history
 instead of asking for it.
 
+Since 2026-09-27 (feedback round 6) the chance carries **what a hit is** and
+the **Craft of Exile simulation** behind it. Still open: several chances per
+variant, one per outcome (3 / 4 / 5 good affixes), each weighed against the
+trade search that defines it. Deferred as permutation busywork (variant ×
+search). Stage 1's measured rates by `relevantCount` would give the same
+ladder from history without typing it.
+
 ## What the month of data says
 
 - **Arc / mana-stacker rings is the only consistent earner** (~70–100 div
