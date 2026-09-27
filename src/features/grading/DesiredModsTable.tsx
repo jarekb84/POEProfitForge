@@ -1,9 +1,9 @@
 // The wish-list table: modifier, affix, build %, class, notes. Keyboard-first.
-import { useMemo, useState } from "react";
 import type { DesiredModifier } from "@/domain/entities";
 import { IconX } from "@/ui/icons";
 import { InlineText, moveFocusInColumn, NumberField } from "@/ui/inputs";
 import { InfoTip, Pill } from "@/ui/primitives";
+import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { ClassPicker } from "./ClassPicker";
 
 /** Resistances, attributes and speed are almost always suffixes; the rest defaults to prefix. */
@@ -21,6 +21,13 @@ const CLASS_ORDER: Record<DesiredModifier["class"], number> = {
   good: 1,
   filler: 2,
   trash: 3,
+};
+/** Premium ranks highest, so the first click on Class puts it on top. */
+const SORTERS: Sorters<DesiredModifier, SortKey> = {
+  template: (m) => m.template,
+  affix: (m) => m.affix,
+  buildPct: (m) => m.buildPct,
+  class: (m) => -CLASS_ORDER[m.class],
 };
 
 /**
@@ -41,26 +48,8 @@ export function DesiredModsTable({
   onRemove: (id: string) => void;
   onTabOut: () => void;
 }) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>();
-  const sorted = useMemo(() => {
-    if (!sort) return mods;
-    const cmp: Record<SortKey, (a: DesiredModifier, b: DesiredModifier) => number> = {
-      template: (a, b) => a.template.localeCompare(b.template),
-      affix: (a, b) => a.affix.localeCompare(b.affix),
-      buildPct: (a, b) => (b.buildPct ?? -1) - (a.buildPct ?? -1),
-      class: (a, b) => CLASS_ORDER[a.class] - CLASS_ORDER[b.class],
-    };
-    return mods
-      .map((m, i) => ({ m, i }))
-      .sort((x, y) => sort.dir * cmp[sort.key](x.m, y.m) || x.i - y.i)
-      .map((x) => x.m);
-  }, [mods, sort]);
-
-  const toggleSort = (key: SortKey) =>
-    setSort((s) =>
-      s?.key === key ? (s.dir === 1 ? { key, dir: -1 } : undefined) : { key, dir: 1 },
-    );
-  const arrow = (key: SortKey) => (sort?.key === key ? (sort.dir === 1 ? " ▲" : " ▼") : "");
+  const { sorted, sort, toggle } = useSort(mods, SORTERS);
+  const head = { sort, onSort: toggle };
 
   return (
     <table className="table mods">
@@ -75,26 +64,18 @@ export function DesiredModsTable({
       <thead>
         <tr>
           <th>
-            <SortHeader
-              label="Modifier"
-              onClick={() => toggleSort("template")}
-              arrow={arrow("template")}
-            />
+            <SortHeader label="Modifier" column="template" {...head} />
           </th>
           <th>
-            <SortHeader label="Affix" onClick={() => toggleSort("affix")} arrow={arrow("affix")} />
+            <SortHeader label="Affix" column="affix" {...head} />
             <InfoTip text="Prefix or suffix. Guessed from the modifier text; click the badge to flip it." />
           </th>
           <th className="r">
-            <SortHeader
-              label="Build %"
-              onClick={() => toggleSort("buildPct")}
-              arrow={arrow("buildPct")}
-            />
+            <SortHeader label="Build %" column="buildPct" {...head} />
             <InfoTip text="Share of researched builds using this modifier (poe.ninja). Added to the class points: a 64% good is worth 94 at T1, a 35% one 65." />
           </th>
           <th>
-            <SortHeader label="Class" onClick={() => toggleSort("class")} arrow={arrow("class")} />
+            <SortHeader label="Class" column="class" {...head} />
             <InfoTip text="Premium: what you go out of your way for — several together make the item. Good: many builds use it. Filler: attributes, tolerated. Trash: adds nothing. The tier it lands at walks a class down: a T3 premium counts as good, a T5 good as filler." />
           </th>
           <th>Notes</th>
@@ -175,22 +156,5 @@ export function DesiredModsTable({
         ))}
       </tbody>
     </table>
-  );
-}
-
-function SortHeader({
-  label,
-  arrow,
-  onClick,
-}: {
-  label: string;
-  arrow: string;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className="th-sort" onClick={onClick} title="Sort by this column">
-      {label}
-      {arrow}
-    </button>
   );
 }

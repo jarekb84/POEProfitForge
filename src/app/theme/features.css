@@ -16,8 +16,13 @@
   text-transform: inherit;
   color: inherit;
 }
-.th-sort:hover {
+.th-sort:hover,
+.th-sort--active {
   color: var(--gold);
+}
+.th-sort__arrow {
+  margin-left: 3px;
+  font-size: 0.8em;
 }
 .table td.notes .dim {
   font-style: italic;
