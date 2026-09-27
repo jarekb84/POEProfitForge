@@ -207,6 +207,26 @@ describe("variantSpread with builds", () => {
     expect(s.baseDivine).toBeCloseTo(0.5);
   });
 
+  it("prices a variant by its own base search, never by another base of its build", () => {
+    // Magic boots with the premium mod already on cost far more than plain ones.
+    const twoBases: Craft = {
+      ...withBuilds,
+      outcomeTiers: [
+        { id: "msBase", name: "30% MS base", buildId: "ar", base: true, observed: seen(4) },
+        { id: "plain", name: "plain base", buildId: "ar", base: true },
+        ...withBuilds.outcomeTiers,
+      ],
+    };
+    const onMs = variantSpread(twoBases, { ...armour, baseSearchId: "msBase" }, [], snapshot);
+    expect(onMs.baseSource).toBe("base search");
+    expect(onMs.baseSearch?.id).toBe("msBase");
+    expect(onMs.costDivine).toBeCloseTo(4.5);
+    // The plain base has no price yet: no figure, rather than the MS base's 4 div.
+    const onPlain = variantSpread(twoBases, { ...armour, baseSearchId: "plain" }, [], snapshot);
+    expect(onPlain.baseSource).toBe("none");
+    expect(onPlain.costDivine).toBeCloseTo(0.5);
+  });
+
   it("ignores a build base price seen in another league", () => {
     const s = variantSpread(withBuilds, armour, [], snapshot, () => "Runes of Aldur");
     expect(s.baseSource).toBe("none");

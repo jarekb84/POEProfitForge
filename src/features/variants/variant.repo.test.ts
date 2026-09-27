@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
 import type { Craft, Variant } from "@/domain/entities";
-import { byVariantOrder, createVariantForBuild, duplicateVariant } from "./variant.repo";
+import { byVariantOrder, createVariantFor, duplicateVariant } from "./variant.repo";
 
 const general: Variant = {
   id: "gen",
@@ -49,7 +49,7 @@ describe("a variant for a build", () => {
   });
 
   it("copies the general plan and leaves the base to the build's search", async () => {
-    const v = await createVariantForBuild(craft(true), build, general);
+    const v = await createVariantFor(craft(true), { build }, general);
     expect(v).toMatchObject({
       buildId: "ae",
       name: "Scraps, rune, regal, exalt — Armour/Evasion",
@@ -64,15 +64,36 @@ describe("a variant for a build", () => {
   });
 
   it("keeps the copied base links and estimate when the build has no base search", async () => {
-    const v = await createVariantForBuild(craft(false), build, general);
+    const v = await createVariantFor(craft(false), { build }, general);
     expect(v.baseEstimate).toEqual(general.baseEstimate);
     expect(v.baseLinks).toHaveLength(1);
     expect(v.baseLinks[0]?.id).not.toBe("l");
   });
 
   it("starts empty, named after the build, with nothing to copy", async () => {
-    const v = await createVariantForBuild(craft(true), build, undefined);
+    const v = await createVariantFor(craft(true), { build }, undefined);
     expect(v).toMatchObject({ name: "Armour/Evasion", buildId: "ae", standard: [] });
+  });
+});
+
+describe("a variant from a base search", () => {
+  beforeEach(async () => {
+    await db.variants.clear();
+  });
+
+  it("is named for the base, bound to its build, and priced and linked by it", async () => {
+    const c = craft(true);
+    const base = c.outcomeTiers[0];
+    if (!base) throw new Error("fixture");
+    const v = await createVariantFor(c, { base }, general);
+    expect(v).toMatchObject({
+      name: "AR/EV base",
+      buildId: "ae",
+      baseSearchId: "b",
+      standard: general.standard,
+      baseLinks: [],
+    });
+    expect(v.baseEstimate).toBeUndefined();
   });
 });
 

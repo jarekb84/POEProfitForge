@@ -215,6 +215,7 @@
   background: linear-gradient(90deg, var(--gold-dim), transparent);
 }
 .variant-group__chev {
+  flex: none;
   width: 16px;
   height: 16px;
   color: var(--text-dim);

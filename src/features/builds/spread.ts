@@ -8,14 +8,15 @@
  * Builds split the spread into sections. A variant bound to a build is
  * priced against that build's searches only; an unbound one against the
  * craft's own searches and every build no variant is bound to. Each section
- * has its own base cost: the variant's estimate, else the build's base
- * search, else what recent batches paid.
+ * has its own base cost: the variant's estimate, else its own base search
+ * (the same for every section), else the build's base search, else what
+ * recent batches paid.
  */
 import type { Build, Craft, Item, OutcomeTier, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemBaseCost } from "@/domain/entities";
 import { ratio } from "@/domain/money";
 import { costPerHit, projectVariantCost } from "@/features/variants/projectedCost";
-import { boundBuildIds, buildBasePrice, buildOf } from "./bound";
+import { boundBuildIds, buildOf, variantBasePrice } from "./bound";
 import { buildSections } from "./buildSections";
 
 export interface TierSpread {
@@ -41,7 +42,10 @@ export interface CostLine {
   /** One hit on average: `costDivine / variant.hitChance`; absent without a chance. */
   costPerHitDivine: number | undefined;
   baseDivine: number | undefined;
-  baseSource: "estimate" | "build base search" | "recent batches" | "none";
+  /** "base search": the variant's own; "build base search": its build's first priced one. */
+  baseSource: "estimate" | "base search" | "build base search" | "recent batches" | "none";
+  /** The search a "base search" or "build base search" figure was read from. */
+  baseSearch?: OutcomeTier;
 }
 
 export interface SpreadSection extends CostLine {
@@ -97,14 +101,17 @@ export function variantSpread(
   const recent = recentAverageBaseCost(itemsOfVariant);
 
   const costFor = (build: Build | undefined): CostLine => {
-    const fromBuild = build && buildBasePrice(craft, build.id, sameLeague);
-    const projected = projectVariantCost(variant, snapshot?.rates, fromBuild?.divine);
+    const fromSearch = variantBasePrice(craft, variant, build?.id, sameLeague);
+    const projected = projectVariantCost(variant, snapshot?.rates, fromSearch?.divine);
     let baseDivine = projected.baseDivine;
+    const searched = projected.baseSource === "build" ? fromSearch?.tier : undefined;
     let baseSource: CostLine["baseSource"] =
       projected.baseSource === "estimate"
         ? "estimate"
-        : projected.baseSource === "build"
-          ? "build base search"
+        : searched
+          ? searched.id === variant.baseSearchId
+            ? "base search"
+            : "build base search"
           : "none";
     if (baseDivine === undefined && recent !== undefined) {
       baseDivine = recent;
@@ -116,6 +123,7 @@ export function variantSpread(
       costPerHitDivine: costPerHit(costDivine, variant.hitChance),
       baseDivine,
       baseSource,
+      baseSearch: searched,
     };
   };
 

@@ -1,8 +1,9 @@
 import { type KeyboardEvent, useState } from "react";
-import type { Build, CountReading, OutcomeTier } from "@/domain/entities";
+import { href } from "@/app/router";
+import type { Build, CountReading, OutcomeTier, Variant } from "@/domain/entities";
 import { DIVINE, freeze, type Money } from "@/domain/money";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
-import { IconEdit, IconExternal, IconX } from "@/ui/icons";
+import { IconArrowRight, IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
 import { ageDays, Pill, shortDate, stalenessClass } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
@@ -81,14 +82,22 @@ export function CountInput({
 
 export function TierRow({
   tier,
+  craftId,
+  variants = [],
   onPatch,
   onEdit,
   onRemove,
+  onAddVariant,
 }: {
   tier: OutcomeTier;
+  craftId: string;
+  /** For a base search: the variants starting from it. */
+  variants?: Variant[];
   onPatch: (p: Partial<OutcomeTier>) => void;
   onEdit: () => void;
   onRemove: () => void;
+  /** For a base search: a variant starting from it. */
+  onAddVariant?: () => void;
 }) {
   const snapshot = useLatestSnapshot();
   const observedSnap = useSnapshot(tier.observed?.price.snapshotId);
@@ -145,6 +154,17 @@ export function TierRow({
             base
           </Pill>
         )}
+        {variants.map((v) => (
+          <a
+            key={v.id}
+            className="subtle"
+            style={{ marginLeft: 8 }}
+            href={href({ view: "craft", craftId, tab: "variants", focus: v.id })}
+            title="A variant starting from this base"
+          >
+            <IconArrowRight width={12} height={12} /> {v.name}
+          </a>
+        ))}
       </td>
       <td className="r num">
         {tier.listings ? (
@@ -202,6 +222,16 @@ export function TierRow({
       </td>
       <td>
         <span className="row" style={{ gap: 2, justifyContent: "flex-end" }}>
+          {onAddVariant && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={onAddVariant}
+              title="A variant starting from this base — the build's plan copied, with this search as its base link and price"
+            >
+              <IconPlus /> Variant
+            </button>
+          )}
           <button
             type="button"
             className="btn btn--ghost btn--sm btn--icon"

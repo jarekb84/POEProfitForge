@@ -16,7 +16,7 @@ export function VariantCost({
 }: {
   variant: Variant;
   cost: ProjectedCost;
-  /** The bound build's base price, which stands in while no estimate is typed. */
+  /** The base search's price (the variant's own, else its build's), which stands in while no estimate is typed. */
   buildBase: BuildBase | undefined;
 }) {
   const [showShares, setShowShares] = useState(false);
@@ -33,9 +33,9 @@ export function VariantCost({
           {buildBase && cost.baseSource === "build" && (
             <span
               className="subtle"
-              title={`Read live from the build's base search “${buildBase.tier.name}”. Type an estimate to override it.`}
+              title={`Read live from the base search “${buildBase.tier.name}”. Type an estimate to override it.`}
             >
-              from build: <MoneyText divine={buildBase.divine} />
+              from “{buildBase.tier.name}”: <MoneyText divine={buildBase.divine} />
             </span>
           )}
         </span>
@@ -95,7 +95,11 @@ export function VariantCost({
           <tbody>
             {cost.baseDivine !== undefined && (
               <ShareRow
-                label={cost.baseSource === "build" ? "Base (build's search)" : "Base"}
+                label={
+                  cost.baseSource === "build" && buildBase
+                    ? `Base (“${buildBase.tier.name}”)`
+                    : "Base"
+                }
                 divine={cost.baseDivine}
                 share={cost.baseDivine / cost.totalDivine}
               />

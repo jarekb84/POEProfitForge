@@ -125,7 +125,9 @@ function CostTable({ s }: { s: VariantSpread }) {
               ? s.build
                 ? "set a base estimate, or price the build's base search"
                 : "set a base estimate on the variant"
-              : s.baseSource}
+              : s.baseSearch
+                ? `${s.baseSource} “${s.baseSearch.name}”`
+                : s.baseSource}
           </td>
         </tr>
         <tr>

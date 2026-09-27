@@ -147,7 +147,14 @@ export interface Variant {
    * build without a variant of its own.
    */
   buildId?: Id;
-  /** Variant-specific base searches. When empty, the build's (then the craft's) apply. */
+  /**
+   * The base this variant starts from: one of the craft's trade searches
+   * marked *base* ("magic boots with 30% MS"). Its link is where bases are
+   * bought and its price is the base cost, read live. The same plan on a
+   * cheaper base is another variant. Absent = the build's base searches.
+   */
+  baseSearchId?: Id;
+  /** Variant-specific base searches. When empty, the base search's (then the build's, then the craft's) apply. */
   baseLinks: RefLink[];
   /** What every item normally gets: "apply plan" gives each item `qty`, and so does one click on its row. */
   standard: MaterialPlanEntry[];

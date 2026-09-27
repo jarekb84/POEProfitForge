@@ -2,8 +2,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Build, Craft, Variant } from "@/domain/entities";
-import { baseSearchesOf } from "@/features/builds/bound";
+import type { Build, Craft, OutcomeTier, Variant } from "@/domain/entities";
+import { baseSearchesOf, buildOf } from "@/features/builds/bound";
 
 export async function createVariant(craftId: string, name: string): Promise<Variant> {
   const ts = now();
@@ -68,16 +68,19 @@ export async function reorderVariants(ids: string[]): Promise<void> {
 }
 
 /**
- * A variant of the build's own, copied from `source` (the general plan) or
- * empty. What the build supplies is left to it, read live: its base search
- * replaces copied base links, and a priced one the copied estimate.
+ * A variant of a build's own, or one starting from a base search (bound to
+ * that search's build), copied from `source` or empty. What the searches
+ * supply is left to them, read live: a base search with a link replaces the
+ * copied base links, and a priced one the copied estimate.
  */
-export async function createVariantForBuild(
+export async function createVariantFor(
   craft: Craft,
-  build: Build,
+  target: { build: Build; base?: undefined } | { build?: undefined; base: OutcomeTier },
   source: Variant | undefined,
 ): Promise<Variant> {
-  const searches = baseSearchesOf(craft, build.id);
+  const { base } = target;
+  const build = target.build ?? buildOf(craft, base?.buildId);
+  const searches = base ? [base] : baseSearchesOf(craft, build?.id);
   const ts = now();
   const v: Variant = {
     ...(source
@@ -85,11 +88,15 @@ export async function createVariantForBuild(
       : { baseLinks: [], standard: [], situational: [], archived: false }),
     id: newId(),
     craftId: craft.id,
-    name: source ? `${source.name} — ${build.name}` : build.name,
-    buildId: build.id,
+    name: base ? base.name : source ? `${source.name} — ${build?.name}` : (build?.name ?? ""),
     createdAt: ts,
     updatedAt: ts,
   };
+  delete v.order;
+  if (build) v.buildId = build.id;
+  else delete v.buildId;
+  if (base) v.baseSearchId = base.id;
+  else delete v.baseSearchId;
   if (searches.some((t) => t.tradeUrl)) v.baseLinks = [];
   else v.baseLinks = v.baseLinks.map((l) => ({ ...l, id: newId() }));
   if (searches.some((t) => t.observed)) delete v.baseEstimate;

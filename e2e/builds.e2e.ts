@@ -96,8 +96,8 @@ test("a build gets its own variant and wish list; the spread splits by build", a
   await expect(page).toHaveURL(/\/variants\//);
   const own = page.locator(".lrow--open", { hasText: "Rune and regal — Armour/Evasion" });
   await expect(own).toBeVisible();
-  await expect(own).toContainText("Base search from build");
-  await expect(own).toContainText("from build:");
+  await expect(own).toContainText("Base searches");
+  await expect(own).toContainText("from “AE base”:");
   if (shot) await page.screenshot({ path: `${shot}/2-variant.png`, fullPage: true });
 
   // Back on Builds: the build is priced by its own variant only.
@@ -123,6 +123,22 @@ test("a build gets its own variant and wish list; the spread splits by build", a
   const craftList = page.locator("section.panel", { hasText: "Desired modifiers — Every build" });
   await expect(craftList).toContainText("1 modifier ·");
   if (shot) await page.screenshot({ path: `${shot}/4-modifiers.png`, fullPage: true });
+
+  // A variant from a base search: named for it, under its build's heading on
+  // the Variants tab, its row linking that one base and no other.
+  await page.click("button.tab:has-text('Builds')");
+  const aeBase = page.locator("table.tiers tbody tr", { hasText: "AE base" });
+  await aeBase.getByRole("button", { name: "Variant" }).click();
+  await expect(page).toHaveURL(/\/variants\//);
+  const fromBase = page.locator(".lrow--open", { hasText: "AE base" });
+  await expect(fromBase.locator("select").nth(1)).toHaveValue(/.+/);
+  await expect(fromBase.locator(".lrow__main a", { hasText: "AE base" })).toHaveCount(1);
+  const groups = page.locator("button.variant-group");
+  await expect(groups).toHaveText([/Every build/, /Armour\/Evasion\s*2 variants/]);
+  // Collapsing a build's heading hides its variants.
+  await groups.nth(1).click();
+  await expect(page.locator(".lrow", { hasText: "AE base" })).toHaveCount(0);
+  if (shot) await page.screenshot({ path: `${shot}/5-base-variant.png`, fullPage: true });
 
   expect(errors).toEqual([]);
 });

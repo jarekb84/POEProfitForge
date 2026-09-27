@@ -5,9 +5,10 @@ import { updateCraft } from "@/features/crafts/craft.repo";
 import { IconPlus } from "@/ui/icons";
 import { Empty, Panel } from "@/ui/primitives";
 import { BuildEditRow, BuildRow } from "./BuildRow";
+import { baseSearchOf } from "./bound";
 import { removeBuild } from "./build.repo";
 import { buildSections } from "./buildSections";
-import { generalVariant, newBuildVariant } from "./openBuildVariant";
+import { generalVariant, newBaseVariant, newBuildVariant } from "./openBuildVariant";
 import { TierEditRow, TierRow } from "./TierRow";
 
 /**
@@ -105,7 +106,10 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
                     build={build}
                     craftId={craft.id}
                     count={rows.length}
-                    variants={variants.filter((v) => v.buildId === build.id)}
+                    // Variants from a base search are listed on that search's row instead.
+                    variants={variants.filter(
+                      (v) => v.buildId === build.id && !baseSearchOf(craft, v),
+                    )}
                     onPatch={(p) => patchBuild(build.id, p)}
                     onAddTier={() => addTier(build.id)}
                     onAddVariant={() =>
@@ -135,6 +139,9 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
                   <TierRow
                     key={t.id}
                     tier={t}
+                    craftId={craft.id}
+                    variants={t.base ? variants.filter((v) => v.baseSearchId === t.id) : undefined}
+                    onAddVariant={t.base ? () => newBaseVariant(craft, t, variants) : undefined}
                     onPatch={(p) => patch(t.id, p)}
                     onEdit={() => setEditingId(t.id)}
                     onRemove={() => remove(t.id)}
