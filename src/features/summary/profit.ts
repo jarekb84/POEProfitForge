@@ -25,9 +25,12 @@ export interface ProfitLine {
   multiple: number | undefined;
   /** Average days from result capture (or acquisition) to sale, over sold items. */
   avgDaysToSell: number | undefined;
+  /** Average days the unsold items have waited so far — how stale the stock is. */
+  avgUnsoldAgeDays: number | undefined;
 }
 
-export function summarize(items: Iterable<Item>): ProfitLine {
+/** `now` only ages the unsold stock; every money figure is frozen. */
+export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
   const line: ProfitLine = {
     items: 0,
     sold: 0,
@@ -41,8 +44,10 @@ export function summarize(items: Iterable<Item>): ProfitLine {
     profit: 0,
     multiple: undefined,
     avgDaysToSell: undefined,
+    avgUnsoldAgeDays: undefined,
   };
   let sellDays = 0;
+  let unsoldDays = 0;
   for (const it of items) {
     line.items++;
     const baseCost = itemBaseCost(it);
@@ -58,19 +63,34 @@ export function summarize(items: Iterable<Item>): ProfitLine {
     } else if (it.scrapped) {
       line.scrapped++;
       line.scrappedCost += baseCost + craftCost;
-    } else line.unsold++;
+    } else {
+      line.unsold++;
+      unsoldDays += itemAgeDays(it, now);
+    }
   }
   line.cost = line.baseCost + line.craftCost;
   line.profit = line.revenue - line.cost;
   line.multiple = ratio(line.revenue, line.cost);
   line.avgDaysToSell = line.sold > 0 ? sellDays / line.sold : undefined;
+  line.avgUnsoldAgeDays = line.unsold > 0 ? unsoldDays / line.unsold : undefined;
   return line;
+}
+
+const DAY_MS = 86400000;
+
+/** When an item's clock starts: its result was captured, else it was bought. */
+function itemStartedAt(item: Item): string {
+  return item.resultCapturedAt ?? item.acquiredAt;
+}
+
+/** Days since the item's clock started — for unsold stock, how long it has waited. */
+export function itemAgeDays(item: Item, now = Date.now()): number {
+  return (now - new Date(itemStartedAt(item)).getTime()) / DAY_MS;
 }
 
 export function daysToSell(item: Item): number | undefined {
   if (!item.sale) return undefined;
-  const from = item.resultCapturedAt ?? item.acquiredAt;
-  return (new Date(item.sale.soldAt).getTime() - new Date(from).getTime()) / 86400000;
+  return (new Date(item.sale.soldAt).getTime() - new Date(itemStartedAt(item)).getTime()) / DAY_MS;
 }
 
 /** Items split by `key`, in first-seen order. */

@@ -11,6 +11,7 @@ import { useOpenRows, VirtualList } from "@/ui/VirtualList";
 import { GroupRow } from "./GroupRow";
 import { ProfitChart } from "./ProfitChart";
 import { bucketBy, dayKey, itemWhen, summarize, weekKey } from "./profit";
+import { formatDays, SummaryHeader } from "./SummaryColumns";
 
 type Grouping = "day" | "batch" | "craft" | "variant" | "week";
 
@@ -165,7 +166,11 @@ function LeagueSummary({
           text={String(total.unsold)}
           sub={
             <>
-              {total.unsold > 0 ? "sunk cost until sold" : "all sold"}
+              {total.unsold > 0 ? (
+                <>waiting {formatDays(total.avgUnsoldAgeDays)} on average</>
+              ) : (
+                "all sold"
+              )}
               {total.scrapped > 0 && (
                 <>
                   {" "}
@@ -194,12 +199,16 @@ function LeagueSummary({
         {groups.length > 1 && (
           <div className="mb">
             <ProfitChart
-              bars={[...groups]
-                .reverse()
-                .map((g) => ({ key: g.key, label: g.label, value: g.line.profit }))}
+              bars={[...groups].reverse().map((g) => ({
+                key: g.key,
+                label: g.label,
+                tick: grouping === "day" ? weekday(g.key) : undefined,
+                value: g.line.profit,
+              }))}
             />
           </div>
         )}
+        {groups.length > 0 && <SummaryHeader />}
         <VirtualList
           items={groups}
           getKey={groupKeyOf}
@@ -211,7 +220,6 @@ function LeagueSummary({
               line={g.line}
               items={g.items}
               batch={grouping === "batch" ? batchById.get(g.key) : undefined}
-              craftById={craftById}
               open={rows.isOpen(`${grouping}:${g.key}`)}
               onToggle={() => rows.toggle(`${grouping}:${g.key}`)}
             />
@@ -268,16 +276,33 @@ function labelFor(
   }
 }
 
+const dayFmt = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+const dayYearFmt = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+
+function dayDate(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
+}
+
 /** "Wed, Sep 23" — the year only when it is not this one. */
 function dayLabel(key: string): string {
-  const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
-  return date.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  });
+  const date = dayDate(key);
+  return (date.getFullYear() === new Date().getFullYear() ? dayFmt : dayYearFmt).format(date);
+}
+
+/** "Wed" — the chart's axis; the tooltip carries the full date. */
+function weekday(key: string): string {
+  return weekdayFmt.format(dayDate(key));
 }
 
 function Tile({

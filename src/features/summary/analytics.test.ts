@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Craft, Item } from "@/domain/entities";
+import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { costComposition, gradeBuckets, saleVsTier } from "./analytics";
+import { costComposition, scoreBuckets } from "./analytics";
 
 const parsed = parseItemText(
   "Item Class: Rings\nRarity: Rare\nX\nTopaz Ring\n--------\nItem Level: 80\n--------\n+1 to maximum Life\n",
 );
-const grade = (score: number, label: string, suggestedTierId?: string) => ({
+const grade = (score: number, label: string) => ({
   score,
   label,
   counts: { premium: 0, good: 1, okay: 0, filler: 0, trash: 0 },
@@ -17,7 +17,6 @@ const grade = (score: number, label: string, suggestedTierId?: string) => ({
   missed: [],
   tierCounts: {},
   extraCount: 0,
-  suggestedTierId,
   rulesVersion: "v",
   gradedAt: "",
 });
@@ -40,41 +39,24 @@ const sale = (divine: number) => ({
   soldAt: "",
 });
 
-describe("gradeBuckets", () => {
-  it("groups sold results by grade label with average realized price", () => {
-    const b = gradeBuckets([
-      item({ grade: grade(3, "P1 G2"), sale: sale(10) }),
-      item({ grade: grade(3.5, "P1 G2"), sale: sale(6) }),
-      item({ grade: grade(1, "G1"), sale: sale(1) }),
-      item({ grade: grade(1, "G1") }),
+describe("scoreBuckets", () => {
+  it("groups results by score in buckets of 100, best first, ungraded last", () => {
+    const b = scoreBuckets([
+      item({ grade: grade(812, "P1 G2"), sale: sale(10) }),
+      item({ grade: grade(899, "G3 F1"), sale: sale(6) }),
+      item({ grade: grade(1040, "P2 G2"), sale: sale(1) }),
+      item({ grade: grade(1000, "P2") }),
       item({ grade: undefined }),
+      item({ grade: grade(500, "F1"), result: undefined }), // base only: not a result
     ]);
-    expect(b.map((x) => x.label)).toEqual(["P1 G2", "G1", "ungraded"]);
-    expect(b[0]).toMatchObject({ items: 2, sold: 2, avgSaleDivine: 8 });
-    expect(b[1]).toMatchObject({ items: 2, sold: 1, avgSaleDivine: 1 });
+    expect(b.map((x) => x.label)).toEqual(["1000–1099", "800–899", "ungraded"]);
+    expect(b[0]).toMatchObject({ items: 2, sold: 1, avgSaleDivine: 1 });
+    expect(b[1]).toMatchObject({ items: 2, sold: 2, avgSaleDivine: 8 });
     expect(b[2]?.avgSaleDivine).toBeUndefined();
   });
-});
 
-describe("saleVsTier", () => {
-  const craft = {
-    outcomeTiers: [
-      {
-        id: "t",
-        name: "t",
-        observed: {
-          price: { amount: 4, currency: "Divine Orb", divine: 4, snapshotId: "s" },
-          at: "",
-        },
-      },
-    ],
-  } as unknown as Craft;
-  it("is the sale as a ratio of the suggested tier's observed price", () => {
-    expect(saleVsTier(item({ grade: grade(2, "2 good", "t"), sale: sale(6) }), craft)).toBeCloseTo(
-      1.5,
-    );
-    expect(saleVsTier(item({ grade: grade(2, "2 good"), sale: sale(6) }), craft)).toBeUndefined();
-    expect(saleVsTier(item({ grade: grade(2, "2 good", "t") }), craft)).toBeUndefined();
+  it("puts a negative score in the bucket below zero", () => {
+    expect(scoreBuckets([item({ grade: grade(-20, "T1") })])[0]?.label).toBe("-100–-1");
   });
 });
 

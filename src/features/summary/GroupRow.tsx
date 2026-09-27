@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { href } from "@/app/router";
-import type { Batch, Craft, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { IconChevron } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { ListRow, Pill } from "@/ui/primitives";
+import { ListRow } from "@/ui/primitives";
 import { VirtualList } from "@/ui/VirtualList";
-import { costComposition, gradeBuckets, saleVsTier, sellThrough } from "./analytics";
-import { daysToSell, type ProfitLine } from "./profit";
+import { costComposition, SCORE_BUCKET, scoreBuckets } from "./analytics";
+import { daysToSell, itemAgeDays, type ProfitLine } from "./profit";
+import { formatDays, SummaryCells } from "./SummaryColumns";
 
 /** One group (day, batch, craft, variant or week) as a row; opens into its items. */
 export function GroupRow({
@@ -18,7 +19,6 @@ export function GroupRow({
   line,
   items,
   batch,
-  craftById,
   open,
   onToggle,
 }: {
@@ -26,61 +26,23 @@ export function GroupRow({
   line: ProfitLine;
   items: Item[];
   batch?: Batch;
-  craftById: Map<string, Craft>;
   open: boolean;
   onToggle: () => void;
 }) {
-  const st = sellThrough(line);
   return (
     <ListRow
       open={open}
       onToggle={onToggle}
-      detail={<GroupDetail line={line} items={items} craftById={craftById} />}
-      actions={
-        batch ? (
-          <a className="btn btn--sm" href={href({ view: "batch", batchId: batch.id })}>
-            Open
-          </a>
-        ) : undefined
-      }
+      detail={<GroupDetail line={line} items={items} batch={batch} />}
     >
-      <span className="lrow__title">{label}</span>
-      <span className="lrow__meta">
-        {line.items} items · {line.sold} sold{line.unsold > 0 ? ` · ${line.unsold} unsold` : ""}
-        {line.scrapped > 0 ? ` · ${line.scrapped} scrapped` : ""}
-      </span>
-      <span className="lrow__meta">
-        rev <MoneyText divine={line.revenue} />
-      </span>
-      <span className="lrow__meta">
-        cost <MoneyText divine={line.cost} />
-      </span>
-      {line.multiple !== undefined && (
-        <span className="lrow__meta">{line.multiple.toFixed(2)}×</span>
-      )}
-      {st !== undefined && line.items > 1 && (
-        <span className="lrow__meta" title="Sell-through">
-          {Math.round(st * 100)}% sold
-        </span>
-      )}
-      <Pill tone={line.profit >= 0 ? "gain" : "loss"}>
-        <MoneyText divine={line.profit} signed tone="none" /> {line.profit >= 0 ? "Profit" : "Loss"}
-      </Pill>
+      <SummaryCells label={label} line={line} />
     </ListRow>
   );
 }
 
-function GroupDetail({
-  line,
-  items,
-  craftById,
-}: {
-  line: ProfitLine;
-  items: Item[];
-  craftById: Map<string, Craft>;
-}) {
+function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; batch?: Batch }) {
   const comp = costComposition(items);
-  const buckets = gradeBuckets(items);
+  const buckets = scoreBuckets(items);
   return (
     <div className="stack">
       <div className="row row--wrap" style={{ gap: 18 }}>
@@ -95,15 +57,17 @@ function GroupDetail({
             {line.scrapped} scrapped · lost <MoneyText divine={line.scrappedCost} tone="loss" />
           </span>
         )}
-        {line.avgDaysToSell !== undefined && (
-          <span className="subtle">avg {line.avgDaysToSell.toFixed(1)} days to sell</span>
+        {batch && (
+          <a className="btn btn--sm" href={href({ view: "batch", batchId: batch.id })}>
+            Open batch
+          </a>
         )}
       </div>
       {buckets.length > 1 && (
         <table className="table table--compact" style={{ maxWidth: 560 }}>
           <thead>
             <tr>
-              <th>Grade</th>
+              <th title={`Grade score, in buckets of ${SCORE_BUCKET}`}>Score</th>
               <th className="r">Items</th>
               <th className="r">Sold</th>
               <th className="r">Avg sale</th>
@@ -127,12 +91,12 @@ function GroupDetail({
           </tbody>
         </table>
       )}
-      <ItemTable items={items} craftById={craftById} />
+      <ItemTable items={items} />
     </div>
   );
 }
 
-function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string, Craft> }) {
+function ItemTable({ items }: { items: Item[] }) {
   // One row expanded at a time: the table is for scanning, the dossier for one item.
   const [openId, setOpenId] = useState<string>();
   return (
@@ -147,24 +111,19 @@ function ItemTable({ items, craftById }: { items: Item[]; craftById: Map<string,
           <th className="r">Total</th>
           <th className="r">Sold for</th>
           <th className="r">Profit</th>
-          <th
-            className="r"
-            title="Sale price relative to the suggested outcome tier's last observed price"
-          >
-            vs tier
+          <th className="r" title="Days to sell; for unsold items, days waiting so far">
+            Days
           </th>
-          <th className="r">Days</th>
         </tr>
       </thead>
       <VirtualList
-        table={{ columns: 10 }}
+        table={{ columns: 9 }}
         items={items}
         getKey={itemKey}
         estimateSize={33}
         renderItem={(it) => (
           <ItemTableRow
             item={it}
-            craft={craftById.get(it.craftId)}
             open={openId === it.id}
             onToggle={() => setOpenId(openId === it.id ? undefined : it.id)}
           />
@@ -178,19 +137,17 @@ const itemKey = (it: Item) => it.id;
 
 function ItemTableRow({
   item: it,
-  craft,
   open,
   onToggle,
 }: {
   item: Item;
-  craft: Craft | undefined;
   open: boolean;
   onToggle: () => void;
 }) {
   const cost = itemTotalCost(it);
   const profit = it.sale ? it.sale.price.divine - cost : it.scrapped ? -cost : undefined;
   const days = daysToSell(it);
-  const vsTier = saleVsTier(it, craft);
+  const age = it.sale || it.scrapped ? undefined : itemAgeDays(it);
   return (
     <>
       <tr className={`items__row ${open ? "items__row--open" : ""}`} onClick={onToggle}>
@@ -228,17 +185,18 @@ function ItemTableRow({
           {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
         </td>
         <td className="r">
-          {vsTier !== undefined ? (
-            <span className={vsTier >= 1 ? "gain" : "loss"}>{vsTier.toFixed(2)}×</span>
+          {age !== undefined ? (
+            <span className="dim" title="Waiting so far">
+              {formatDays(age)}
+            </span>
           ) : (
-            <span className="dim">—</span>
+            formatDays(days)
           )}
         </td>
-        <td className="r">{days !== undefined ? days.toFixed(1) : "—"}</td>
       </tr>
       {open && (
         <tr className="items__detail">
-          <td colSpan={10}>
+          <td colSpan={9}>
             <ItemDossier item={it} />
           </td>
         </tr>

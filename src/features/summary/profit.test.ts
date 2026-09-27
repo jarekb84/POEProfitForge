@@ -88,6 +88,22 @@ describe("summarize — two-snapshot profit", () => {
     expect(line.profit).toBeCloseTo(-3);
   });
 
+  it("ages only the unsold stock, from result capture", () => {
+    const now = new Date("2026-09-12T00:00:00Z").getTime();
+    const line = summarize(
+      [
+        item({ baseDiv: 1, craftDiv: 1, soldDiv: 1 }), // sold: 4 days to sell, not aged
+        item({ baseDiv: 1, craftDiv: 1 }), // captured 09-02: 10 days
+        item({ baseDiv: 1, acquiredAt: "2026-09-10T00:00:00Z" }), // base only: 2 days
+        item({ baseDiv: 1, scrapped: { at: "2026-09-03T00:00:00Z" } }), // gone: not aged
+      ],
+      now,
+    );
+    expect(line.avgUnsoldAgeDays).toBeCloseTo(6);
+    expect(line.avgDaysToSell).toBeCloseTo(4);
+    expect(summarize([item({ soldDiv: 1 })], now).avgUnsoldAgeDays).toBeUndefined();
+  });
+
   it("keeps a scrapped item's cost as a loss and does not count it as waiting to sell", () => {
     const line = summarize([
       item({ baseDiv: 1, craftDiv: 1, soldDiv: 5 }),

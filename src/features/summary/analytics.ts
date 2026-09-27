@@ -1,58 +1,52 @@
 /**
- * Second-order analytics over frozen figures: how grades map to realized
- * prices, how sales compare with what the outcome tier predicted, and how
- * cost splits between bases and materials.
+ * Second-order analytics over frozen figures: how grade scores map to
+ * realized prices, and how cost splits between bases and materials.
  */
-import type { Craft, Item } from "@/domain/entities";
+import type { Item } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
 import type { ProfitLine } from "./profit";
 
-export interface GradeBucket {
+/** Width of a score bucket: 800–899 is one bucket. */
+export const SCORE_BUCKET = 100;
+
+export interface ScoreBucket {
+  /** "800–899", or "ungraded". */
   label: string;
+  /** Bucket floor (800); undefined for ungraded. */
+  floor: number | undefined;
   items: number;
   sold: number;
   avgSaleDivine: number | undefined;
   avgProfitDivine: number | undefined;
-  avgScore: number | undefined;
 }
 
-/** Sold items grouped by grade label ("3 good ★") — the "is my sense of good correct?" loop. */
-export function gradeBuckets(items: Item[]): GradeBucket[] {
-  const groups = new Map<string, Item[]>();
+/**
+ * Results grouped by grade score in `width`-wide buckets — the "is my sense
+ * of good correct?" loop. Grade labels (P2 G3 F1…) have too many
+ * permutations to group by; the score is one number. Best first.
+ */
+export function scoreBuckets(items: Item[], width = SCORE_BUCKET): ScoreBucket[] {
+  const groups = new Map<number | undefined, Item[]>();
   for (const it of items) {
     if (!it.result) continue;
-    const label = it.grade ? it.grade.label : "ungraded";
-    const arr = groups.get(label);
+    const floor = it.grade ? Math.floor(it.grade.score / width) * width : undefined;
+    const arr = groups.get(floor);
     if (arr) arr.push(it);
-    else groups.set(label, [it]);
+    else groups.set(floor, [it]);
   }
-  const out: GradeBucket[] = [];
-  for (const [label, arr] of groups) {
+  const out: ScoreBucket[] = [];
+  for (const [floor, arr] of groups) {
     const sold = arr.filter((i) => i.sale);
-    const scores = arr.filter((i) => i.grade).map((i) => i.grade?.score ?? 0);
     out.push({
-      label,
+      label: floor === undefined ? "ungraded" : `${floor}–${floor + width - 1}`,
+      floor,
       items: arr.length,
       sold: sold.length,
       avgSaleDivine: avg(sold.map((i) => i.sale?.price.divine ?? 0)),
       avgProfitDivine: avg(sold.map((i) => (i.sale?.price.divine ?? 0) - itemTotalCost(i))),
-      avgScore: avg(scores),
     });
   }
-  // Best grades first: by average score, then label.
-  return out.sort(
-    (a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1) || a.label.localeCompare(b.label),
-  );
-}
-
-/** Sale price relative to the suggested outcome tier's last observed price, as a ratio. */
-export function saleVsTier(item: Item, craft: Craft | undefined): number | undefined {
-  const tierId = item.grade?.suggestedTierId;
-  const expected = tierId
-    ? craft?.outcomeTiers.find((t) => t.id === tierId)?.observed?.price.divine
-    : undefined;
-  if (!item.sale || expected === undefined || expected <= 0) return undefined;
-  return item.sale.price.divine / expected;
+  return out.sort((a, b) => (b.floor ?? -Infinity) - (a.floor ?? -Infinity));
 }
 
 export function sellThrough(line: ProfitLine): number | undefined {

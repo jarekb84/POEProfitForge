@@ -6,6 +6,8 @@ import { MoneyText } from "@/ui/money";
 export interface ChartBar {
   key: string;
   label: string;
+  /** Axis text under the bar; defaults to a shortened `label`. */
+  tick?: string;
   value: number;
 }
 
@@ -104,7 +106,7 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
                 fontSize={10}
                 fill="var(--text-dim)"
               >
-                {shortLabel(b.label)}
+                {b.tick ?? shortLabel(b.label)}
               </text>
             </g>
           );
