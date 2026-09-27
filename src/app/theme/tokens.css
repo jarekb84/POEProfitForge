@@ -42,6 +42,8 @@
   --warn: #e0a33a;
   --warn-bg: rgba(224, 163, 58, 0.12);
   --info: #6fa8dc;
+  /* A chart's "neither gain nor loss" fill: dark enough to sit apart from --loss under CVD. */
+  --chart-neutral: #5a4a36;
 
   --font-display: "Cinzel", "Times New Roman", serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;

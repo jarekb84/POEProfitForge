@@ -15,6 +15,8 @@ export interface ScoreBucket {
   /** Bucket floor (800); undefined for ungraded. */
   floor: number | undefined;
   items: number;
+  /** Share of all the group's results that landed here, 0–1. */
+  share: number;
   sold: number;
   avgSaleDivine: number | undefined;
   avgProfitDivine: number | undefined;
@@ -34,6 +36,7 @@ export function scoreBuckets(items: Item[], width = SCORE_BUCKET): ScoreBucket[]
     if (arr) arr.push(it);
     else groups.set(floor, [it]);
   }
+  const total = [...groups.values()].reduce((n, arr) => n + arr.length, 0);
   const out: ScoreBucket[] = [];
   for (const [floor, arr] of groups) {
     const sold = arr.filter((i) => i.sale);
@@ -41,6 +44,7 @@ export function scoreBuckets(items: Item[], width = SCORE_BUCKET): ScoreBucket[]
       label: floor === undefined ? "ungraded" : `${floor}–${floor + width - 1}`,
       floor,
       items: arr.length,
+      share: arr.length / total,
       sold: sold.length,
       avgSaleDivine: avg(sold.map((i) => i.sale?.price.divine ?? 0)),
       avgProfitDivine: avg(sold.map((i) => (i.sale?.price.divine ?? 0) - itemTotalCost(i))),

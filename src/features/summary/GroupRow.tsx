@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/entities";
@@ -11,8 +11,9 @@ import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { ListRow } from "@/ui/primitives";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { VirtualList } from "@/ui/VirtualList";
-import { costComposition, SCORE_BUCKET, type ScoreBucket, scoreBuckets } from "./analytics";
+import { costComposition } from "./analytics";
 import { daysToSell, itemAgeDays, type ProfitLine } from "./profit";
+import { ScoreDistribution } from "./ScoreDistribution";
 import { formatDays, SummaryCells } from "./SummaryColumns";
 
 /** One group (day, batch, craft, variant or week) as a row; opens into its items. */
@@ -44,7 +45,6 @@ export function GroupRow({
 
 function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; batch?: Batch }) {
   const comp = costComposition(items);
-  const buckets = useMemo(() => scoreBuckets(items), [items]);
   return (
     <div className="stack">
       <div className="row row--wrap" style={{ gap: 18 }}>
@@ -65,66 +65,9 @@ function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; 
           </a>
         )}
       </div>
-      {buckets.length > 1 && <ScoreTable buckets={buckets} />}
+      <ScoreDistribution items={items} />
       <ItemTable items={items} />
     </div>
-  );
-}
-
-type ScoreColumn = "score" | "items" | "sold" | "avgSale" | "avgProfit";
-const SCORE_SORTERS: Sorters<ScoreBucket, ScoreColumn> = {
-  score: (b) => b.floor,
-  items: (b) => b.items,
-  sold: (b) => b.sold,
-  avgSale: (b) => b.avgSaleDivine,
-  avgProfit: (b) => b.avgProfitDivine,
-};
-
-function ScoreTable({ buckets }: { buckets: ScoreBucket[] }) {
-  const { sorted, sort, toggle } = useSort(buckets, SCORE_SORTERS);
-  const head = { sort, onSort: toggle };
-  return (
-    <table className="table table--compact" style={{ maxWidth: 560 }}>
-      <thead>
-        <tr>
-          <th>
-            <SortHeader
-              label="Score"
-              column="score"
-              title={`Grade score, in buckets of ${SCORE_BUCKET}`}
-              {...head}
-            />
-          </th>
-          <th className="r">
-            <SortHeader label="Items" column="items" {...head} />
-          </th>
-          <th className="r">
-            <SortHeader label="Sold" column="sold" {...head} />
-          </th>
-          <th className="r">
-            <SortHeader label="Avg sale" column="avgSale" {...head} />
-          </th>
-          <th className="r">
-            <SortHeader label="Avg profit" column="avgProfit" {...head} />
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((b) => (
-          <tr key={b.label}>
-            <td>{b.label}</td>
-            <td className="r">{b.items}</td>
-            <td className="r">{b.sold}</td>
-            <td className="r">
-              <MoneyText divine={b.avgSaleDivine} />
-            </td>
-            <td className="r">
-              <MoneyText divine={b.avgProfitDivine} signed tone="auto" />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 
