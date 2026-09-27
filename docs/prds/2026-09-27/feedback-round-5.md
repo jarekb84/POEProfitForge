@@ -65,3 +65,18 @@ still too long for the axis. Left as is for now; the tooltip carries them.
 ## 6. Scrapping clears the inventory search
 
 Selling an item cleared the search box; scrapping one did not. Both do now.
+
+## 7. Every summary column sorts
+
+Click a heading to sort by it, in the group list, the score table and the
+item table alike. One column at a time. The first click opens in the
+column's natural direction (numbers highest first, text A→Z), the second
+reverses it, the third returns to the default order (calendar for day and
+week, batch number, else most profit first). Empty values (no sale yet,
+ungraded) sort last either way. The first column is named for the grouping
+("Craft", "Day"…) and sorts by date, batch number or name. In the item
+table, Grade sorts by score and Item by name. The chart keeps its default
+order.
+
+One implementation (`src/ui/sort.tsx`) serves these three tables and the
+wish-list table, which had its own.

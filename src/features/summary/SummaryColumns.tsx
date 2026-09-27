@@ -1,34 +1,112 @@
 /** The summary rows' columns: one header over the list, the same grid in every row. */
+import type { Item } from "@/domain/entities";
 import { MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
+import { type Sorters, SortHeader, type SortState, type SortValue } from "@/ui/sort";
 import { sellThrough } from "./analytics";
 import type { ProfitLine } from "./profit";
 
+/** One row of the summary list: a day, batch, craft, variant or week. */
+export interface SummaryGroup {
+  key: string;
+  label: string;
+  /** What the first column sorts by: the date or batch number where there is one, else the label. */
+  name: SortValue;
+  line: ProfitLine;
+  items: Item[];
+}
+
+export type GroupColumn =
+  | "name"
+  | "items"
+  | "sold"
+  | "sellsIn"
+  | "unsold"
+  | "age"
+  | "scrapped"
+  | "revenue"
+  | "cost"
+  | "return"
+  | "profit";
+
+export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
+  name: (g) => g.name,
+  items: (g) => g.line.items,
+  sold: (g) => sellThrough(g.line),
+  sellsIn: (g) => g.line.avgDaysToSell,
+  unsold: (g) => g.line.unsold,
+  age: (g) => g.line.avgUnsoldAgeDays,
+  scrapped: (g) => g.line.scrapped,
+  revenue: (g) => g.line.revenue,
+  cost: (g) => g.line.cost,
+  return: (g) => g.line.multiple,
+  profit: (g) => g.line.profit,
+};
+
 /** Column heads, aligned with `SummaryCells` through the shared `.sumgrid` template. */
-export function SummaryHeader() {
+export function SummaryHeader({
+  name,
+  sort,
+  onSort,
+}: {
+  /** The first column's heading: "Day", "Craft"… */
+  name: string;
+  sort: SortState<GroupColumn> | undefined;
+  onSort: (column: GroupColumn) => void;
+}) {
+  const head = { sort, onSort };
   return (
-    <div className="sumhead" aria-hidden>
+    <div className="sumhead">
       <span className="sumhead__chev" />
       <div className="sumgrid">
-        <span />
-        <span className="r">Items</span>
-        <span className="r" title="Share of the items that sold">
-          Sold
+        <span>
+          <SortHeader label={name} column="name" {...head} />
         </span>
-        <span className="r" title="Average days from finished craft to sale">
-          Sells in
+        <span className="r">
+          <SortHeader label="Items" column="items" {...head} />
         </span>
-        <span className="r">Unsold</span>
-        <span className="r" title="Average days the unsold items have waited so far">
-          Age
+        <span className="r">
+          <SortHeader label="Sold" column="sold" title="Share of the items that sold" {...head} />
         </span>
-        <span className="r">Scrapped</span>
-        <span className="r sumgrid__money">Revenue</span>
-        <span className="r sumgrid__money">Cost</span>
-        <span className="r" title="Revenue ÷ cost: 2× means every divine spent came back twice">
-          Return
+        <span className="r">
+          <SortHeader
+            label="Sells in"
+            column="sellsIn"
+            title="Average days from finished craft to sale"
+            {...head}
+          />
         </span>
-        <span className="r">Profit</span>
+        <span className="r">
+          <SortHeader label="Unsold" column="unsold" {...head} />
+        </span>
+        <span className="r">
+          <SortHeader
+            label="Age"
+            column="age"
+            title="Average days the unsold items have waited so far"
+            {...head}
+          />
+        </span>
+        <span className="r">
+          <SortHeader label="Scrapped" column="scrapped" {...head} />
+        </span>
+        <span className="r sumgrid__money">
+          <SortHeader label="Revenue" column="revenue" {...head} />
+        </span>
+        <span className="r sumgrid__money">
+          <SortHeader label="Cost" column="cost" {...head} />
+        </span>
+        <span className="r">
+          <SortHeader
+            label="Return"
+            column="return"
+            title="Revenue ÷ cost: 2× means every divine spent came back twice"
+            {...head}
+          />
+        </span>
+        <span className="r">
+          <SortHeader label="Profit" column="profit" {...head} />
+        </span>
       </div>
     </div>
   );

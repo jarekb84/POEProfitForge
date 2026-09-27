@@ -7,11 +7,12 @@ import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { MoneyText } from "@/ui/money";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
+import { useSort } from "@/ui/sort";
 import { useOpenRows, VirtualList } from "@/ui/VirtualList";
 import { GroupRow } from "./GroupRow";
 import { ProfitChart } from "./ProfitChart";
 import { bucketBy, dayKey, itemWhen, summarize, weekKey } from "./profit";
-import { formatDays, SummaryHeader } from "./SummaryColumns";
+import { formatDays, GROUP_SORTERS, type SummaryGroup, SummaryHeader } from "./SummaryColumns";
 
 type Grouping = "day" | "batch" | "craft" | "variant" | "week";
 
@@ -62,13 +63,7 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
     <Tabs<Grouping>
       value={grouping}
       onChange={setGrouping}
-      tabs={[
-        { id: "day", label: "Day" },
-        { id: "batch", label: "Batch" },
-        { id: "craft", label: "Craft" },
-        { id: "variant", label: "Variant" },
-        { id: "week", label: "Week" },
-      ]}
+      tabs={Object.entries(GROUPING_NAME).map(([id, label]) => ({ id: id as Grouping, label }))}
     />
   );
 
@@ -122,13 +117,25 @@ function LeagueSummary({
   const total = useMemo(() => summarize(scoped), [scoped]);
   const rows = useOpenRows();
 
+  // Default order: calendar for day and week, batch number, else most profit first.
   const groups = useMemo(() => {
-    const rows = [...bucketBy(scoped, (i) => groupKey(grouping, i))].map(([key, items]) => ({
-      key,
-      items,
-      line: summarize(items),
-      label: labelFor(grouping, key, craftById, variantById, batchById),
-    }));
+    const rows = [...bucketBy(scoped, (i) => groupKey(grouping, i))].map(
+      ([key, items]): SummaryGroup => {
+        const label = labelFor(grouping, key, craftById, variantById, batchById);
+        return {
+          key,
+          items,
+          line: summarize(items),
+          label,
+          name:
+            grouping === "day" || grouping === "week"
+              ? key
+              : grouping === "batch"
+                ? batchById.get(key)?.number
+                : label,
+        };
+      },
+    );
     if (grouping === "week" || grouping === "day") rows.sort((a, b) => b.key.localeCompare(a.key));
     else if (grouping === "batch")
       rows.sort(
@@ -139,6 +146,7 @@ function LeagueSummary({
   }, [scoped, grouping, craftById, variantById, batchById]);
 
   const losses = groups.filter((g) => g.line.profit < 0).length;
+  const { sorted, sort, toggle } = useSort(groups, GROUP_SORTERS);
 
   return (
     <>
@@ -208,9 +216,11 @@ function LeagueSummary({
             />
           </div>
         )}
-        {groups.length > 0 && <SummaryHeader />}
+        {groups.length > 0 && (
+          <SummaryHeader name={GROUPING_NAME[grouping]} sort={sort} onSort={toggle} />
+        )}
         <VirtualList
-          items={groups}
+          items={sorted}
           getKey={groupKeyOf}
           estimateSize={44}
           gap={4}
@@ -231,6 +241,14 @@ function LeagueSummary({
 }
 
 const groupKeyOf = (g: { key: string }) => g.key;
+
+const GROUPING_NAME: Record<Grouping, string> = {
+  day: "Day",
+  batch: "Batch",
+  craft: "Craft",
+  variant: "Variant",
+  week: "Week",
+};
 
 function groupKey(grouping: Grouping, i: Item): string {
   switch (grouping) {

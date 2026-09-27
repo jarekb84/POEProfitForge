@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/entities";
+import { displayName } from "@/domain/item-text/types";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { IconChevron } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { ListRow } from "@/ui/primitives";
+import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { VirtualList } from "@/ui/VirtualList";
-import { costComposition, SCORE_BUCKET, scoreBuckets } from "./analytics";
+import { costComposition, SCORE_BUCKET, type ScoreBucket, scoreBuckets } from "./analytics";
 import { daysToSell, itemAgeDays, type ProfitLine } from "./profit";
 import { formatDays, SummaryCells } from "./SummaryColumns";
 
@@ -42,7 +44,7 @@ export function GroupRow({
 
 function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; batch?: Batch }) {
   const comp = costComposition(items);
-  const buckets = scoreBuckets(items);
+  const buckets = useMemo(() => scoreBuckets(items), [items]);
   return (
     <div className="stack">
       <div className="row row--wrap" style={{ gap: 18 }}>
@@ -63,62 +65,132 @@ function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; 
           </a>
         )}
       </div>
-      {buckets.length > 1 && (
-        <table className="table table--compact" style={{ maxWidth: 560 }}>
-          <thead>
-            <tr>
-              <th title={`Grade score, in buckets of ${SCORE_BUCKET}`}>Score</th>
-              <th className="r">Items</th>
-              <th className="r">Sold</th>
-              <th className="r">Avg sale</th>
-              <th className="r">Avg profit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {buckets.map((b) => (
-              <tr key={b.label}>
-                <td>{b.label}</td>
-                <td className="r">{b.items}</td>
-                <td className="r">{b.sold}</td>
-                <td className="r">
-                  <MoneyText divine={b.avgSaleDivine} />
-                </td>
-                <td className="r">
-                  <MoneyText divine={b.avgProfitDivine} signed tone="auto" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      {buckets.length > 1 && <ScoreTable buckets={buckets} />}
       <ItemTable items={items} />
     </div>
   );
 }
 
+type ScoreColumn = "score" | "items" | "sold" | "avgSale" | "avgProfit";
+const SCORE_SORTERS: Sorters<ScoreBucket, ScoreColumn> = {
+  score: (b) => b.floor,
+  items: (b) => b.items,
+  sold: (b) => b.sold,
+  avgSale: (b) => b.avgSaleDivine,
+  avgProfit: (b) => b.avgProfitDivine,
+};
+
+function ScoreTable({ buckets }: { buckets: ScoreBucket[] }) {
+  const { sorted, sort, toggle } = useSort(buckets, SCORE_SORTERS);
+  const head = { sort, onSort: toggle };
+  return (
+    <table className="table table--compact" style={{ maxWidth: 560 }}>
+      <thead>
+        <tr>
+          <th>
+            <SortHeader
+              label="Score"
+              column="score"
+              title={`Grade score, in buckets of ${SCORE_BUCKET}`}
+              {...head}
+            />
+          </th>
+          <th className="r">
+            <SortHeader label="Items" column="items" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Sold" column="sold" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Avg sale" column="avgSale" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Avg profit" column="avgProfit" {...head} />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map((b) => (
+          <tr key={b.label}>
+            <td>{b.label}</td>
+            <td className="r">{b.items}</td>
+            <td className="r">{b.sold}</td>
+            <td className="r">
+              <MoneyText divine={b.avgSaleDivine} />
+            </td>
+            <td className="r">
+              <MoneyText divine={b.avgProfitDivine} signed tone="auto" />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Days to sell; for an item still for sale, days it has waited. Scrapped: nothing. */
+function itemDays(it: Item): { days: number | undefined; waiting: boolean } {
+  if (it.sale) return { days: daysToSell(it), waiting: false };
+  if (it.scrapped) return { days: undefined, waiting: false };
+  return { days: itemAgeDays(it), waiting: true };
+}
+
+type ItemColumn = "item" | "grade" | "base" | "craft" | "total" | "soldFor" | "profit" | "days";
+const ITEM_SORTERS: Sorters<Item, ItemColumn> = {
+  item: (it) => displayName(it.result ?? it.base),
+  grade: (it) => it.grade?.score,
+  base: itemBaseCost,
+  craft: itemCraftCost,
+  total: itemTotalCost,
+  soldFor: (it) => it.sale?.price.divine,
+  profit: itemProfit,
+  days: (it) => itemDays(it).days,
+};
+
 function ItemTable({ items }: { items: Item[] }) {
   // One row expanded at a time: the table is for scanning, the dossier for one item.
   const [openId, setOpenId] = useState<string>();
+  const { sorted, sort, toggle } = useSort(items, ITEM_SORTERS);
+  const head = { sort, onSort: toggle };
   return (
     <table className="table table--compact items">
       <thead>
         <tr>
           <th style={{ width: 22 }} />
-          <th>Item</th>
-          <th>Grade</th>
-          <th className="r">Base</th>
-          <th className="r">Craft</th>
-          <th className="r">Total</th>
-          <th className="r">Sold for</th>
-          <th className="r">Profit</th>
-          <th className="r" title="Days to sell; for unsold items, days waiting so far">
-            Days
+          <th>
+            <SortHeader label="Item" column="item" {...head} />
+          </th>
+          <th>
+            <SortHeader label="Grade" column="grade" title="By grade score" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Base" column="base" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Craft" column="craft" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Total" column="total" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Sold for" column="soldFor" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader label="Profit" column="profit" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader
+              label="Days"
+              column="days"
+              title="Days to sell; for unsold items, days waiting so far"
+              {...head}
+            />
           </th>
         </tr>
       </thead>
       <VirtualList
         table={{ columns: 9 }}
-        items={items}
+        items={sorted}
         getKey={itemKey}
         estimateSize={33}
         renderItem={(it) => (
@@ -145,9 +217,8 @@ function ItemTableRow({
   onToggle: () => void;
 }) {
   const cost = itemTotalCost(it);
-  const profit = it.sale ? it.sale.price.divine - cost : it.scrapped ? -cost : undefined;
-  const days = daysToSell(it);
-  const age = it.sale || it.scrapped ? undefined : itemAgeDays(it);
+  const profit = itemProfit(it);
+  const { days, waiting } = itemDays(it);
   return (
     <>
       <tr className={`items__row ${open ? "items__row--open" : ""}`} onClick={onToggle}>
@@ -185,9 +256,9 @@ function ItemTableRow({
           {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
         </td>
         <td className="r">
-          {age !== undefined ? (
+          {waiting ? (
             <span className="dim" title="Waiting so far">
-              {formatDays(age)}
+              {formatDays(days)}
             </span>
           ) : (
             formatDays(days)
