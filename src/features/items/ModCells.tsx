@@ -1,4 +1,4 @@
-import type { GradeMatch, GradeResult } from "@/domain/entities";
+import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { ClassCell } from "@/features/grading/ClassPicker";
 
 /**

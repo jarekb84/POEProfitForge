@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { EFFECTIVE_CLASSES, type GradeMatch, type GradeResult } from "@/domain/entities";
+import { EFFECTIVE_CLASSES } from "@/domain/entities";
+import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { RollCell } from "@/features/items/ModCells";
 import { IconChevron } from "@/ui/icons";
 import { Pill, SlotPill } from "@/ui/primitives";

@@ -33,14 +33,8 @@
  * Rules are fingerprinted (`rulesVersion`) so old grades stay as they were
  * when the rules change; re-grading is an explicit action.
  */
-import type {
-  ClassCounts,
-  DesiredModifier,
-  EffectiveClass,
-  GradeMatch,
-  GradeResult,
-  OutcomeTier,
-} from "@/domain/entities";
+import type { DesiredModifier, EffectiveClass, OutcomeTier } from "@/domain/entities";
+import type { ClassCounts, GradeMatch, GradeResult } from "@/domain/grade";
 import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 import { templateKey } from "@/knowledge";
 import type { ImpliedTier } from "@/knowledge/implied-tier";

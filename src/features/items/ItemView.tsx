@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { GradeResult, ModifierClass } from "@/domain/entities";
+import type { ModifierClass } from "@/domain/entities";
+import type { GradeResult } from "@/domain/grade";
 import {
   displayName,
   type ParsedItem,

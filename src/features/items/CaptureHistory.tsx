@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
-import type { GradeMatch, GradeResult, Item, ResultCapture } from "@/domain/entities";
+import type { Item, ResultCapture } from "@/domain/entities";
+import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { type ParsedItem, type ParsedModifier, scaledValuesText } from "@/domain/item-text/types";
 import { type GradeRules, gradeItem, rollPosition } from "@/features/grading/grade";
 import { useGradingWeights } from "@/features/grading/weights.repo";

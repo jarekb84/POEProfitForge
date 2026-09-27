@@ -1,5 +1,6 @@
-import type { EffectiveClass, GradeMatch, ModifierClass } from "@/domain/entities";
+import type { EffectiveClass, ModifierClass } from "@/domain/entities";
 import { MODIFIER_CLASSES } from "@/domain/entities";
+import type { GradeMatch } from "@/domain/grade";
 
 /** One letter per class, coloured; the vocabulary the pill and the picker share. */
 export const CLASS_LETTER: Record<EffectiveClass, string> = {

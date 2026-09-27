@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import { type GradeResult, itemCraftCost, type PriceSnapshot } from "@/domain/entities";
+import { itemCraftCost, type PriceSnapshot } from "@/domain/entities";
+import type { GradeResult } from "@/domain/grade";
 import { parseItemText } from "@/domain/item-text/parse";
 import {
   addBaseItem,

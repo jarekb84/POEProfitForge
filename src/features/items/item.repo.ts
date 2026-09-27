@@ -7,13 +7,13 @@ import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type {
-  GradeResult,
   Item,
   MaterialApplication,
   MaterialPlanEntry,
   PriceSnapshot,
 } from "@/domain/entities";
 import { itemStatus } from "@/domain/entities";
+import type { GradeResult } from "@/domain/grade";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { type CurrencyName, freeze, type Money, rateOf } from "@/domain/money";
 
