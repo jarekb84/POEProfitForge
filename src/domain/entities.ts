@@ -164,6 +164,12 @@ export interface Variant {
    * of Exile run). Absent = every attempt is a hit.
    */
   hitChance?: number;
+  /**
+   * Position among the craft's variants, set when the user reorders them
+   * (or a copy lands under its source). Absent = after every ordered one,
+   * by creation: variants from before ordering keep their old order.
+   */
+  order?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   archived: boolean;

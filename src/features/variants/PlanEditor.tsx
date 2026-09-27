@@ -1,10 +1,10 @@
-import { useState } from "react";
 import type { MaterialPlanEntry } from "@/domain/entities";
 import type { CurrencyName } from "@/domain/money";
 import { knowledge } from "@/knowledge";
 import { useKnowledge } from "@/knowledge/ready";
 import { Autocomplete } from "@/ui/autocomplete";
-import { IconGrip, IconX } from "@/ui/icons";
+import { DragGrip, moveEntry, useDragOrder } from "@/ui/dragOrder";
+import { IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
 import { CurrencyIcon } from "@/ui/primitives";
 
@@ -57,55 +57,12 @@ export function PlanEditor({
   minQty: number;
   qtyTitle: string;
 }) {
-  const [dragFrom, setDragFrom] = useState<number>();
-  const [dragOver, setDragOver] = useState<number>();
-  const endDrag = () => {
-    setDragFrom(undefined);
-    setDragOver(undefined);
-  };
-  const drop = (to: number) => {
-    if (dragFrom !== undefined && dragFrom !== to) onChange(moveEntry(entries, dragFrom, to));
-    endDrag();
-  };
+  const drag = useDragOrder((from, to) => onChange(moveEntry(entries, from, to)));
   return (
     <div className="stack" style={{ gap: 6 }}>
       {entries.map((e, i) => (
-        <div
-          key={e.currency}
-          className={`row plan-row ${dragFrom === i ? "plan-row--dragging" : ""} ${
-            dragOver === i && dragFrom !== i
-              ? dragFrom !== undefined && dragFrom < i
-                ? "plan-row--drop-after"
-                : "plan-row--drop-before"
-              : ""
-          }`}
-          onDragOver={(ev) => {
-            if (dragFrom === undefined) return;
-            ev.preventDefault();
-            ev.dataTransfer.dropEffect = "move";
-            setDragOver(i);
-          }}
-          onDrop={(ev) => {
-            ev.preventDefault();
-            drop(i);
-          }}
-        >
-          <span
-            className="plan-row__grip"
-            draggable
-            title="Drag to reorder"
-            role="presentation"
-            onDragStart={(ev) => {
-              const row = ev.currentTarget.parentElement;
-              if (row) ev.dataTransfer.setDragImage(row, 12, 12);
-              ev.dataTransfer.effectAllowed = "move";
-              ev.dataTransfer.setData("text/plain", e.currency);
-              setDragFrom(i);
-            }}
-            onDragEnd={endDrag}
-          >
-            <IconGrip />
-          </span>
+        <div key={e.currency} {...drag.row(i, "row")}>
+          <DragGrip {...drag.grip(i)} />
           <CurrencyIcon currency={e.currency} size={20} />
           <span className="grow">{e.currency}</span>
           <NumberField
@@ -137,13 +94,4 @@ export function PlanEditor({
       />
     </div>
   );
-}
-
-/** `entries` with the one at `from` moved to index `to`. */
-export function moveEntry<T>(entries: T[], from: number, to: number): T[] {
-  const out = [...entries];
-  const [moved] = out.splice(from, 1);
-  if (moved === undefined) return entries;
-  out.splice(to, 0, moved);
-  return out;
 }

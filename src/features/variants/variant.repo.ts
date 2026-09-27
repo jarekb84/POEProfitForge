@@ -22,21 +22,49 @@ export async function createVariant(craftId: string, name: string): Promise<Vari
   return v;
 }
 
-/** Variants are usually small deltas on each other, so copying is the cheap way to add one. */
+/**
+ * Variants are usually small deltas on each other, so copying is the cheap
+ * way to add one. The copy lands right under its source, not at the bottom.
+ */
 export async function duplicateVariant(id: string): Promise<Variant | undefined> {
-  const src = await db.variants.get(id);
-  if (!src) return undefined;
-  const ts = now();
-  const copy: Variant = {
-    ...structuredClone(src),
-    id: newId(),
-    name: `${src.name} (copy)`,
-    baseLinks: src.baseLinks.map((l) => ({ ...l, id: newId() })),
-    createdAt: ts,
-    updatedAt: ts,
-  };
-  await db.variants.add(copy);
-  return copy;
+  return db.transaction("rw", db.variants, async () => {
+    const src = await db.variants.get(id);
+    if (!src) return undefined;
+    const ts = now();
+    const copy: Variant = {
+      ...structuredClone(src),
+      id: newId(),
+      name: `${src.name} (copy)`,
+      baseLinks: src.baseLinks.map((l) => ({ ...l, id: newId() })),
+      createdAt: ts,
+      updatedAt: ts,
+    };
+    const ids = (await craftVariants(src.craftId)).map((v) => v.id);
+    ids.splice(ids.indexOf(src.id) + 1, 0, copy.id);
+    await db.variants.add(copy);
+    await reorderVariants(ids);
+    return copy;
+  });
+}
+
+/** Display order: reordered variants by position, then the rest by creation. */
+export function byVariantOrder(a: Variant, b: Variant): number {
+  return (
+    (a.order ?? Number.POSITIVE_INFINITY) - (b.order ?? Number.POSITIVE_INFINITY) ||
+    a.createdAt.localeCompare(b.createdAt)
+  );
+}
+
+/** Every variant of the craft, in display order. */
+async function craftVariants(craftId: string): Promise<Variant[]> {
+  return (await db.variants.where("craftId").equals(craftId).toArray()).sort(byVariantOrder);
+}
+
+/** Puts the craft's variants in the order of `ids` (every one of them, as displayed). */
+export async function reorderVariants(ids: string[]): Promise<void> {
+  await db.transaction("rw", db.variants, async () => {
+    await Promise.all(ids.map((id, order) => db.variants.update(id, { order })));
+  });
 }
 
 /**
@@ -85,10 +113,7 @@ export async function deleteVariant(id: string): Promise<void> {
 }
 
 export function useVariants(craftId: string | undefined): Variant[] | undefined {
-  return useLiveQuery(
-    () => (craftId ? db.variants.where("craftId").equals(craftId).sortBy("createdAt") : []),
-    [craftId],
-  );
+  return useLiveQuery(() => (craftId ? craftVariants(craftId) : []), [craftId]);
 }
 
 export function useVariant(id: string | undefined): Variant | undefined {

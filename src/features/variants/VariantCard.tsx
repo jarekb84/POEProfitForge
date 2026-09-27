@@ -8,6 +8,7 @@ import { SwitchBackButton } from "@/features/league/LeagueLens";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useRates } from "@/features/prices/snapshot.repo";
 import type { ProfitLine } from "@/features/summary/profit";
+import { DragGrip } from "@/ui/dragOrder";
 import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
@@ -24,6 +25,7 @@ export function VariantCard({
   batches,
   byBatch,
   initiallyOpen = false,
+  grip,
 }: {
   craft: Craft;
   variant: Variant;
@@ -34,6 +36,8 @@ export function VariantCard({
   byBatch: Map<string, ProfitLine>;
   /** Open on arrival — the variant a link from another tab pointed at. */
   initiallyOpen?: boolean;
+  /** The drag handle, when the list it sits in can be reordered. */
+  grip?: Parameters<typeof DragGrip>[0];
 }) {
   const batchCount = batches.length;
   const [open, setOpen] = useState(initiallyOpen || variant.standard.length === 0);
@@ -94,6 +98,7 @@ export function VariantCard({
         />
       }
     >
+      {grip && <DragGrip {...grip} />}
       <span className="lrow__title">{variant.name}</span>
       {build && <BuildPill name={build.name} />}
       <span className="mat-icons" title="Standard material plan">

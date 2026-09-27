@@ -165,29 +165,71 @@
   font-weight: 400;
 }
 
-/* Variant material lists: rows reorder by their grip. */
-.plan-row {
+/* Reorderable lists (material plans, variants): rows move by their grip. */
+.drag-row {
   border-radius: 4px;
   box-shadow: 0 0 0 transparent;
 }
-.plan-row__grip {
+.drag-grip {
   display: grid;
   place-items: center;
   width: 14px;
+  flex: none;
   color: var(--text-dim);
   cursor: grab;
 }
-.plan-row__grip:hover {
+.drag-grip:hover {
   color: var(--gold);
 }
-.plan-row--dragging {
+.drag-row--dragging {
   opacity: 0.4;
 }
-.plan-row--drop-before {
+.drag-row--drop-before {
   box-shadow: 0 -2px 0 var(--gold);
 }
-.plan-row--drop-after {
+.drag-row--drop-after {
   box-shadow: 0 2px 0 var(--gold);
+}
+
+/* Variants grouped by build: a collapsible heading per build. */
+.variant-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-variant: small-caps;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-align: left;
+  cursor: pointer;
+}
+.variant-group::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
+}
+.variant-group__chev {
+  width: 16px;
+  height: 16px;
+  color: var(--text-dim);
+  transition: transform 0.15s;
+}
+.variant-group--open .variant-group__chev {
+  transform: rotate(90deg);
+  color: var(--gold);
+}
+.variant-group__count {
+  font-family: var(--font-body);
+  font-variant: normal;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--text-dim);
 }
 
 /* Summary rows: a column grid shared by the header and every row, so the

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
 import type { Craft, Variant } from "@/domain/entities";
-import { createVariantForBuild } from "./variant.repo";
+import { byVariantOrder, createVariantForBuild, duplicateVariant } from "./variant.repo";
 
 const general: Variant = {
   id: "gen",
@@ -73,5 +73,30 @@ describe("a variant for a build", () => {
   it("starts empty, named after the build, with nothing to copy", async () => {
     const v = await createVariantForBuild(craft(true), build, undefined);
     expect(v).toMatchObject({ name: "Armour/Evasion", buildId: "ae", standard: [] });
+  });
+});
+
+describe("variant order", () => {
+  beforeEach(async () => {
+    await db.variants.clear();
+  });
+  const at = (id: string, createdAt: string, order?: number): Variant => ({
+    ...general,
+    id,
+    name: id,
+    createdAt,
+    order,
+  });
+  const names = async () => (await db.variants.toArray()).sort(byVariantOrder).map((v) => v.name);
+
+  it("keeps creation order for variants never reordered, after the reordered ones", async () => {
+    await db.variants.bulkAdd([at("old", "1"), at("new", "2"), at("moved", "3", 0)]);
+    expect(await names()).toEqual(["moved", "old", "new"]);
+  });
+
+  it("puts a copy right under its source, not at the bottom", async () => {
+    await db.variants.bulkAdd([at("a", "1"), at("b", "2"), at("c", "3")]);
+    await duplicateVariant("a");
+    expect(await names()).toEqual(["a", "a (copy)", "b", "c"]);
   });
 });
