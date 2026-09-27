@@ -79,7 +79,7 @@ describe("variantSpread", () => {
   it("weighs a hit's price against the cost of one hit, not one attempt", () => {
     const s = variantSpread(
       craft,
-      { ...variant, baseEstimate: { amount: 200, currency: "Exalted Orb" }, hitChance: 0.2 },
+      { ...variant, baseEstimate: { amount: 200, currency: "Exalted Orb" }, hit: { chance: 0.2 } },
       [],
       snapshot,
     );

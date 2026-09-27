@@ -2,7 +2,7 @@
  * What a variant costs per item at *current* rates. Never frozen — this is a
  * projection for decisions, not a record.
  */
-import type { MaterialPlanEntry, Variant } from "@/domain/entities";
+import type { HitEstimate, MaterialPlanEntry, Variant } from "@/domain/entities";
 import { type CurrencyName, type Rates, rateOf, toDivine } from "@/domain/money";
 
 export interface CostShare {
@@ -82,6 +82,13 @@ export function projectVariantCost(
 /** What one hit costs on average: attempts per hit × cost per attempt. Undefined without a chance. */
 export function costPerHit(costDivine: number, hitChance: number | undefined): number | undefined {
   return hitChance !== undefined && hitChance > 0 ? costDivine / hitChance : undefined;
+}
+
+/** "32 % of attempts hit: 30% MS + 4 good affixes" — the chance with what it is a chance of. */
+export function hitSentence(hit: HitEstimate | undefined): string | undefined {
+  if (hit?.chance === undefined) return undefined;
+  const of = `${formatChance(hit.chance)} of attempts hit`;
+  return hit.target ? `${of}: ${hit.target}` : `${of} the target`;
 }
 
 /** 0.21 → "21 %", 0.125 → "12.5 %". */

@@ -1,7 +1,8 @@
 // One variant's "still profitable?" card: its cost now (left) against its searches, by build (right).
 import { href } from "@/app/router";
 import type { Craft } from "@/domain/entities";
-import { formatChance } from "@/features/variants/projectedCost";
+import { HitChanceInput, HitTarget, SimulationButtons } from "@/features/variants/HitEstimate";
+import { hitSentence } from "@/features/variants/projectedCost";
 import { BuildPill } from "@/features/variants/VariantCard";
 import { IconPlus } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
@@ -26,7 +27,9 @@ export function SpreadCard({ craft, spread: s }: { craft: Craft; spread: Variant
           {best?.multiple !== undefined && (
             <Pill
               tone={best.multiple >= 2 ? "gain" : best.multiple >= 1 ? "warn" : "loss"}
-              title={`Best search: ${best.tier.name}`}
+              title={[`Best search: ${best.tier.name}`, hitSentence(s.variant.hit)]
+                .filter(Boolean)
+                .join(" · ")}
             >
               up to {best.multiple.toFixed(1)}× cost{s.costPerHitDivine !== undefined && " per hit"}
             </Pill>
@@ -99,6 +102,7 @@ export function SpreadCard({ craft, spread: s }: { craft: Craft; spread: Variant
 }
 
 function CostTable({ s }: { s: VariantSpread }) {
+  const chance = s.variant.hit?.chance;
   return (
     <table className="table table--compact">
       <tbody>
@@ -144,23 +148,37 @@ function CostTable({ s }: { s: VariantSpread }) {
             {s.missing.length > 0 ? `unpriced: ${s.missing.join(", ")}` : ""}
           </td>
         </tr>
-        {s.costPerHitDivine !== undefined && s.variant.hitChance !== undefined && (
-          <>
-            <tr>
-              <td>Chance of a hit</td>
-              <td className="r num">{formatChance(s.variant.hitChance)}</td>
-              <td className="dim">≈ {(1 / s.variant.hitChance).toFixed(1)} attempts per hit</td>
-            </tr>
-            <tr>
-              <td>
-                <b>Cost per hit</b>
-              </td>
-              <td className="r">
-                <MoneyText divine={s.costPerHitDivine} size="lg" />
-              </td>
-              <td className="dim">search prices are weighed against this</td>
-            </tr>
-          </>
+        <tr>
+          <td>Chance of a hit</td>
+          <td className="r">
+            <span className="row" style={{ justifyContent: "flex-end" }}>
+              <HitChanceInput variant={s.variant} />
+            </span>
+          </td>
+          <td className="dim">
+            {chance !== undefined
+              ? `≈ ${(1 / chance).toFixed(1)} attempts per hit`
+              : "empty: every attempt counts as a hit"}
+          </td>
+        </tr>
+        <tr className="spread__hit">
+          <td colSpan={2}>
+            <HitTarget variant={s.variant} />
+          </td>
+          <td>
+            <SimulationButtons variant={s.variant} />
+          </td>
+        </tr>
+        {s.costPerHitDivine !== undefined && (
+          <tr>
+            <td>
+              <b>Cost per hit</b>
+            </td>
+            <td className="r">
+              <MoneyText divine={s.costPerHitDivine} size="lg" />
+            </td>
+            <td className="dim">search prices are weighed against this</td>
+          </tr>
         )}
       </tbody>
     </table>

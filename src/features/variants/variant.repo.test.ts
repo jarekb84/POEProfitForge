@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
 import type { Craft, Variant } from "@/domain/entities";
-import { byVariantOrder, createVariantFor, duplicateVariant } from "./variant.repo";
+import { byVariantOrder, createVariantFor, duplicateVariant, updateHit } from "./variant.repo";
 
 const general: Variant = {
   id: "gen",
@@ -11,7 +11,7 @@ const general: Variant = {
   standard: [{ currency: "Regal Orb", qty: 1 }],
   situational: [{ currency: "Exalted Orb", qty: 1 }],
   baseEstimate: { amount: 30, currency: "Exalted Orb" },
-  hitChance: 0.21,
+  hit: { chance: 0.21, target: "2 good suffixes" },
   createdAt: "",
   updatedAt: "",
   archived: false,
@@ -55,7 +55,7 @@ describe("a variant for a build", () => {
       name: "Scraps, rune, regal, exalt — Armour/Evasion",
       standard: general.standard,
       situational: general.situational,
-      hitChance: 0.21,
+      hit: general.hit,
       baseLinks: [],
     });
     expect(v.baseEstimate).toBeUndefined();
@@ -119,5 +119,19 @@ describe("variant order", () => {
     await db.variants.bulkAdd([at("a", "1"), at("b", "2"), at("c", "3")]);
     await duplicateVariant("a");
     expect(await names()).toEqual(["a", "a (copy)", "b", "c"]);
+  });
+});
+
+describe("updateHit", () => {
+  beforeEach(async () => {
+    await db.variants.clear();
+    await db.variants.add(general);
+  });
+
+  it("keeps what it wasn't given, and drops the estimate once nothing is left", async () => {
+    await updateHit("gen", { simulation: "{}" });
+    expect((await db.variants.get("gen"))?.hit).toEqual({ ...general.hit, simulation: "{}" });
+    await updateHit("gen", { chance: undefined, target: "", simulation: undefined });
+    expect(await db.variants.get("gen")).not.toHaveProperty("hit");
   });
 });

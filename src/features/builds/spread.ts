@@ -39,7 +39,7 @@ export interface TierSpread {
 export interface CostLine {
   /** One attempt: materials + base. */
   costDivine: number;
-  /** One hit on average: `costDivine / variant.hitChance`; absent without a chance. */
+  /** One hit on average: `costDivine / variant.hit.chance`; absent without a chance. */
   costPerHitDivine: number | undefined;
   baseDivine: number | undefined;
   /** "base search": the variant's own; "build base search": its build's first priced one. */
@@ -120,7 +120,7 @@ export function variantSpread(
     const costDivine = projected.materialsDivine + (baseDivine ?? 0);
     return {
       costDivine,
-      costPerHitDivine: costPerHit(costDivine, variant.hitChance),
+      costPerHitDivine: costPerHit(costDivine, variant.hit?.chance),
       baseDivine,
       baseSource,
       baseSearch: searched,

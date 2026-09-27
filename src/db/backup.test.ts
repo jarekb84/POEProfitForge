@@ -171,6 +171,30 @@ describe("backup round trip", () => {
     expect(legacy.tables.variants[0]?.situational).toEqual(["Omen of Whittling"]);
   });
 
+  it("moves a schema-6 variant's hit chance under its hit estimate", () => {
+    const legacy = {
+      app: "poe-profit-forge",
+      schemaVersion: 6,
+      exportedAt: "2026-09-27T00:00:00Z",
+      tables: {
+        crafts: [],
+        variants: [{ id: "v1", standard: [], situational: [], hitChance: 0.21 }],
+        items: [],
+        settings: [],
+        batches: [],
+        snapshots: [],
+      },
+    };
+    const migrated = migrateBackup(validateBackup(legacy));
+    expect(migrated.tables.variants[0]).toEqual({
+      id: "v1",
+      standard: [],
+      situational: [],
+      hit: { chance: 0.21 },
+    });
+    expect(legacy.tables.variants[0]?.hitChance).toBe(0.21);
+  });
+
   it("turns a schema-5 craft's tier groups into builds", async () => {
     const legacy = {
       app: "poe-profit-forge",

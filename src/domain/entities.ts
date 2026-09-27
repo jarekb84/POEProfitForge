@@ -166,11 +166,8 @@ export interface Variant {
   situational: MaterialPlanEntry[];
   /** Typical cost of a base, for projections. Live-converted, never frozen. */
   baseEstimate?: Money;
-  /**
-   * Estimated share of attempts that land the target, 0–1 (0.21 from a Craft
-   * of Exile run). Absent = every attempt is a hit.
-   */
-  hitChance?: number;
+  /** How often an attempt lands the target, and what the target is. Absent = every attempt is a hit. */
+  hit?: HitEstimate;
   /**
    * Position among the craft's variants, set when the user reorders them
    * (or a copy lands under its source). Absent = after every ordered one,
@@ -180,6 +177,26 @@ export interface Variant {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   archived: boolean;
+}
+
+/**
+ * A variant's odds: the share of attempts that land a hit, what a hit is,
+ * and the Craft of Exile simulation the number came from. A chance without
+ * its target is unreadable a week later ("32 % of what — 3 affixes or 4?").
+ */
+export interface HitEstimate {
+  /** Share of attempts that land the target, 0–1 exclusive (0.32). Absent = not estimated. */
+  chance?: number;
+  /** What counts as a hit: "30% MS + 4 good affixes". Shown wherever the chance is. */
+  target?: string;
+  /**
+   * The Craft of Exile simulation export, verbatim, so copying it out
+   * imports into the simulator exactly as it left it. Never parsed for
+   * anything but a description.
+   */
+  simulation?: string;
+  /** When `simulation` was last pasted. */
+  simulationAt?: Timestamp;
 }
 
 export type BatchStage = "acquisition" | "crafting" | "done";

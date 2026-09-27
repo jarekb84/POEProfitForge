@@ -11,7 +11,7 @@ import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
 import { CurrencyIcon, Island, ListRow, Pill } from "@/ui/primitives";
-import { costPerHit, formatChance, projectVariantCost } from "./projectedCost";
+import { costPerHit, hitSentence, projectVariantCost } from "./projectedCost";
 import { VariantDetail } from "./VariantDetail";
 import { deleteVariant, duplicateVariant } from "./variant.repo";
 
@@ -125,10 +125,10 @@ export function VariantCard({
         title="Projected per-item cost at current prices (materials + base estimate)"
       >
         ≈ <MoneyText divine={cost.totalDivine} /> / item
-        {variant.hitChance !== undefined && (
-          <span title={`${formatChance(variant.hitChance)} of attempts hit the target`}>
+        {variant.hit?.chance !== undefined && (
+          <span title={hitSentence(variant.hit)}>
             {" "}
-            · <MoneyText divine={costPerHit(cost.totalDivine, variant.hitChance) ?? 0} /> / hit
+            · <MoneyText divine={costPerHit(cost.totalDivine, variant.hit.chance) ?? 0} /> / hit
           </span>
         )}
         {cost.missing.length > 0 && (

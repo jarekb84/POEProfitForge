@@ -1,11 +1,11 @@
-// A variant's cost controls: typical base cost, hit chance, the projection and its breakdown.
+// A variant's cost controls: typical base cost, hit estimate, the projection and its breakdown.
 import { type ReactNode, useState } from "react";
 import type { Variant } from "@/domain/entities";
 import { EXALTED, type Money } from "@/domain/money";
 import type { BuildBase } from "@/features/builds/bound";
-import { NumberField } from "@/ui/inputs";
 import { MoneyInput, MoneyText } from "@/ui/money";
 import { CurrencyIcon } from "@/ui/primitives";
+import { HitChanceInput, HitTarget, SimulationButtons } from "./HitEstimate";
 import { costPerHit, type ProjectedCost } from "./projectedCost";
 import { updateVariant } from "./variant.repo";
 
@@ -39,36 +39,19 @@ export function VariantCost({
             </span>
           )}
         </span>
-        <span
-          className="row"
-          style={{ gap: 6 }}
-          title="How often one attempt lands the target (a Craft of Exile estimate). Empty = every attempt counts."
-        >
+        <span className="row row--wrap" style={{ gap: 6 }}>
           <span className="label">Hit chance</span>
-          <NumberField
-            value={
-              variant.hitChance === undefined
-                ? undefined
-                : Math.round(variant.hitChance * 1000) / 10
-            }
-            min={0}
-            width={56}
-            placeholder="100"
-            suffix={<span className="dim">%</span>}
-            onCommit={(pct) =>
-              updateVariant(variant.id, {
-                hitChance: pct !== undefined && pct > 0 && pct < 100 ? pct / 100 : undefined,
-              })
-            }
-          />
+          <HitChanceInput variant={variant} />
+          <HitTarget variant={variant} />
+          <SimulationButtons variant={variant} />
         </span>
         <span className="row" style={{ gap: 6 }}>
           <span className="label">Projected / item</span>
           <MoneyText divine={cost.totalDivine} size="lg" />
-          {variant.hitChance !== undefined && (
+          {variant.hit?.chance !== undefined && (
             <>
               <span className="label">/ hit</span>
-              <MoneyText divine={costPerHit(cost.totalDivine, variant.hitChance) ?? 0} size="lg" />
+              <MoneyText divine={costPerHit(cost.totalDivine, variant.hit.chance) ?? 0} size="lg" />
             </>
           )}
           <button

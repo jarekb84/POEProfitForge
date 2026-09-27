@@ -8,6 +8,7 @@ import {
   classifyDesiredMods,
   type ForgeDB,
   groupsToBuilds,
+  hitToEstimate,
   leagueForLegacyRows,
   quantifySituational,
   SETTING_LEAGUE_KEY,
@@ -126,6 +127,13 @@ export function migrateBackup(backup: BackupFile): BackupFile {
       craft.outcomeTiers = craft.outcomeTiers?.map((t) => ({ ...t }));
       groupsToBuilds(craft);
       return craft;
+    });
+  }
+  if (backup.schemaVersion < 7) {
+    out.tables.variants = (out.tables.variants ?? []).map((row) => {
+      const variant = { ...(row as object) } as Parameters<typeof hitToEstimate>[0];
+      hitToEstimate(variant);
+      return variant;
     });
   }
   out.schemaVersion = CURRENT_SCHEMA_VERSION;

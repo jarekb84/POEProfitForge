@@ -1,18 +1,25 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { IconEdit, IconPlus } from "./icons";
 
-/** Click-to-edit text. Enter commits, Escape reverts, blur commits. */
+/**
+ * Click-to-edit text. Enter commits, Escape reverts, blur commits. Emptying
+ * it reverts, unless `allowEmpty` (then it commits "").
+ */
 export function InlineText({
   value,
   onCommit,
   className,
   placeholder,
+  title = "Click to edit",
+  allowEmpty = false,
   as = "span",
 }: {
   value: string;
   onCommit: (v: string) => void;
   className?: string;
   placeholder?: string;
+  title?: string;
+  allowEmpty?: boolean;
   as?: "span" | "h1" | "h2";
 }) {
   const [editing, setEditing] = useState(false);
@@ -32,7 +39,7 @@ export function InlineText({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => {
           setEditing(false);
-          if (draft.trim() && draft !== value) onCommit(draft.trim());
+          if ((draft.trim() || allowEmpty) && draft.trim() !== value) onCommit(draft.trim());
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") (e.target as HTMLInputElement).blur();
@@ -50,7 +57,7 @@ export function InlineText({
       className={`inline-edit ${className ?? ""}`}
       onClick={() => setEditing(true)}
       onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
-      title="Click to edit"
+      title={title}
       style={{ cursor: "text" }}
       tabIndex={0}
     >

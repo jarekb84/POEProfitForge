@@ -117,7 +117,8 @@ friction budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
 from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
 the lists stay virtual while a paste still reaches the bottom row.
 `e2e/tiers.e2e.ts` covers searches under a build and the one-pass listed/price entry;
-`e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list. Shared
+`e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, and a variant
+from a base search; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.

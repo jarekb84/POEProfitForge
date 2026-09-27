@@ -94,3 +94,23 @@ describe("schema 6 upgrade: tier groups become builds", () => {
     db.close();
   });
 });
+
+describe("schema 7 upgrade: a hit chance becomes a hit estimate", () => {
+  it("moves the chance under `hit` and leaves variants without one alone", async () => {
+    const name = `test-${crypto.randomUUID()}`;
+    const old = new Dexie(name);
+    old.version(6).stores({ variants: "id, craftId, archived, updatedAt" });
+    await old.open();
+    await old.table("variants").bulkAdd([
+      { id: "v1", standard: [], situational: [], hitChance: 0.32 },
+      { id: "v2", standard: [], situational: [] },
+    ]);
+    old.close();
+    const db = new ForgeDB(name);
+    const v1 = await db.variants.get("v1");
+    expect(v1?.hit).toEqual({ chance: 0.32 });
+    expect(v1).not.toHaveProperty("hitChance");
+    expect(await db.variants.get("v2")).not.toHaveProperty("hit");
+    db.close();
+  });
+});

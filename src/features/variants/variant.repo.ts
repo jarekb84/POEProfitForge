@@ -2,7 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Build, Craft, OutcomeTier, Variant } from "@/domain/entities";
+import type { Build, Craft, HitEstimate, OutcomeTier, Variant } from "@/domain/entities";
 import { baseSearchesOf, buildOf } from "@/features/builds/bound";
 
 export async function createVariant(craftId: string, name: string): Promise<Variant> {
@@ -109,6 +109,23 @@ export async function updateVariant(
   patch: Partial<Omit<Variant, "id" | "craftId">>,
 ): Promise<void> {
   await db.variants.update(id, { ...patch, updatedAt: now() });
+}
+
+/**
+ * Merges `patch` into the variant's hit estimate, read fresh so two quick
+ * edits (chance, then target) never undo each other. Emptied fields go; an
+ * estimate with nothing left goes too.
+ */
+export async function updateHit(id: string, patch: Partial<HitEstimate>): Promise<void> {
+  await db.transaction("rw", db.variants, async () => {
+    const v = await db.variants.get(id);
+    if (!v) return;
+    const next: HitEstimate = { ...v.hit, ...patch };
+    for (const k of Object.keys(next) as Array<keyof HitEstimate>) {
+      if (next[k] === undefined || next[k] === "") delete next[k];
+    }
+    await updateVariant(id, { hit: Object.keys(next).length > 0 ? next : undefined });
+  });
 }
 
 export async function deleteVariant(id: string): Promise<void> {

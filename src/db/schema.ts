@@ -11,7 +11,7 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
 export const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 6;
+export const CURRENT_SCHEMA_VERSION = 7;
 
 /**
  * League stamped onto batches and snapshots that predate the league field
@@ -127,6 +127,29 @@ export function applySchema(db: Dexie): void {
     .upgrade(async (tx) => {
       await tx.table("crafts").toCollection().modify(groupsToBuilds);
     });
+  // v7 (hit estimates): a variant's hit chance gains what it is a chance of
+  // and the simulation behind it — `hitChance` becomes `hit.chance`.
+  // Mirrored for backups in `migrateBackup`.
+  db.version(7)
+    .stores({
+      crafts: "id, name, archived, updatedAt",
+      variants: "id, craftId, archived, updatedAt",
+      batches: "id, craftId, variantId, stage, number, league, createdAt",
+      items: "id, batchId, variantId, craftId, status, updatedAt",
+      snapshots: "id, takenAt, league",
+      settings: "key",
+    })
+    .upgrade(async (tx) => {
+      await tx.table("variants").toCollection().modify(hitToEstimate);
+    });
+}
+
+/** v6 → v7 for one variant row: `hitChance` → `hit.chance`. In place, idempotent. */
+export function hitToEstimate(variant: { hitChance?: number; hit?: { chance?: number } }): void {
+  if (variant.hitChance !== undefined) {
+    variant.hit = { ...variant.hit, chance: variant.hit?.chance ?? variant.hitChance };
+  }
+  delete variant.hitChance;
 }
 
 /** v5 → v6 for one craft row: `tierGroups` → `builds`, each tier's `groupId` → `buildId`. In place, idempotent. */

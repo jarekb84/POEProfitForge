@@ -1,0 +1,268 @@
+{
+  "game": "poe2",
+  "name": null,
+  "id": null,
+  "steps": [
+    {
+      "id": "c411b1c4-8170-4675-8984-fdfcbe719ea4",
+      "index": 1,
+      "position": {
+        "x": 105,
+        "y": 59
+      },
+      "title": "Step 1",
+      "action": ["legacy", 2, 11, 14],
+      "omens": null,
+      "flags": [],
+      "advanced": null,
+      "failure": "restart",
+      "links": [
+        {
+          "requirements": null,
+          "target": "9ac4a9c2-08ba-4a6a-a204-7c22bfade1d5",
+          "priority": 1
+        }
+      ],
+      "desc": null,
+      "start": null,
+      "end": null
+    },
+    {
+      "id": "9ac4a9c2-08ba-4a6a-a204-7c22bfade1d5",
+      "index": 2,
+      "position": {
+        "x": 168,
+        "y": 204
+      },
+      "title": "Step 2",
+      "action": ["legacy", 2, 20, 22],
+      "omens": ["OmenOnExaltAddTwoMods"],
+      "flags": [],
+      "advanced": null,
+      "failure": "restart",
+      "links": [
+        {
+          "requirements": null,
+          "target": "5637ebab-2686-468b-961a-02ce511f77c1",
+          "priority": 1
+        }
+      ],
+      "desc": null,
+      "start": null,
+      "end": null
+    },
+    {
+      "id": "5637ebab-2686-468b-961a-02ce511f77c1",
+      "index": 3,
+      "position": {
+        "x": 203,
+        "y": 400
+      },
+      "title": "Step 3",
+      "action": ["legacy", 2, 20, 22],
+      "omens": null,
+      "flags": [],
+      "advanced": null,
+      "failure": "restart",
+      "links": [
+        {
+          "requirements": null,
+          "target": "c68c1578-f2ca-4ca2-92bb-f1f1ae9bd7ea",
+          "priority": 1
+        }
+      ],
+      "desc": null,
+      "start": null,
+      "end": null
+    },
+    {
+      "id": "c68c1578-f2ca-4ca2-92bb-f1f1ae9bd7ea",
+      "index": 4,
+      "position": {
+        "x": 408,
+        "y": 530
+      },
+      "title": "Step 4",
+      "action": ["legacy", 40, 50],
+      "omens": ["OmenOnAbyssRerollOptions", "OmenOnAbyssAddSuffixes"],
+      "flags": [],
+      "advanced": null,
+      "failure": "restart",
+      "links": [
+        {
+          "requirements": null,
+          "target": "3c864cce-aba0-47d1-8503-7e55df1b9d67",
+          "priority": 1
+        }
+      ],
+      "desc": null,
+      "start": null,
+      "end": null
+    },
+    {
+      "id": "3c864cce-aba0-47d1-8503-7e55df1b9d67",
+      "index": 5,
+      "position": {
+        "x": 472,
+        "y": 742
+      },
+      "title": "Step 5",
+      "action": ["legacy", 76, 77],
+      "omens": null,
+      "flags": [],
+      "advanced": null,
+      "failure": "restart",
+      "links": [],
+      "desc": null,
+      "start": null,
+      "end": {
+        "requirements": [
+          {
+            "type": "or",
+            "matches": "3",
+            "elements": [
+              {
+                "id": "230",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "LocalIncreasedEnergyShieldPercent1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "302",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "LocalIncreasedEnergyShield1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "849",
+                "tier": "1",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "LocalEnergyShieldAndStunThreshold1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "93",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "ItemFoundRarityIncrease1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "80",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "ChaosResist1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "77",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "ColdResist1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "76",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "FireResist1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "78",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "LightningResist1",
+                  "influence": null
+                }
+              },
+              {
+                "id": "340",
+                "tier": null,
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "AbyssModBootsUlamanSuffixCorruptedBloodImmunity",
+                  "influence": null
+                }
+              }
+            ]
+          },
+          {
+            "type": "and",
+            "matches": null,
+            "elements": [
+              {
+                "id": "331",
+                "tier": "2",
+                "boolean": true,
+                "state": null,
+                "legacy": {
+                  "id": "MovementVelocity1",
+                  "influence": null
+                }
+              }
+            ]
+          }
+        ],
+        "target": null,
+        "priority": 0
+      }
+    }
+  ],
+  "topIndex": 7,
+  "generationType": "realtime",
+  "fixedType": "actions",
+  "targetQuantity": 10000,
+  "baseItemCost": 0,
+  "storeItems": true,
+  "numberStored": 99,
+  "noStopOnLoop": false,
+  "distributionTables": false,
+  "startItem": {
+    "i": "Metadata/Items/Armours/Boots/FourBootsInt6Endgame",
+    "m": [],
+    "ns": null,
+    "s": [],
+    "q": 0,
+    "qt": null,
+    "l": 81,
+    "r": "magic",
+    "if": [],
+    "ip": [],
+    "e": [],
+    "p": {},
+    "di": [],
+    "ig": 0,
+    "f": ["a"],
+    "pt": null
+  },
+  "endItem": null,
+  "lastModified": 1790530310060,
+  "startingStep": null
+}
