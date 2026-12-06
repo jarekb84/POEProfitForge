@@ -1,0 +1,12 @@
+# One Worker serves the whole app: the built SPA from ./dist, and the price
+# proxy (worker/src/index.ts) under /proxy/*. Same origin, so no CORS and no
+# proxy URL to configure. Deploy with `npm run deploy`.
+name = "poe-profit-forge"
+main = "worker/src/index.ts"
+compatibility_date = "2026-09-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/proxy/*"]

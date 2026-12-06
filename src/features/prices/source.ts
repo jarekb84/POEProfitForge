@@ -21,10 +21,9 @@ export interface PriceSource {
 }
 
 /**
- * Base URL of the proxy. In dev, Vite's `server.proxy` serves `/proxy/ninja`;
- * in production `VITE_PRICE_PROXY_URL` points at the deployed Worker.
+ * Base URL of the proxy, always same-origin: in dev Vite's `server.proxy`
+ * serves `/proxy/ninja`; deployed, the app's own Worker does (worker/).
  */
 export function proxyBaseUrl(): string {
-  const configured = import.meta.env.VITE_PRICE_PROXY_URL as string | undefined;
-  return (configured ?? "/proxy").replace(/\/$/, "");
+  return "/proxy";
 }

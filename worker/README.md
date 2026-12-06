@@ -1,18 +1,21 @@
-# Price proxy (Cloudflare Worker)
+# Worker (Cloudflare)
 
-A thin allowlisted proxy in front of third-party price data (poe.ninja today).
-poe.ninja sends no CORS headers, so the browser cannot call it directly.
+One Worker serves the whole app, configured by [`wrangler.toml`](../wrangler.toml)
+at the repo root:
 
-Routes: `/ninja/<path>` → `https://poe.ninja/<path>`, only for allowlisted
-path prefixes. Responses are cached at the edge for five minutes.
+- everything except `/proxy/*` is the built SPA from `dist/` (static assets,
+  never touches this code);
+- `/proxy/ninja/<path>` → `https://poe.ninja/<path>`, only for allowlisted
+  paths, cached at the edge for five minutes. poe.ninja sends no CORS headers,
+  so the browser cannot call it directly; same origin means no CORS here either.
 
 ```sh
-cd worker
-npm install
-npm run dev      # local at http://localhost:8787
-npm run deploy   # prints the worker URL
+npm run deploy      # build the app, deploy app + proxy; prints the URL
+npm run cf:dev      # build, then run the production setup at http://localhost:8787
 ```
 
-Then set `VITE_PRICE_PROXY_URL=https://<worker>.workers.dev` when building the
-app. In `vite dev` the same routes are served by Vite's dev proxy, so the
-worker is not needed locally.
+In `vite dev` the same `/proxy/ninja` routes are served by Vite's dev proxy,
+so the Worker is not needed for day-to-day work.
+
+Git-connected deploys (Cloudflare Workers Builds): build command
+`npm run build`, deploy command `npx wrangler deploy`, root directory `/`.

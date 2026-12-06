@@ -15,10 +15,11 @@ npm run dev        # http://localhost:5173 — market prices proxied by Vite
 npm run check      # typecheck + lint + tests
 npm run smoke      # golden path in headless Chromium (once: npx playwright install chromium)
 npm run build      # static site in dist/
+npm run deploy     # build + deploy to Cloudflare (app and price proxy, one Worker)
 ```
 
-In production, market prices go through the Cloudflare Worker in
-[`worker/`](worker/README.md). Build with `VITE_PRICE_PROXY_URL=https://<your-worker>`.
+Deployed, one Cloudflare Worker serves both the app and the price proxy on the
+same origin; see [`worker/`](worker/README.md).
 
 ## In-game setup
 
@@ -33,7 +34,7 @@ information come from.
 - `src/knowledge` — vendored Exiled Exchange 2 data behind one interface
 - `src/features/*` — one folder per concern; `*.repo.ts` holds the mutations
 - `src/ui` — shared primitives (icons, money display, paste capture, inputs)
-- `worker/` — Cloudflare Worker price proxy
+- `worker/` — Cloudflare Worker: serves the app, proxies prices (config: `wrangler.toml`)
 
 See [AGENTS.md](AGENTS.md) for the principles every change follows, and
 [docs/](docs/README.md) for the PRDs.

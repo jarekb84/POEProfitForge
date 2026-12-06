@@ -8,8 +8,10 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy",
+    "cf:dev": "npm run build && wrangler dev",
     "prepare": "git config core.hooksPath .githooks",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p worker/tsconfig.json",
     "lint": "biome check . && node scripts/check-file-length.mjs",
     "lint:fix": "biome check --write .",
     "lint:length": "node scripts/check-file-length.mjs",
@@ -37,6 +39,7 @@
     "fake-indexeddb": "^6.2.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "wrangler": "^4.171.0"
   }
 }
