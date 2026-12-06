@@ -139,7 +139,8 @@ export function SettingsPage() {
 
       <Panel title="About">
         <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>
-          Item and modifier data vendored from{" "}
+          Profit Forge <code>v{__APP_VERSION__}</code>, built from commit{" "}
+          <code>{__APP_COMMIT__}</code>. Item and modifier data vendored from{" "}
           <a href={`https://github.com/${VERSION.repo}`} target="_blank" rel="noreferrer">
             Exiled Exchange 2
           </a>{" "}
