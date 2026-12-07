@@ -29,3 +29,12 @@
 | 2026-09-26 | [Builds — searches, variants and wish lists per build](prds/2026-09-26/builds.md) | implemented (first pass) |
 | 2026-09-27 | [Feedback round 5 — summary columns, score buckets, stock age](prds/2026-09-27/feedback-round-5.md) | implemented |
 | 2026-09-27 | [Feedback round 6 — hit estimates, variants from bases, score distribution](prds/2026-09-27/feedback-round-6.md) | implemented |
+| 2026-12-06 | [League-week prep — links that follow the league, versions, branding, maintenance](prds/2026-12-06/league-links-and-maintenance.md) | implemented |
+
+## Living records
+
+Kept current by the recurring checks in AGENTS.md → Maintenance, not dated.
+
+- [maintenance.md](maintenance.md) — when each check last ran, what's waiting, history.
+- [hotspots.md](hotspots.md) — where change concentrates, and when each spot is due a refactor.
+- [security.md](security.md) — what protects the data, the dependency policy, the review checklist.
