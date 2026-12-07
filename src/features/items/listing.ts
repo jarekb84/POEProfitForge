@@ -18,7 +18,7 @@ const KNOWN_TAGS: Record<string, CurrencyName> = {
   c: CHAOS,
 };
 
-export function currencyForTag(tag: string): CurrencyName | undefined {
+function currencyForTag(tag: string): CurrencyName | undefined {
   const t = tag.toLowerCase();
   return KNOWN_TAGS[t] ?? (knowledge.isLoaded ? knowledge.currencyForTradeTag(t)?.name : undefined);
 }

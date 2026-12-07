@@ -15,7 +15,7 @@ import { modPool } from "@/knowledge/modpool";
 export type StatResolver = (template: string) => string | undefined;
 
 /** Where an implicit's roll sits on the base's affix ladder, when one exists. */
-export type ImplicitTierResolver = (
+type ImplicitTierResolver = (
   baseType: string | undefined,
   mod: ParsedModifier,
 ) => ImpliedTier | undefined;

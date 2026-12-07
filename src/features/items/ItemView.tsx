@@ -16,7 +16,7 @@ import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { CreditCells, matchFor, RollCell, ScoreRow } from "./ModCells";
 
-export function rarityClass(p: ParsedItem): string {
+function rarityClass(p: ParsedItem): string {
   switch (p.rarity) {
     case "Magic":
       return "rarity-magic";
@@ -50,7 +50,7 @@ export function ItemTitle({ item, showBase = true }: { item: ParsedItem; showBas
 }
 
 /** "T1×1 T3×2" — how many modifiers landed at each tier, best first. */
-export function tierSummary(item: ParsedItem): string {
+function tierSummary(item: ParsedItem): string {
   const counts = new Map<number, number>();
   for (const m of item.modifiers)
     if (m.tier !== undefined) counts.set(m.tier, (counts.get(m.tier) ?? 0) + 1);
@@ -65,7 +65,7 @@ export function tierSummary(item: ParsedItem): string {
  * T1s — regardless of what this craft is chasing. The grade only knows the
  * wish list; this stops a six-T1 ring going out the door for 75 ex.
  */
-export function tierQuality(item: ParsedItem): { label: string; title: string } | undefined {
+function tierQuality(item: ParsedItem): { label: string; title: string } | undefined {
   const tiers = item.modifiers.map((m) => m.tier).filter((t): t is number => t !== undefined);
   if (tiers.length < 3) return undefined;
   const top = tiers.filter((t) => t <= 2).length;

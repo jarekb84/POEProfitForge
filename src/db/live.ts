@@ -12,7 +12,7 @@ import { liveQuery, type Subscription } from "dexie";
 import { useSyncExternalStore } from "react";
 
 /** How long a query nobody is reading keeps its subscription (and its value). */
-export const KEEP_WARM_MS = 30_000;
+const KEEP_WARM_MS = 30_000;
 
 export interface SharedQuery<T> {
   subscribe(onChange: () => void): () => void;

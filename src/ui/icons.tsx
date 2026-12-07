@@ -111,28 +111,6 @@ export const IconEdit = (p: P) => (
   </svg>
 );
 
-export const IconFlame = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" />
-  </svg>
-);
-
-export const IconCoins = (p: P) => (
-  <svg {...base(p)}>
-    <ellipse cx="9" cy="7" rx="6" ry="3" />
-    <path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7" />
-    <path d="M3 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
-    <path d="M15 9.5c3.3 0 6 1.3 6 3v5c0 1.7-2.7 3-6 3" />
-  </svg>
-);
-
-export const IconWarning = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 3l10 18H2z" />
-    <path d="M12 10v5M12 18h.01" />
-  </svg>
-);
-
 export const IconDownload = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />
@@ -148,12 +126,6 @@ export const IconUpload = (p: P) => (
 export const IconArrowRight = (p: P) => (
   <svg {...base(p)}>
     <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
-
-export const IconStar = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 3l2.8 6 6.2.7-4.6 4.3 1.3 6.3L12 17l-5.7 3.3 1.3-6.3L3 9.7 9.2 9z" />
   </svg>
 );
 

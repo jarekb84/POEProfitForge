@@ -13,7 +13,7 @@ export type Route =
   | { view: "summary"; craftId?: string }
   | { view: "settings" };
 
-export function parse(hash: string): Route {
+function parse(hash: string): Route {
   const path = hash.replace(/^#\/?/, "");
   const [head = "", a, b, c] = path.split("/");
   switch (head) {

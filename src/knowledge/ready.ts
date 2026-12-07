@@ -15,7 +15,7 @@ interface Loadable {
   readonly isLoaded: boolean;
 }
 
-export interface ReadyGate {
+interface ReadyGate {
   /** Starts the load if it has not started. Safe to call from anywhere, often. */
   ensure(): void;
   isReady(): boolean;

@@ -53,7 +53,7 @@ export interface ParsedModifier {
   increasedPct?: number;
 }
 
-export interface ItemProperty {
+interface ItemProperty {
   name: string;
   value: string;
   augmented: boolean;

@@ -35,6 +35,6 @@ export async function newBaseVariant(
   openVariant(craft, v);
 }
 
-export function openVariant(craft: Craft, v: Variant): void {
+function openVariant(craft: Craft, v: Variant): void {
   navigate({ view: "craft", craftId: craft.id, tab: "variants", focus: v.id });
 }

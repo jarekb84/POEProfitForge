@@ -51,7 +51,7 @@ export const IMPLICIT_TIER_SPAN = 2;
 /** Where an implicit lands when nothing could place it against the ladder. */
 export const IMPLICIT_CLASS = "filler" as const;
 /** The best an implicit may be called: premium is a claim about an affix. */
-export const IMPLICIT_CLASS_CAP = "good" as const;
+const IMPLICIT_CLASS_CAP = "good" as const;
 
 /** Ladder a class walks down as the tier gets worse. Filler and trash stay put. */
 const LADDER: readonly EffectiveClass[] = ["premium", "good", "okay", "filler"];
@@ -79,10 +79,7 @@ export function tierFactorAt(
  * T5–T6, 3 (filler, whatever it was filed as) past that. A bottom-roll T2
  * ("T2.5") stays in its band.
  */
-export function bandSteps(
-  effectiveTier: number | undefined,
-  w: GradingWeights = DEFAULT_WEIGHTS,
-): number {
+function bandSteps(effectiveTier: number | undefined, w: GradingWeights = DEFAULT_WEIGHTS): number {
   if (effectiveTier === undefined) return 1;
   if (effectiveTier <= w.fullBandTier + ROLL_SPAN) return 0;
   if (effectiveTier <= w.midBandTier + ROLL_SPAN) return 1;

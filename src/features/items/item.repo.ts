@@ -60,10 +60,6 @@ export async function setBasePrice(
   await db.items.update(itemId, { basePrice, updatedAt: now() });
 }
 
-export async function replaceBase(itemId: string, base: ParsedItem): Promise<void> {
-  await db.items.update(itemId, { base, updatedAt: now() });
-}
-
 function makeApplication(
   currency: CurrencyName,
   qty: number,
@@ -257,10 +253,6 @@ export function useItemsForCraft(craftId: string | undefined): Item[] | undefine
     () => (craftId ? db.items.where("craftId").equals(craftId).toArray() : []),
     [craftId],
   );
-}
-
-export function useUnsoldItems(): Item[] | undefined {
-  return useLiveQuery(() => db.items.where("status").anyOf("base", "crafted").toArray(), []);
 }
 
 const allItems = sharedLiveQuery(() => db.items.toArray());

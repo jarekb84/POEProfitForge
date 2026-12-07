@@ -8,7 +8,6 @@ import {
   EXALTED,
   formatDivine,
   freeze,
-  fromDivine,
   MissingRateError,
   perDivineEntry,
   type Rates,
@@ -41,10 +40,6 @@ describe("toDivine / freeze", () => {
     const later: Rates = { [EXALTED]: 1 / 200 };
     expect(freeze({ amount: 400, currency: EXALTED }, later, "snap-2").divine).toBe(2);
     expect(frozen.divine).toBe(1);
-  });
-
-  it("round-trips fromDivine", () => {
-    expect(fromDivine(0.5, EXALTED, RATES)).toBeCloseTo(200);
   });
 });
 

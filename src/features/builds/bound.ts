@@ -73,7 +73,7 @@ export interface BuildBase {
  * What a base costs for this build: the first of its base searches with a
  * price seen in the league being priced (`sameLeague` of the price's snapshot).
  */
-export function buildBasePrice(
+function buildBasePrice(
   craft: Craft,
   buildId: string | undefined,
   sameLeague: (snapshotId: string) => boolean = () => true,

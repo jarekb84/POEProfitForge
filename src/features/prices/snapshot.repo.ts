@@ -21,10 +21,6 @@ export async function latestSnapshot(
   return ofLeague.at(-1);
 }
 
-export async function getSnapshot(id: string): Promise<PriceSnapshot | undefined> {
-  return db.snapshots.get(id);
-}
-
 export interface CommitSnapshotInput {
   rates: Rates;
   market?: Rates;
@@ -62,7 +58,7 @@ export async function commitSnapshot(input: CommitSnapshotInput): Promise<PriceS
   return snap;
 }
 
-export function sameRates(a: Rates, b: Rates): boolean {
+function sameRates(a: Rates, b: Rates): boolean {
   const ka = Object.keys(a);
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;

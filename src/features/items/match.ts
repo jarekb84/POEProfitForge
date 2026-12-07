@@ -17,7 +17,7 @@ function implicitKey(p: ParsedItem): string {
 }
 
 /** Fingerprint of what survives crafting: base type, item level, implicit roll. */
-export function baseFingerprint(p: ParsedItem): string {
+function baseFingerprint(p: ParsedItem): string {
   return [p.baseType ?? "", p.itemLevel ?? "", implicitKey(p)].join("#");
 }
 
@@ -26,7 +26,7 @@ function modKey(m: ParsedModifier): string {
 }
 
 /** Fingerprint of a finished item: everything visible, in order. */
-export function resultFingerprint(p: ParsedItem): string {
+function resultFingerprint(p: ParsedItem): string {
   return [p.name ?? p.fullName, baseFingerprint(p), p.modifiers.map(modKey).sort().join("&")].join(
     "#",
   );

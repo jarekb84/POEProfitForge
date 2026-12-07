@@ -10,7 +10,7 @@
  */
 import type { CurrencyName } from "@/domain/money";
 
-export interface StatEntry {
+interface StatEntry {
   /** Canonical text with "#" placeholders: "#% to Cold Resistance". */
   ref: string;
   /** Every text form the game may print for this stat, "#"-templated. */
@@ -20,14 +20,14 @@ export interface StatEntry {
   id?: string;
 }
 
-export interface BaseEntry {
+interface BaseEntry {
   name: string;
   /** Item category as EE2 names it: "Ring", "Body Armour", ... */
   category: string;
   icon?: string;
 }
 
-export interface CurrencyEntry {
+interface CurrencyEntry {
   name: CurrencyName;
   category: string;
   icon?: string;
@@ -90,7 +90,7 @@ const EQUIPMENT_CATEGORIES = new Set([
  * essences, catalysts, liquid emotions and abyssal bones; "SoulCore" holds
  * runes, soul cores and idols; "MapFragment" the fragments.
  */
-export const MATERIAL_CATEGORIES: ReadonlySet<string> = new Set([
+const MATERIAL_CATEGORIES: ReadonlySet<string> = new Set([
   "Currency",
   "Omen",
   "SoulCore",
@@ -346,43 +346,3 @@ function rankSearch<T>(pool: T[], query: string, text: (t: T) => string, limit: 
 }
 
 export const knowledge = new Knowledge();
-
-/* ------------------------------ trade links ------------------------------ */
-
-export interface TradeSearchSpec {
-  league: string;
-  /** Official stat ids ("explicit.stat_123"). Combined with AND. */
-  statIds?: string[];
-  /** Exact base type, e.g. "Topaz Ring". */
-  baseType?: string;
-  /** Trade category option, e.g. "accessory.ring". */
-  category?: string;
-  minItemLevel?: number;
-  onlineOnly?: boolean;
-  rarity?: "nonunique" | "unique" | "rare" | "magic" | "normal";
-}
-
-/** Builds an official PoE2 trade search URL. Pure; no network. */
-export function buildTradeSearchUrl(spec: TradeSearchSpec): string {
-  const query: Record<string, unknown> = {
-    status: { option: spec.onlineOnly === false ? "any" : "online" },
-  };
-  if (spec.statIds && spec.statIds.length > 0) {
-    query.stats = [{ type: "and", filters: spec.statIds.map((id) => ({ id })) }];
-  } else {
-    query.stats = [{ type: "and", filters: [] }];
-  }
-  if (spec.baseType) query.type = spec.baseType;
-  const filters: Record<string, unknown> = {};
-  if (spec.category || spec.rarity) {
-    const tf: Record<string, unknown> = {};
-    if (spec.category) tf.category = { option: spec.category };
-    if (spec.rarity) tf.rarity = { option: spec.rarity };
-    filters.type_filters = { filters: tf };
-  }
-  if (spec.minItemLevel) filters.misc_filters = { filters: { ilvl: { min: spec.minItemLevel } } };
-  if (Object.keys(filters).length > 0) query.filters = filters;
-
-  const q = JSON.stringify({ query, sort: { price: "asc" } });
-  return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(spec.league)}?q=${encodeURIComponent(q)}`;
-}

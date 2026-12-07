@@ -235,7 +235,7 @@ export interface MaterialApplication {
   appliedAt: Timestamp;
 }
 
-export interface Sale {
+interface Sale {
   price: FrozenMoney;
   soldAt: Timestamp;
 }

@@ -16,7 +16,7 @@ export interface WishList {
   desiredMods: DesiredModifier[];
 }
 
-export const CRAFT_LIST_NAME = "Every build";
+const CRAFT_LIST_NAME = "Every build";
 
 /** The craft's list, then each build's own, in build order. */
 export function wishLists(craft: Craft): WishList[] {

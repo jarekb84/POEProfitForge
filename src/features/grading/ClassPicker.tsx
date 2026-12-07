@@ -3,7 +3,7 @@ import { MODIFIER_CLASSES } from "@/domain/entities";
 import type { GradeMatch } from "@/domain/grade";
 
 /** One letter per class, coloured; the vocabulary the pill and the picker share. */
-export const CLASS_LETTER: Record<EffectiveClass, string> = {
+const CLASS_LETTER: Record<EffectiveClass, string> = {
   premium: "P",
   good: "G",
   okay: "O",
@@ -11,7 +11,7 @@ export const CLASS_LETTER: Record<EffectiveClass, string> = {
   trash: "T",
 };
 
-export const CLASS_TITLE: Record<EffectiveClass, string> = {
+const CLASS_TITLE: Record<EffectiveClass, string> = {
   premium: "Premium — what you go out of your way for; several together make the item",
   good: "Good — many builds use it; worth having at T1/T2",
   okay: "Okay — a good modifier that landed T3/T4",

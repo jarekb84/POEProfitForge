@@ -79,7 +79,7 @@ export function MoneyAsPaid({ money, divine }: { money: Money; divine: number })
 
 const TRIM_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 
-export function trimNumber(n: number): string {
+function trimNumber(n: number): string {
   return Number.isInteger(n) ? String(n) : TRIM_FORMAT.format(n);
 }
 
@@ -92,7 +92,7 @@ export const SALE_CURRENCIES: CurrencyName[] = [DIVINE, EXALTED, CHAOS];
  * caller (sale currencies, a variant's materials) — never the full catalogue
  * unless `searchable` is set.
  */
-export function CurrencyPicker({
+function CurrencyPicker({
   value,
   onChange,
   choices = SALE_CURRENCIES,

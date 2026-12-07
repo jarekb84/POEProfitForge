@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildTradeSearchUrl, categoryMatchesClass, knowledge } from "./index";
+import { categoryMatchesClass, knowledge } from "./index";
 
 beforeAll(() => knowledge.load());
 
@@ -40,26 +40,6 @@ describe("categoryMatchesClass", () => {
     expect(categoryMatchesClass("Focus", "Foci")).toBe(true);
     expect(categoryMatchesClass("Staff", "Staves")).toBe(true);
     expect(categoryMatchesClass("Ring", "Amulets")).toBe(false);
-  });
-});
-
-describe("buildTradeSearchUrl", () => {
-  it("encodes stats, base and league into an official trade2 link", () => {
-    const url = buildTradeSearchUrl({
-      league: "Runes of Aldur",
-      statIds: ["explicit.stat_1"],
-      baseType: "Topaz Ring",
-      minItemLevel: 79,
-      rarity: "nonunique",
-    });
-    expect(
-      url.startsWith("https://www.pathofexile.com/trade2/search/poe2/Runes%20of%20Aldur?q="),
-    ).toBe(true);
-    const q = JSON.parse(decodeURIComponent(url.split("?q=")[1] ?? ""));
-    expect(q.query.stats[0].filters).toEqual([{ id: "explicit.stat_1" }]);
-    expect(q.query.type).toBe("Topaz Ring");
-    expect(q.query.filters.misc_filters.filters.ilvl.min).toBe(79);
-    expect(q.query.filters.type_filters.filters.rarity.option).toBe("nonunique");
   });
 });
 

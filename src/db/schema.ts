@@ -10,7 +10,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
 
-export const DB_NAME = "poe-profit-forge";
+const DB_NAME = "poe-profit-forge";
 export const CURRENT_SCHEMA_VERSION = 7;
 
 /**
@@ -39,7 +39,7 @@ export class ForgeDB extends Dexie {
  * Keep this the single list of versions; `applySchema` is also used to
  * validate backups on import.
  */
-export function applySchema(db: Dexie): void {
+function applySchema(db: Dexie): void {
   db.version(1).stores({
     crafts: "id, name, archived, updatedAt",
     variants: "id, craftId, archived, updatedAt",

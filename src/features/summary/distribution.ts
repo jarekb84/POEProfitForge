@@ -12,7 +12,7 @@ import { SCORE_BUCKET } from "./analytics";
 export type Outcome = "profit" | "loss" | "unsold";
 export const OUTCOMES: readonly Outcome[] = ["profit", "unsold", "loss"];
 
-export function itemOutcome(it: Item): Outcome {
+function itemOutcome(it: Item): Outcome {
   const p = itemProfit(it);
   if (p === undefined) return "unsold";
   return p > 0 ? "profit" : "loss";

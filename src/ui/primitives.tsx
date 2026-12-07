@@ -56,16 +56,6 @@ export function LeagueHeading({ league, children }: { league: string; children?:
   );
 }
 
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return (
-    <h3 className="heading heading--md heading--center" style={{ margin: "14px 0 10px" }}>
-      <span className="heading__ornament">✦</span>
-      {children}
-      <span className="heading__ornament">✦</span>
-    </h3>
-  );
-}
-
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="empty">

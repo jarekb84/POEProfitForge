@@ -31,7 +31,7 @@ interface RawBase {
   tags: string[];
 }
 
-export interface PoolTier {
+interface PoolTier {
   id: string;
   /** Required level; the ranking key. */
   level: number;
@@ -50,7 +50,7 @@ export interface PoolFamily {
   tiers: PoolTier[];
 }
 
-export interface PoolBase {
+interface PoolBase {
   name: string;
   class: string;
   tags: string[];
@@ -62,7 +62,7 @@ export interface PoolBase {
  * roll, so it is what the wish list is seeded from. `base` is the plainest
  * base carrying it: no karui/vaal/runeforged extras to skew the pool.
  */
-export interface PoolSubtype {
+interface PoolSubtype {
   /** "str_int", or "" for a class with no attribute split (rings, belts). */
   key: string;
   label: string;
@@ -91,7 +91,7 @@ export function attributeKey(tags: string[]): string {
 }
 
 /** "str_int" → "Strength / Intelligence"; "" → "Any". */
-export function attributeLabel(key: string): string {
+function attributeLabel(key: string): string {
   if (!key) return "Any";
   return key
     .split("_")

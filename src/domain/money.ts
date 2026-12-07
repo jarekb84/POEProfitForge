@@ -49,12 +49,6 @@ export function freeze(money: Money, rates: Rates, snapshotId: string): FrozenMo
   return { ...money, divine: toDivine(money, rates), snapshotId };
 }
 
-export function fromDivine(divine: number, currency: CurrencyName, rates: Rates): number {
-  const r = rateOf(rates, currency);
-  if (r === undefined) throw new MissingRateError(currency);
-  return divine / r;
-}
-
 /** "One unit of `currency` is worth `value`" — how manual rates are entered. */
 export interface RateEntry {
   currency: CurrencyName;
@@ -255,12 +249,6 @@ export function currencyAbbrev(currency: CurrencyName): string {
         .trim()
         .toLowerCase();
   }
-}
-
-export function sum(values: Iterable<number>): number {
-  let t = 0;
-  for (const v of values) t += v;
-  return t;
 }
 
 /** Ratio helper for "margin as a multiple of cost". Returns undefined when cost is 0. */

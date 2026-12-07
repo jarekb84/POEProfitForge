@@ -15,12 +15,15 @@
     "lint": "biome check . && node scripts/check-file-length.mjs",
     "lint:fix": "biome check --write .",
     "lint:length": "node scripts/check-file-length.mjs",
+    "dead": "knip --no-progress",
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke": "playwright test",
     "vendor:data": "node scripts/vendor-data.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test",
-    "vendor:repoe": "node scripts/vendor-repoe.mjs"
+    "check": "npm run typecheck && npm run lint && npm run dead && npm run test",
+    "vendor:repoe": "node scripts/vendor-repoe.mjs",
+    "audit": "node scripts/audit.mjs",
+    "hotspots": "node scripts/hotspots.mjs"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.14.13",
@@ -37,6 +40,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "fake-indexeddb": "^6.2.5",
+    "knip": "^6.44.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.0.1",

@@ -5,7 +5,7 @@
 import type { HitEstimate, MaterialPlanEntry, Variant } from "@/domain/entities";
 import { type CurrencyName, type Rates, rateOf, toDivine } from "@/domain/money";
 
-export interface CostShare {
+interface CostShare {
   currency: CurrencyName;
   qty: number;
   divine: number | undefined;
@@ -25,7 +25,7 @@ export interface ProjectedCost {
   missing: CurrencyName[];
 }
 
-export function projectPlanCost(
+function projectPlanCost(
   plan: MaterialPlanEntry[],
   rates: Rates | undefined,
 ): {
@@ -92,6 +92,6 @@ export function hitSentence(hit: HitEstimate | undefined): string | undefined {
 }
 
 /** 0.21 → "21 %", 0.125 → "12.5 %". */
-export function formatChance(hitChance: number): string {
+function formatChance(hitChance: number): string {
   return `${Math.round(hitChance * 1000) / 10} %`;
 }

@@ -1,5 +1,7 @@
 #!/bin/sh
 # Activated by `npm install` (the prepare script points core.hooksPath here).
-# Lint + file-length check only: fast enough for every commit.
+# Lint, file length and dead code only: fast enough for every commit.
 # `npm run check` (typecheck + tests) remains the bar before pushing.
-npm run --silent lint
+# Mid-refactor, skip the dead-code step for one commit with PF_ALLOW_DEAD=1.
+npm run --silent lint || exit 1
+[ -n "$PF_ALLOW_DEAD" ] || npm run --silent dead

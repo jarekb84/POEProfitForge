@@ -106,7 +106,7 @@ const CLASS_LETTER: Record<EffectiveClass, string> = {
 };
 
 /** "P2 G1 F1" — non-zero counts in ladder order; "nothing" when no wanted modifier landed. */
-export function gradeLabel(counts: ClassCounts): string {
+function gradeLabel(counts: ClassCounts): string {
   const parts = (Object.keys(CLASS_LETTER) as EffectiveClass[])
     .filter((c) => counts[c] > 0)
     .map((c) => `${CLASS_LETTER[c]}${counts[c]}`);

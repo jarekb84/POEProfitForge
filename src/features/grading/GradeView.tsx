@@ -8,12 +8,12 @@ import { ClassCell, ClassMark } from "./ClassPicker";
 import { isClassGrade } from "./grade";
 
 /** Premium + good + okay: the modifiers that make an item, the pill's tone. */
-export function solidCount(g: GradeResult): number {
+function solidCount(g: GradeResult): number {
   return g.counts.premium + g.counts.good + g.counts.okay;
 }
 
 /** Tone follows the okay-or-better count: 4 gold, 5 green, 6 the unique orange. */
-export function gradeTone(g: GradeResult): "prime" | "gain" | "gold" | "muted" | "loss" {
+function gradeTone(g: GradeResult): "prime" | "gain" | "gold" | "muted" | "loss" {
   if (!isClassGrade(g)) return "muted";
   const n = solidCount(g);
   if (n >= 6) return "prime";
@@ -56,7 +56,7 @@ export function GradePill({ grade }: { grade: GradeResult | undefined }) {
 }
 
 /** "T1×2 T3×1 impl×1" — matched mods by tier, best first; implicits (no tier) last. */
-export function tierCountsText(counts: Record<string, number>): string {
+function tierCountsText(counts: Record<string, number>): string {
   const order = (k: string) => (k === "implicit" ? 1000 : k === "?" ? 999 : Number(k));
   return Object.entries(counts)
     .sort(([a], [b]) => order(a) - order(b))
