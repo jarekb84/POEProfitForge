@@ -23,6 +23,7 @@ the revisit date.
 |---|---|---|
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
 | @playwright/test 1.65 | Baked, but needs a new Chromium download (`npx playwright install chromium`, ~150 MB); take it in its own commit with that step. | 2026-12-20 |
+| Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
 | Biome, Vite, Vitest, knip, TanStack Virtual, @types/react, fake-indexeddb, plugin-react newer releases | Newer than ours, all under 30 days old. | 2026-12-20 |
 
@@ -39,3 +40,9 @@ the revisit date.
   - npm 10.9 crashes resolving Vitest's optional peers ("edgesOut"); the
     lock was resolved with `npx npm@11.21.2 install --package-lock-only`.
   - Security review over the whole app: one fix (saved links are http(s) only).
+  - Vitest 5.1 turned on its on-disk transform cache (`fsModuleCache`,
+    `node_modules/.vitest-cache`) by default. After edits it went stale and
+    every test file failed to load ("Vitest failed to find the runner",
+    "reading 'config'" at the first `describe`) until the cache was moved
+    aside. Switched off in `vitest.config.ts`; the suite runs in ~2 s anyway.
+    Revisit when a Vitest release notes a fix.
