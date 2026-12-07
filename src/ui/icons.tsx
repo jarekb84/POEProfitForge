@@ -129,14 +129,19 @@ export const IconArrowRight = (p: P) => (
   </svg>
 );
 
-/** The app mark for the nav rail: a stylized forge/anvil in a ring. */
+/** The anvil, filling a 40×40 box; public/favicon.svg draws the same path for the browser tab. */
+const ANVIL =
+  "M2.5 8C9 7.3 12 6.5 15 6.5H37.5V14.5H31.5L28 22.5H31.5L36 29.5V33.5H12.5V29.5L17 22.5H20.5L18 14.5H15C10 14.5 5.5 12 2.5 8Z";
+
+/** The app mark for the nav rail: the anvil in a ring. */
 export const LogoMark = (p: P) => (
   <svg viewBox="0 0 40 40" fill="none" {...p} aria-hidden>
     <circle cx="20" cy="20" r="18" stroke="currentColor" strokeWidth="1.2" opacity="0.5" />
     <circle cx="20" cy="20" r="15" stroke="currentColor" strokeWidth="0.8" opacity="0.35" />
     <path
-      d="M11 15h13l4-2.5h1.5V17l-3 1.5H17l-1 3h-2.5v3.5h11V27H11v-2h2v-3.5h-2z"
+      d={ANVIL}
       fill="currentColor"
+      transform="translate(20 20) scale(0.6) translate(-20 -20)"
     />
   </svg>
 );
