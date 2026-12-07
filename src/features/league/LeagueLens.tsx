@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { IconCheck } from "@/ui/icons";
 import { Pill } from "@/ui/primitives";
+import { groupLeagues, leagueVersion } from "./catalogue";
 import { ALL_LEAGUES, leaguesByRecency, shortLeagueName } from "./league";
 import { setLens, useLeagueView } from "./lens";
 
 /**
  * The one control for looking at another league. Lives in the icon rail;
  * rests as the selected league's short name. The popover lists the selected
- * league, "All leagues", then every league that has batches — nothing else.
+ * league, "All leagues", then every other league that has batches, grouped
+ * by game version — nothing else.
  * Choosing changes the lens, never the setting.
  */
 export function LeagueLensControl() {
@@ -39,7 +41,7 @@ export function LeagueLensControl() {
     return m;
   }, [batches]);
   const others = useMemo(
-    () => leaguesByRecency(batches ?? []).filter((l) => l !== view.selected),
+    () => groupLeagues(leaguesByRecency(batches ?? []).filter((l) => l !== view.selected)),
     [batches, view.selected],
   );
 
@@ -74,7 +76,9 @@ export function LeagueLensControl() {
             active={!view.differs}
             label={view.selected ?? "No league selected"}
             hint={
-              view.selected ? countText(counts.get(view.selected) ?? 0) : "pick one in Settings"
+              view.selected
+                ? withVersion(view.selected, countText(counts.get(view.selected) ?? 0))
+                : "pick one in Settings"
             }
             onClick={() => choose(undefined)}
           />
@@ -84,20 +88,31 @@ export function LeagueLensControl() {
             hint="grouped, never totalled"
             onClick={() => choose(ALL_LEAGUES)}
           />
-          {others.length > 0 && <div className="lens__divider" />}
-          {others.map((l) => (
-            <LensItem
-              key={l}
-              active={view.viewing === l}
-              label={l}
-              hint={countText(counts.get(l) ?? 0)}
-              onClick={() => choose(l)}
-            />
+          {others.map((g) => (
+            <div key={g.label} role="group" aria-label={g.label}>
+              <div className="lens__divider" />
+              <div className="lens__group">{g.label}</div>
+              {g.leagues.map((l) => (
+                <LensItem
+                  key={l}
+                  active={view.viewing === l}
+                  label={l}
+                  hint={countText(counts.get(l) ?? 0)}
+                  onClick={() => choose(l)}
+                />
+              ))}
+            </div>
           ))}
         </div>
       )}
     </div>
   );
+}
+
+/** "0.5.5 · 3 batches" when the league's game version is known. */
+function withVersion(league: string, hint: string): string {
+  const v = leagueVersion(league);
+  return v ? `${v} · ${hint}` : hint;
 }
 
 function countText(n: number): string {

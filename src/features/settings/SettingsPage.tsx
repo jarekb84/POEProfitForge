@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { backupFileName, exportBackup, importBackup, resetAllData } from "@/db/backup";
 import { db } from "@/db/schema";
+import { LeaguePicker } from "@/features/league/LeaguePicker";
 import { priceSource } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import VERSION from "@/knowledge/vendor/ee2/VERSION.json";
@@ -10,21 +11,11 @@ import { ConfirmButton } from "@/ui/inputs";
 import { PageTitle, Panel } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { GradingWeightsPanel } from "./GradingWeightsPanel";
-import { DEFAULT_LEAGUE, SETTING_KEYS, setSetting, useLeague } from "./settings.repo";
 
 export function SettingsPage() {
-  const league = useLeague();
   const toast = useToast();
   const guarded = useGuarded();
-  const [leagues, setLeagues] = useState<string[]>([]);
   const [importMode, setImportMode] = useState<"replace" | "merge">("replace");
-
-  useEffect(() => {
-    priceSource
-      .leagues()
-      .then(setLeagues)
-      .catch(() => setLeagues([]));
-  }, []);
 
   const doExport = async () => {
     const file = await exportBackup(db);
@@ -46,37 +37,18 @@ export function SettingsPage() {
       toast.notify(`Imported ${n} records (${r.mode}).`);
     });
 
-  const selected = league ?? "";
-  const options = leagues.length > 0 ? leagues : [DEFAULT_LEAGUE];
-
   return (
     <>
       <PageTitle right={<PriceStrip />}>Settings</PageTitle>
       <div className="grid-2">
         <Panel title="League & prices">
           <div className="stack">
-            <label className="field">
-              <span className="label">League (for market prices and trade links)</span>
-              <select
-                className="input"
-                value={selected}
-                onChange={(e) => setSetting(SETTING_KEYS.league, e.target.value)}
-              >
-                {!selected && <option value="">Select a league…</option>}
-                {selected && !options.includes(selected) && (
-                  <option value={selected}>{selected}</option>
-                )}
-                {options.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <LeaguePicker />
             <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>
               Prices come from {priceSource.name} through the proxy. Every purchase, material
               application and sale is frozen against the snapshot current at that moment; refreshing
-              never changes past figures.
+              never changes past figures. Saved trade searches and poe.ninja builds pages open in
+              this league, whichever league they were saved in.
             </p>
           </div>
         </Panel>

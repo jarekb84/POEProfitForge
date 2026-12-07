@@ -4,8 +4,9 @@ import { BatchPage } from "@/features/batches/BatchPage";
 import { CraftPage } from "@/features/crafts/CraftPage";
 import { CraftsPage } from "@/features/crafts/CraftsPage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
+import { refreshLeagueCatalogue } from "@/features/league/catalogue.repo";
 import { LeagueLensControl } from "@/features/league/LeagueLens";
-import { priceSource, refreshIfStale } from "@/features/prices/market";
+import { refreshIfStale } from "@/features/prices/market";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { getSetting, SETTING_KEYS, setSetting, useLeague } from "@/features/settings/settings.repo";
 import { SummaryPage } from "@/features/summary/SummaryPage";
@@ -107,8 +108,8 @@ function Rail({ route }: { route: Route }) {
 /**
  * Startup: pull both vendored datasets in the background (every screen
  * eventually reads one of them, and grading needs the mod pool to place an
- * implicit against the affix ladder), pick the current league from the price
- * source on first run, and make sure a reasonably fresh market snapshot
+ * implicit against the affix ladder), refresh the league list (and on first
+ * run pick its newest league), and make sure a reasonably fresh market snapshot
  * exists for the selected league so money can be normalized from the first
  * paste. Re-runs whenever the league changes, so switching in Settings pulls
  * that league's prices. Failures are silent here — the price strip surfaces
@@ -124,14 +125,10 @@ function useBootstrap(): void {
     ensureModPool();
     (async () => {
       await db.open();
+      const leagues = await refreshLeagueCatalogue();
       const stored = await getSetting<string | undefined>(SETTING_KEYS.league, undefined);
-      if (stored) return;
-      try {
-        const leagues = await priceSource.leagues();
-        if (leagues[0]) await setSetting(SETTING_KEYS.league, leagues[0]);
-      } catch {
-        /* the user can pick a league in Settings */
-      }
+      // Unreachable source: the user can pick a league in Settings.
+      if (!stored && leagues?.[0]) await setSetting(SETTING_KEYS.league, leagues[0].name);
     })();
   }, []);
   useEffect(() => {

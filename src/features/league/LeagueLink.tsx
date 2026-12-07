@@ -1,0 +1,37 @@
+// The one anchor for a saved external link: opens it in the selected league (links.ts).
+import type { CSSProperties, ReactNode } from "react";
+import { useLeagueLink } from "./catalogue.repo";
+
+export function LeagueLink({
+  url,
+  title,
+  className,
+  style,
+  children,
+}: {
+  url: string;
+  /** What the link is; the URL it opens follows on the hover title. */
+  title?: string;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  const opened = useLeagueLink()(url);
+  const what = title ? `${title} — ` : "";
+  const hover =
+    opened === url
+      ? `${what}${url}`
+      : `${what}${opened}\nSaved for another league; opens in the one selected in Settings.`;
+  return (
+    <a
+      href={opened}
+      target="_blank"
+      rel="noreferrer"
+      title={hover}
+      className={className}
+      style={style}
+    >
+      {children}
+    </a>
+  );
+}

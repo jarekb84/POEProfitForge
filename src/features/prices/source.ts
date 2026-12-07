@@ -4,6 +4,7 @@
  * from (poe.ninja via the Worker proxy today) is an implementation detail.
  */
 import type { Rates } from "@/domain/money";
+import type { LeagueInfo } from "@/features/league/catalogue";
 
 export interface MarketRates {
   rates: Rates;
@@ -16,8 +17,8 @@ export interface MarketRates {
 export interface PriceSource {
   readonly name: string;
   fetchRates(league: string): Promise<MarketRates>;
-  /** Leagues the source currently prices. */
-  leagues(): Promise<string[]>;
+  /** Leagues the source currently prices, newest first. */
+  leagues(): Promise<LeagueInfo[]>;
 }
 
 /**

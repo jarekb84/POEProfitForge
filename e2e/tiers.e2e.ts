@@ -38,7 +38,8 @@ test("searches under a build; listings and price in one pass, re-check on the ro
   await expect(tierName).toBeFocused();
   await page.keyboard.type("3 good mods");
   await page.keyboard.press("Tab");
-  await page.keyboard.type("https://www.pathofexile.com/trade2/search/poe2/Standard/abc");
+  // Saved during an earlier league: it opens in the selected one.
+  await page.keyboard.type("https://www.pathofexile.com/trade2/search/poe2/Runes%20of%20Aldur/abc");
   await page.keyboard.press("Tab");
   await page.keyboard.type("1,234");
   await page.keyboard.press("Tab");
@@ -47,6 +48,10 @@ test("searches under a build; listings and price in one pass, re-check on the ro
   const three = page.locator("table.tiers tr", { hasText: "3 good mods" });
   await expect(three).toContainText("1,234");
   await expect(three).not.toContainText("never");
+  await expect(three.getByTitle(/^Open trade search/)).toHaveAttribute(
+    "href",
+    "https://www.pathofexile.com/trade2/search/poe2/Standard/abc",
+  );
 
   // Name only, then re-check from the row: count, Tab, price, Enter.
   await heading.getByRole("button", { name: "Search", exact: true }).click();

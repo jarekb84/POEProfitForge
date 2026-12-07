@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useState } from "react";
 import type { LinkKind, RefLink } from "@/domain/entities";
 import type { BaseLinks } from "@/features/builds/bound";
+import { LeagueLink } from "@/features/league/LeagueLink";
 import { IconEdit, IconExternal, IconLink, IconPlus, IconX } from "@/ui/icons";
 import { editLink, makeLink } from "./craft.repo";
 
@@ -151,16 +152,9 @@ function LinkPill({
 }) {
   return (
     <span className="pill link-pill" style={{ paddingRight: 4 }}>
-      <a
-        href={link.url}
-        target="_blank"
-        rel="noreferrer"
-        title={link.url}
-        className="row"
-        style={{ gap: 4 }}
-      >
+      <LeagueLink url={link.url} className="row" style={{ gap: 4 }}>
         <IconExternal /> {link.label}
-      </a>
+      </LeagueLink>
       <button
         type="button"
         className="btn btn--ghost btn--icon link-pill__edit"
@@ -193,16 +187,9 @@ export function BaseLinkButtons({ links, from }: BaseLinks) {
   return (
     <span className="row row--wrap" style={{ gap: 6 }}>
       {links.map((l) => (
-        <a
-          key={l.id}
-          className="btn btn--sm"
-          href={l.url}
-          target="_blank"
-          rel="noreferrer"
-          title={`${who} base search — ${l.url}`}
-        >
+        <LeagueLink key={l.id} url={l.url} className="btn btn--sm" title={`${who} base search`}>
           <IconExternal /> {l.label}
-        </a>
+        </LeagueLink>
       ))}
     </span>
   );

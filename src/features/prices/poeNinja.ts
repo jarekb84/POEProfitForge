@@ -3,6 +3,7 @@
  * sends no CORS headers. Values arrive already denominated in divines.
  */
 import { DIVINE, type Rates } from "@/domain/money";
+import { derivedNinjaSlug, type LeagueInfo } from "@/features/league/catalogue";
 import { type MarketRates, type PriceSource, proxyBaseUrl } from "./source";
 
 /**
@@ -29,7 +30,8 @@ interface NinjaOverview {
 }
 
 interface NinjaIndexState {
-  economyLeagues: Array<{ name: string; hardcore: boolean }>;
+  /** `url` is the slug its pages use ("forbiddenriteshc"); `name` is the trade site's id. */
+  economyLeagues: Array<{ name: string; url?: string; hardcore: boolean }>;
 }
 
 export const poeNinjaSource: PriceSource = {
@@ -61,14 +63,18 @@ export const poeNinjaSource: PriceSource = {
     return { rates, fetchedAt: new Date().toISOString(), league, source: "poe.ninja" };
   },
 
-  async leagues(): Promise<string[]> {
+  async leagues(): Promise<LeagueInfo[]> {
     const res = await fetch(`${proxyBaseUrl()}/ninja/poe2/api/data/index-state`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const state = (await res.json()) as NinjaIndexState;
     // poe.ninja lists the current challenge league first, then its
     // predecessor, the hardcore variants, and finally Standard/Hardcore.
     // That order is what the user expects; `indexed` is unrelated to it.
-    return state.economyLeagues.map((l) => l.name);
+    return state.economyLeagues.map((l) => ({
+      name: l.name,
+      slug: l.url ?? derivedNinjaSlug(l.name),
+      hardcore: l.hardcore,
+    }));
   },
 };
 

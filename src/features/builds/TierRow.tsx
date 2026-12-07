@@ -2,6 +2,7 @@ import { type KeyboardEvent, useState } from "react";
 import { href } from "@/app/router";
 import type { Build, CountReading, OutcomeTier, Variant } from "@/domain/entities";
 import { DIVINE, freeze, type Money } from "@/domain/money";
+import { LeagueLink } from "@/features/league/LeagueLink";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { IconArrowRight, IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
@@ -129,15 +130,13 @@ export function TierRow({
     <tr>
       <td>
         {tier.tradeUrl ? (
-          <a
+          <LeagueLink
+            url={tier.tradeUrl}
             className="btn btn--sm btn--icon"
-            href={tier.tradeUrl}
-            target="_blank"
-            rel="noreferrer"
-            title={`Open trade search — ${tier.tradeUrl}`}
+            title="Open trade search"
           >
             <IconExternal />
-          </a>
+          </LeagueLink>
         ) : (
           <span
             className="btn btn--sm btn--icon"

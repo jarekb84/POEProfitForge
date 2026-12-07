@@ -5,9 +5,9 @@ export const SETTING_KEYS = {
   league: SETTING_LEAGUE_KEY,
   smallUnit: "smallUnit",
   lastView: "lastView",
+  /** The last league list from the price source (`features/league/catalogue.repo.ts`). */
+  leagueCatalogue: "leagueCatalogue",
 } as const;
-
-export const DEFAULT_LEAGUE = "Standard";
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const row = await db.settings.get(key);
