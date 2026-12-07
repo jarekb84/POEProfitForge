@@ -9,7 +9,11 @@
  * names the league; anything else (another site, another page of these
  * sites, a link without a league) opens exactly as saved:
  *   https://www.pathofexile.com/trade2/search/poe2/<League Name>/…
+ *   https://www.pathofexile.com/trade2/exchange/poe2/<League Name>/…  (bulk exchange)
  *   https://poe.ninja/poe2/builds/<leagueslug>…
+ *   https://poe.ninja/poe2/economy/<leagueslug>/<page>…
+ * An economy page's league is only swapped when a page follows it, so a
+ * league-less "/poe2/economy/currency" is never mistaken for one.
  */
 import type { LeagueInfo } from "./catalogue";
 
@@ -21,11 +25,15 @@ interface LeaguePattern {
 
 const PATTERNS: readonly LeaguePattern[] = [
   {
-    re: /^(https?:\/\/(?:www\.)?pathofexile\.com\/trade2\/search\/poe2\/)([^/?#]+)/,
+    re: /^(https?:\/\/(?:www\.)?pathofexile\.com\/trade2\/(?:search|exchange)\/poe2\/)([^/?#]+)/,
     segment: (l) => encodeURIComponent(l.name),
   },
   {
     re: /^(https?:\/\/poe\.ninja\/poe2\/builds\/)([^/?#]+)/,
+    segment: (l) => l.slug,
+  },
+  {
+    re: /^(https?:\/\/poe\.ninja\/poe2\/economy\/)([^/?#]+)(?=\/)/,
     segment: (l) => l.slug,
   },
 ];

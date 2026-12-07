@@ -94,13 +94,34 @@ describe("links that follow the league", () => {
     );
   });
 
+  it("swaps the league in a bulk exchange link", () => {
+    expect(
+      retargetLeague(
+        "https://www.pathofexile.com/trade2/exchange/poe2/Forbidden%20Rites/Ab3x",
+        next,
+      ),
+    ).toBe(
+      "https://www.pathofexile.com/trade2/exchange/poe2/HC%20Conquerors%20of%20Wraeclast/Ab3x",
+    );
+    expect(retargetLeague("https://www.pathofexile.com/trade2/exchange/poe2/Standard", next)).toBe(
+      "https://www.pathofexile.com/trade2/exchange/poe2/HC%20Conquerors%20of%20Wraeclast",
+    );
+  });
+
+  it("swaps the slug in a poe.ninja economy page, keeping the page and item", () => {
+    expect(
+      retargetLeague("https://poe.ninja/poe2/economy/runesofaldur/currency/divine-orb", next),
+    ).toBe("https://poe.ninja/poe2/economy/conquerorsofwraeclasthc/currency/divine-orb");
+  });
+
   it("leaves every other link exactly as saved", () => {
     const untouched = [
       "https://poe.ninja/poe2/builds?class=Gemling+Legionnaire", // no league in the path
-      "https://poe.ninja/poe2/economy/runesofaldur/currency", // not a builds page
+      "https://poe.ninja/poe2/economy/currency", // an economy page without a league
+      "https://poe.ninja/poe2/economy/runesofaldur", // nothing after it: can't tell it's a league
       "https://poe.ninja/builds/settlers?class=Witch", // PoE 1
       "https://www.pathofexile.com/trade/search/Settlers/abc", // PoE 1 trade
-      "https://www.pathofexile.com/trade2/exchange/poe2/Standard", // not a search
+      "https://www.pathofexile.com/trade/exchange/Settlers", // PoE 1 bulk exchange
       "https://evil.example/https://www.pathofexile.com/trade2/search/poe2/Standard/x",
       "https://www.craftofexile.com/?game=poe2",
     ];

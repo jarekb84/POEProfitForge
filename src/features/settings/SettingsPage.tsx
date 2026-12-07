@@ -47,8 +47,8 @@ export function SettingsPage() {
             <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>
               Prices come from {priceSource.name} through the proxy. Every purchase, material
               application and sale is frozen against the snapshot current at that moment; refreshing
-              never changes past figures. Saved trade searches and poe.ninja builds pages open in
-              this league, whichever league they were saved in.
+              never changes past figures. Saved trade searches, bulk exchange links and poe.ninja
+              builds and economy pages open in this league, whichever league they were saved in.
             </p>
           </div>
         </Panel>

@@ -88,7 +88,7 @@ reject a paste; accept it with `warnings`.
 | Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
 | Which wish list grades an item | `src/features/grading/rules.ts` (`rulesFor`, writes via `wishlist.repo.ts`) | The variant's build's own list when it has one, else the craft's. Never read `craft.desiredMods` to grade. |
 | What a variant reads from its build and base | `src/features/builds/bound.ts` | Base search links and base price, read live — never copied onto the variant. A variant naming a base search (`baseSearchId`) is priced by that search only, never by another base of its build. |
-| Links that follow the league | `src/features/league/links.ts` (+ `catalogue.ts`, `LeagueLink.tsx`) | A saved trade search or poe.ninja builds page opens in the selected league. Exact URL shapes only, one path segment; the stored URL never changes. Every saved external link renders through `LeagueLink` (http(s) only). League versions and HC/SSF grouping live in `catalogue.ts`. |
+| Links that follow the league | `src/features/league/links.ts` (+ `catalogue.ts`, `LeagueLink.tsx`) | A saved trade search or bulk exchange, or a poe.ninja builds or economy page, opens in the selected league. Exact URL shapes only, one path segment; the stored URL never changes. Every saved external link renders through `LeagueLink` (http(s) only). League versions and HC/SSF grouping live in `catalogue.ts`. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
 | Live whole-table data | `src/db/live.ts` | One Dexie subscription per query, shared by every reader, kept warm 30 s after the last one leaves; dropped (never served stale) after that. |
 | Long lists and tables | `src/ui/VirtualList.tsx` | Virtualized against the app's `[data-scroll-root]`; rows measure themselves; `reveal` scrolls to a row by key. |
@@ -164,9 +164,9 @@ That's expected. How to work through one:
 6. **Keep velocity.** Every commit leaves `npm run check` passing, so the
    next session starts from green.
 7. **Look at what you built.** Screenshot what changed, once it's done.
-8. **Summarize, then offer to deploy.** Say what changed by request, answer
+8. **Summarize, then offer to push.** Say what changed by request, answer
    every question (even ones the code doesn't change), list what was
-   deferred, then ask before pushing or deploying.
+   deferred, then ask before pushing (which deploys) or deploying.
 
 ### Reading the repo within a session
 
@@ -254,8 +254,9 @@ our own code. Adding a dependency needs a row here with a one-line reason.
 The version in `package.json` shows in the rail under the app's name and in
 Settings → About; the commit it was built from is on the rail's hover. Bump
 it in the last commit of a round: MINOR for new or changed behavior, PATCH
-for fixes only, and tag that commit `vX.Y.Z`. Pushing doesn't deploy;
-`npm run deploy` builds and publishes the Worker. Both are outward-facing:
+for fixes only, and tag that commit `vX.Y.Z`. **Pushing to `main`
+deploys:** Cloudflare builds the repo and publishes the Worker.
+`npm run deploy` does the same from this machine. Both are outward-facing:
 ask first.
 
 ## Commands
@@ -270,7 +271,7 @@ ask first.
 | Dependency advisories and updates | `npm run audit` |
 | Where change concentrates | `npm run hotspots` |
 | Production build, measured | `npm run build && npm run preview` |
-| Deploy (ask first) | `npm run deploy` |
+| Deploy (ask first) | push to `main`, or `npm run deploy` |
 
 ## Before you commit
 

@@ -14,7 +14,7 @@ recurring review ([maintenance.md](maintenance.md) logs when it last ran).
 | The Worker | `worker/src/index.ts` serves the built app and proxies `GET` only, to `https://poe.ninja` only, on an allowlist of exact paths (the economy overview and the league list). Anything else is a 404. No secrets, no state, no cookies. |
 | Storage | IndexedDB (Dexie) in the user's browser. Backups are files the user downloads; importing one validates and migrates it (`db/backup.ts`) before writing. |
 | Untrusted input | Pasted item text, imported backups and poe.ninja responses. Item text is parsed by our own reader into plain records and never rejected (`warnings` instead). All of it is rendered by React, which escapes it. |
-| Links | Saved links render through one anchor, `features/league/LeagueLink.tsx`: only `http(s)` URLs get an `href`, always `target="_blank" rel="noreferrer"`. The league rewrite (`league/links.ts`) touches one path segment of two exact URL shapes. |
+| Links | Saved links render through one anchor, `features/league/LeagueLink.tsx`: only `http(s)` URLs get an `href`, always `target="_blank" rel="noreferrer"`. The league rewrite (`league/links.ts`) touches one path segment of four exact URL shapes (trade search and exchange, poe.ninja builds and economy). |
 | UI | No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function`. |
 
 Not done yet: a Content-Security-Policy. The smoke test runs the dev server,

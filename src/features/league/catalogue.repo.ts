@@ -30,7 +30,8 @@ export function useLeagueCatalogue(): LeagueInfo[] {
 
 /**
  * The link to open for a saved URL: pointed at the selected league when it
- * is a trade search or a poe.ninja builds page (`links.ts`), as saved
+ * is a trade search, a bulk exchange or a poe.ninja builds or economy page
+ * (`links.ts`), as saved
  * otherwise, and as saved while no league is selected.
  */
 export function useLeagueLink(): (url: string) => string {

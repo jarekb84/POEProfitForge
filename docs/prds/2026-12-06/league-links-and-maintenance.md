@@ -27,17 +27,24 @@ They now open in the league selected in Settings. The stored URL is never
 rewritten: the link that opens is computed when it renders, so switching the
 league back restores it, and the edit form still shows what was pasted.
 
-**Strict matching, as asked.** Exactly two shapes, and only the one path
+**Strict matching, as asked.** Exactly four shapes, and only the one path
 segment that names the league:
 
 | Site | Shape | League segment |
 |---|---|---|
-| Trade | `https://(www.)pathofexile.com/trade2/search/poe2/<League>/…` or `…/<League>?q=…` | The league's name, URL-encoded ("HC%20Forbidden%20Rites") |
-| poe.ninja | `https://poe.ninja/poe2/builds/<slug>…` | poe.ninja's slug ("forbiddenriteshc") |
+| Trade search | `https://(www.)pathofexile.com/trade2/search/poe2/<League>/…` or `…/<League>?q=…` | The league's name, URL-encoded ("HC%20Forbidden%20Rites") |
+| Trade bulk exchange | `https://(www.)pathofexile.com/trade2/exchange/poe2/<League>…` | The same |
+| poe.ninja builds | `https://poe.ninja/poe2/builds/<slug>…` | poe.ninja's slug ("forbiddenriteshc") |
+| poe.ninja economy | `https://poe.ninja/poe2/economy/<slug>/<page>…` | The same, only when a page follows it |
 
-Everything else opens as saved: other sites, other pages of these sites
-(poe.ninja's economy pages, the trade site's bulk exchange), PoE 1 links, a
-builds page with no league in its path.
+Everything else opens as saved: other sites, other pages of these sites, PoE 1
+links, a builds page with no league in its path, and an economy URL with
+nothing after its first segment (`/poe2/economy/currency` could be a page with
+no league, so it is never rewritten).
+
+Exchange and economy were added the same day, after the first pass covered
+only search and builds; the user wants economy links to follow too, and bulk
+exchange for when such links get saved.
 
 **Spellings come from poe.ninja, not from guessing.** Its league list
 (`/poe2/api/data/index-state`) gives both: `name` is the trade site's id
@@ -73,6 +80,12 @@ The rail's top reads the anvil mark, "Profit Forge" in the heading face, and
 the version (v1.0.0 → v1.1.0 with this round); the commit stays on hover.
 The browser tab gets the same anvil as its icon instead of the generic globe.
 
+The first tab icon shrank the rail's mark onto a dark tile: at 16 px the
+anvil was small, the ring muddy and the tile odd. The icon is now a classic
+anvil silhouette (horn, face, waist, flared base) filling the square, no
+backdrop, gold with a dark outline so it reads on light and dark tab bars.
+The rail's mark uses the same anvil inside its rings.
+
 ## 4. Maintenance: easy and safe to extend
 
 The engineering practices from the user's other two apps (Annum, Stellaris
@@ -99,10 +112,6 @@ first round of each check ran:
 
 ## Deferred
 
-- **poe.ninja economy pages and trade bulk-exchange links.** Same idea, other
-  shapes (`poe.ninja/poe2/economy/<slug>/…`, `trade2/exchange/poe2/<League>`).
-  Not asked for, and the request was to match strictly. Each is one row in
-  `league/links.ts` when wanted.
 - **Prompting to switch when a new league appears.** At 1.0 the picker will
   list Conquerors of Wraeclast first; switching is still one choice in
   Settings.
