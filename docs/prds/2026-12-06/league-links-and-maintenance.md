@@ -77,7 +77,8 @@ selected league's version beside its batch count.
 ## 3. The app's name and version on screen
 
 The rail's top reads the anvil mark, "Profit Forge" in the heading face, and
-the version (v1.0.0 → v1.1.0 with this round); the commit stays on hover.
+the version (v1.0.0 → v1.1.0 with this round, v1.2.0 with its same-day
+additions: exchange and economy links, the new tab icon); the commit stays on hover.
 The browser tab gets the same anvil as its icon instead of the generic globe.
 
 The first tab icon shrank the rail's mark onto a dark tile: at 16 px the
