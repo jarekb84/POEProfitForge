@@ -75,10 +75,16 @@ function Rail({ route }: { route: Route }) {
     <nav className="rail" aria-label="Main">
       <a
         href={href({ view: "crafts" })}
-        title={`Profit Forge v${__APP_VERSION__} (${__APP_COMMIT__})`}
-        className="rail__logo"
+        title={`Profit Forge v${__APP_VERSION__}, built from ${__APP_COMMIT__}`}
+        className="rail__brand"
       >
-        <LogoMark />
+        <LogoMark className="rail__logo" />
+        <span className="rail__wordmark">
+          Profit
+          <br />
+          Forge
+        </span>
+        <span className="rail__version">v{__APP_VERSION__}</span>
       </a>
       {items.map((it) => (
         <a
