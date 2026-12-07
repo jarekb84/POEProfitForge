@@ -88,6 +88,7 @@ reject a paste; accept it with `warnings`.
 | Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
 | Which wish list grades an item | `src/features/grading/rules.ts` (`rulesFor`, writes via `wishlist.repo.ts`) | The variant's build's own list when it has one, else the craft's. Never read `craft.desiredMods` to grade. |
 | What a variant reads from its build and base | `src/features/builds/bound.ts` | Base search links and base price, read live — never copied onto the variant. A variant naming a base search (`baseSearchId`) is priced by that search only, never by another base of its build. |
+| Links that follow the league | `src/features/league/links.ts` (+ `catalogue.ts`, `LeagueLink.tsx`) | A saved trade search or poe.ninja builds page opens in the selected league. Exact URL shapes only, one path segment; the stored URL never changes. Every saved external link renders through `LeagueLink` (http(s) only). League versions and HC/SSF grouping live in `catalogue.ts`. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
 | Live whole-table data | `src/db/live.ts` | One Dexie subscription per query, shared by every reader, kept warm 30 s after the last one leaves; dropped (never served stale) after that. |
 | Long lists and tables | `src/ui/VirtualList.tsx` | Virtualized against the app's `[data-scroll-root]`; rows measure themselves; `reveal` scrolls to a row by key. |
@@ -108,7 +109,9 @@ Test behavior, not permutations. Priority: anything that would silently
 corrupt data or lie — money normalization, the two-snapshot math, profit,
 item parsing, grading, backup round-trip, item matching. Logic gets tests;
 UI chrome does not. A test that wouldn't catch a bug the user cares about
-should not exist. `npm run check` = typecheck + lint + tests.
+should not exist. `npm run check` = typecheck + lint + dead code + tests.
+A test waits for a condition (`vi.waitFor`, Playwright's `expect`), never
+for a fixed number of milliseconds.
 
 `npm run smoke` (Playwright, headless Chromium, ~6 s, not part of `check`)
 drives the real app with mocked prices. `e2e/smoke.e2e.ts` walks the golden
@@ -116,7 +119,8 @@ path and asserts the money at each step; it is the only test that sees the
 friction budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
 from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
 the lists stay virtual while a paste still reaches the bottom row.
-`e2e/tiers.e2e.ts` covers searches under a build and the one-pass listed/price entry;
+`e2e/tiers.e2e.ts` covers searches under a build, the one-pass listed/price entry, and a
+search saved in an old league opening in the selected one;
 `e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, and a variant
 from a base search; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
@@ -134,6 +138,148 @@ concern — a stage, a row, a hook, a stylesheet section — into siblings in
 the same folder, each with one job and a one-line comment saying what it
 is. Never split by line count, and never pad a split with an index file
 that re-exports everything.
+
+## Working from long feedback sessions
+
+The user gives feedback as long, transcribed voice notes: one session can
+cover one feature or ten, with asides, corrections and repeated words.
+That's expected. How to work through one:
+
+1. **Read it all first, then list every request** (including the small
+   asides) and every question asked. Drop the transcription noise; keep the
+   intent.
+2. **Group and sequence.** Turn the list into commits that each do one
+   thing. Put **groundwork first**: if the requests land on code that's
+   tangled, oversized or untested, refactor it (no behavior change) in its
+   own commit before building on it. Splitting a file, extracting a module,
+   adding tests around something about to change, or adding tooling are all
+   fair game; you don't need to ask.
+3. **Prefer the general solution** when a request is an instance of a
+   pattern (another league-bearing URL is a row in `links.ts`, not a new
+   rewrite; another summary grouping is a case in `grouping.ts`).
+4. **Write it down.** A round gets a PRD in `docs/prds/<date>/` (what was
+   asked, what was built, what was deferred and why), indexed in
+   `docs/README.md`.
+5. **Do the maintenance that's due** (below), in its own commits.
+6. **Keep velocity.** Every commit leaves `npm run check` passing, so the
+   next session starts from green.
+7. **Look at what you built.** Screenshot what changed, once it's done.
+8. **Summarize, then offer to deploy.** Say what changed by request, answer
+   every question (even ones the code doesn't change), list what was
+   deferred, then ask before pushing or deploying.
+
+### Reading the repo within a session
+
+- **Find the owner before opening files.** Most source files start with a
+  comment saying what they own: `grep -rn -m1 '^//\|^/\*\*' src --include='*.ts*'`.
+  Then read the one file, or the lines around a match. A new file starts
+  with one; add one to a file you change that lacks it.
+- **Batch.** Independent reads, searches and checks go in one turn.
+- **Read check results by exit code.** Run `npm run check` with no pipe;
+  `npm run check | tail && next` runs `next` even when the check failed.
+- **Screenshots** cost context and stay in it: shoot what changed, once.
+- Long PRDs: `grep -n '^#' <file>` gives the map; read the section you need.
+
+## Keeping it easy and safe to change
+
+- **One responsibility per file**, with a comment at the top saying what it
+  owns (two in five files still lack one: add it when you touch them). A new feature is a new file or folder wired in through its seam,
+  rather than a bigger existing file. Files stay under 400 lines (above).
+- **Dead code goes in the same change.** When a refactor replaces
+  something, delete what it replaced. `npm run dead` (knip; part of
+  `npm run check` and the pre-commit hook) fails on unused files, exports
+  and packages; TypeScript's `noUnusedLocals`/`noUnusedParameters` catch the
+  rest. Drop `export` from a name only its own file uses. Code only tests
+  use is dead too: delete it with its test. `npx knip --production` lists
+  exports no app code imports; most are internals a test reaches directly
+  (fine), but one its own file doesn't use either is dead. Mid-refactor,
+  skip the hook's dead-code step for one commit with `PF_ALLOW_DEAD=1`.
+- **Types carry the rules.** `strict`, `noUncheckedIndexedAccess`, no `any`
+  (Biome errors on it), no non-null `!` without a reason. Data from outside
+  (pastes, backups, poe.ninja) is typed at the one place it enters.
+- **Hotspots.** [docs/hotspots.md](docs/hotspots.md) lists where change
+  concentrates and the sign that would make each spot worth refactoring.
+  When a change lands on one, check whether its sign has appeared; if it
+  has, refactor first (a groundwork commit), then build.
+- **Fix flaky tests when they flake**, in their own commit. A test that
+  sometimes fails teaches everyone to ignore failures.
+
+## Maintenance
+
+Four checks recur. Do each when its row in
+[docs/maintenance.md](docs/maintenance.md) is over a week old (so several
+sessions in a day don't repeat them), then update the row and add a History
+line. Each fix is its own commit.
+
+1. **Dependencies:** `npm run audit`. Apply the 30-day rule in
+   [docs/security.md](docs/security.md): take a release once it's 30 days
+   old, sooner only for a critical or high vulnerability that reaches the
+   app. Anything held back goes under Waiting with a revisit date.
+2. **Code security review:** the checklist in
+   [docs/security.md](docs/security.md), over what changed since the last
+   review.
+3. **Hotspots:** `npm run hotspots` and [docs/hotspots.md](docs/hotspots.md).
+   Has a watched spot's sign appeared? Has a file grown, or been touched in
+   most recent commits? Is there a new spot? Refactor where the sign has
+   appeared (no behavior change), and update the watchlist.
+4. **Dead code:** `npm run dead` runs in every check; the row records
+   anything kept on purpose.
+
+Dependency updates on Windows: if the user's `npm run dev` or `wrangler dev`
+is running, node_modules is locked (EBUSY). Resolve the lock with
+`npm install --package-lock-only`, verify in a scratch `git worktree` with
+`npm ci`, commit, and tell the user to run `npm ci` once their servers stop.
+npm 10.9 can crash resolving Vitest's peers ("edgesOut"); npm 11 resolves it
+(`npx npm@<a baked 11.x> install --package-lock-only`).
+
+## Dependencies
+
+Infrastructure uses mature libraries; visuals (charts, controls, icons) are
+our own code. Adding a dependency needs a row here with a one-line reason.
+
+| Dependency | Why |
+|---|---|
+| React, react-dom | UI |
+| Dexie, dexie-react-hooks | IndexedDB with versioned schemas and live queries |
+| @tanstack/react-virtual | Virtualized lists and tables (`ui/VirtualList.tsx`) |
+| Vite, @vitejs/plugin-react, TypeScript | Build and types |
+| Vitest, fake-indexeddb (dev) | Unit tests, Dexie in Node |
+| Biome (dev) | Lint and format (TypeScript 7 rules out typescript-eslint) |
+| @playwright/test (dev) | The e2e smoke tests in headless Chromium |
+| knip (dev) | Unused files, exports and packages (`npm run dead`) |
+| Wrangler (dev) | Deploys the Worker and its assets; `cf:dev` runs it locally |
+
+## Versions and deploys
+
+The version in `package.json` shows in the rail under the app's name and in
+Settings → About; the commit it was built from is on the rail's hover. Bump
+it in the last commit of a round: MINOR for new or changed behavior, PATCH
+for fixes only, and tag that commit `vX.Y.Z`. Pushing doesn't deploy;
+`npm run deploy` builds and publishes the Worker. Both are outward-facing:
+ask first.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` (http://localhost:5173) |
+| Everything before a commit | `npm run check` (typecheck, Biome, file length, knip, Vitest) |
+| End to end, headless | `npm run smoke` (port 5175, mocked prices) |
+| Format and fix lint | `npm run lint:fix` |
+| Unused code | `npm run dead` |
+| Dependency advisories and updates | `npm run audit` |
+| Where change concentrates | `npm run hotspots` |
+| Production build, measured | `npm run build && npm run preview` |
+| Deploy (ask first) | `npm run deploy` |
+
+## Before you commit
+
+- `npm run check` passes (the pre-commit hook runs lint, file length and
+  dead code).
+- Page, paste-flow or repo changes: `npm run smoke`, and look at what
+  changed.
+- Behavior that matters gets a test where it lives (see Testing philosophy).
+- Commit messages say what changed and why.
 
 ## Look and feel
 
@@ -159,7 +305,11 @@ Static deploy; the only server piece is the thin Worker proxy.
 PRDs go in `docs/prds/<YYYY-MM-DD>/<slug>.md` with frontmatter (`title`,
 `created` with time, `status`, `builds-on`/`supersedes`). Unscheduled ideas go
 in `docs/ideas/`. Add every new document to the table in `docs/README.md` and
-update a PRD's `status` when it ships.
+update a PRD's `status` when it ships. The living records:
+[docs/maintenance.md](docs/maintenance.md) (recurring checks, what's
+waiting), [docs/hotspots.md](docs/hotspots.md) (where change concentrates),
+[docs/security.md](docs/security.md) (what protects the data, the review
+checklist).
 
 ## Out of scope for v1
 

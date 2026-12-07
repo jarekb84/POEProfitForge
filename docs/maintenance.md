@@ -1,0 +1,41 @@
+# Maintenance log
+
+The recurring checks that keep the app safe and easy to change, when each
+last ran, and what's waiting. Do a check when its row is more than a week
+old (AGENTS.md → Maintenance), then update its row and add a line under
+History.
+
+## Checks
+
+| Check | How | Last done | Result |
+|---|---|---|---|
+| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-06 | 10 advisories, all in dev tools (Vite, Vitest, source-map-js), fixed with baked releases. Took the baked minor/patch releases. Now: no known vulnerabilities in 301 packages. |
+| Code security review | The checklist in [security.md](security.md) | 2026-12-06 | The first review, over the whole app. Worker proxy is an allowlist; no HTML from strings; one fix: saved links render only as http(s). |
+| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-06 | First watchlist. Item accounting left `domain/entities.ts`, date helpers left `ui/primitives.tsx`. |
+| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-06 | knip added. 51 exports lost `export`, 12 unused declarations deleted. Nothing kept on purpose. |
+
+## Waiting
+
+Updates held back by the 30-day rule, or not worth taking yet. Look again on
+the revisit date.
+
+| What | Why | Revisit |
+|---|---|---|
+| `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
+| @playwright/test 1.65 | Baked, but needs a new Chromium download (`npx playwright install chromium`, ~150 MB); take it in its own commit with that step. | 2026-12-20 |
+| @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
+| Biome, Vite, Vitest, knip, TanStack Virtual, @types/react, fake-indexeddb, plugin-react newer releases | Newer than ours, all under 30 days old. | 2026-12-20 |
+
+## History
+
+- **2026-12-06, the first round (before the 1.0 league).**
+  - Added knip (`npm run dead`), `scripts/audit.mjs`, `scripts/hotspots.mjs`,
+    TypeScript's `noUnusedLocals`/`noUnusedParameters`, and this log with
+    [security.md](security.md) and [hotspots.md](hotspots.md).
+  - Vite 8.3.6, Vitest 5.1.0 and source-map-js 1.2.2 for 10 dev-tool
+    advisories; React 19.3.1, Dexie 4.4.7, TanStack Virtual 3.14.26,
+    plugin-react 6.2.1, fake-indexeddb 6.2.7, Biome 2.6.6. Markdown is kept
+    out of Biome 2.6 (it breaks the PRDs' frontmatter).
+  - npm 10.9 crashes resolving Vitest's optional peers ("edgesOut"); the
+    lock was resolved with `npx npm@11.21.2 install --package-lock-only`.
+  - Security review over the whole app: one fix (saved links are http(s) only).
