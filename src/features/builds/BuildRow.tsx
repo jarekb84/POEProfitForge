@@ -5,7 +5,7 @@ import type { Build, Variant } from "@/domain/entities";
 import { LinksBar } from "@/features/crafts/LinksBar";
 import { IconArrowRight, IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
-import { stalenessClass } from "@/ui/primitives";
+import { stalenessClass } from "@/ui/time";
 import { BuildModifiersButton } from "./BuildModifiersButton";
 import { CountInput, countReading, formatListings, TIER_COLUMNS } from "./TierRow";
 

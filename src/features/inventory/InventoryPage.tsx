@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Item } from "@/domain/entities";
-import { itemActive } from "@/domain/entities";
+import { itemActive } from "@/domain/item";
 import { parseItemText } from "@/domain/item-text/parse";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { matchExactItem, textMatches } from "@/features/items/match";

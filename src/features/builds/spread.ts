@@ -13,7 +13,7 @@
  * recent batches paid.
  */
 import type { Build, Craft, Item, OutcomeTier, PriceSnapshot, Variant } from "@/domain/entities";
-import { itemBaseCost } from "@/domain/entities";
+import { itemBaseCost } from "@/domain/item";
 import { ratio } from "@/domain/money";
 import { costPerHit, projectVariantCost } from "@/features/variants/projectedCost";
 import { boundBuildIds, buildOf, variantBasePrice } from "./bound";

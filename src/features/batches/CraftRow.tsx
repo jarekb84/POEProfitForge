@@ -1,5 +1,5 @@
 import type { Item, PriceSnapshot, Variant } from "@/domain/entities";
-import { itemActive, itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
+import { itemActive, itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/item";
 import type { CurrencyName } from "@/domain/money";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";

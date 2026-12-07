@@ -3,7 +3,8 @@
  * sale-time divines; nothing here converts anything — that already happened
  * when the figures were frozen.
  */
-import { type Item, itemBaseCost, itemCraftCost, itemRevenue } from "@/domain/entities";
+import type { Item } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost, itemRevenue } from "@/domain/item";
 import { ratio } from "@/domain/money";
 
 export interface ProfitLine {

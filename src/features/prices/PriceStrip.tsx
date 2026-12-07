@@ -12,7 +12,8 @@ import {
 import { useLeague } from "@/features/settings/settings.repo";
 import { IconRefresh } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
-import { CurrencyIcon, relativeTime } from "@/ui/primitives";
+import { CurrencyIcon } from "@/ui/primitives";
+import { relativeTime } from "@/ui/time";
 import { useToast } from "@/ui/toast";
 import { useMarketRefresh } from "./market";
 import { isOverridden } from "./overrides";

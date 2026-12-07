@@ -1,5 +1,6 @@
 import type { Batch } from "@/domain/entities";
-import { Pill, relativeTime } from "@/ui/primitives";
+import { Pill } from "@/ui/primitives";
+import { relativeTime } from "@/ui/time";
 
 /** "variant: Perfect regal" — the variant read as a label, not incidental text. */
 export function VariantLabel({ name }: { name: string | undefined }) {

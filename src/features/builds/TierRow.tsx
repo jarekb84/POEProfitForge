@@ -5,7 +5,8 @@ import { DIVINE, freeze, type Money } from "@/domain/money";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { IconArrowRight, IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
-import { ageDays, Pill, shortDate, stalenessClass } from "@/ui/primitives";
+import { Pill } from "@/ui/primitives";
+import { ageDays, shortDate, stalenessClass } from "@/ui/time";
 import { useGuarded, useToast } from "@/ui/toast";
 
 /** One trade search at rest (link, name, listings, price, re-check) and in edit mode. */

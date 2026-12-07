@@ -3,7 +3,7 @@
  * realized prices, and how cost splits between bases and materials.
  */
 import type { Item } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/item";
 import type { ProfitLine } from "./profit";
 
 /** Width of a score bucket: 800–899 is one bucket. */

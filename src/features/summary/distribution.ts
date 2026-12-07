@@ -4,7 +4,7 @@
  * behind the score chart; the score table is its table view.
  */
 import type { Item } from "@/domain/entities";
-import { itemProfit } from "@/domain/entities";
+import { itemProfit } from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
 import { SCORE_BUCKET } from "./analytics";
 

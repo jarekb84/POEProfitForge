@@ -1,0 +1,42 @@
+/**
+ * What one item has cost and earned, read off its frozen figures (the
+ * two-snapshot rule: costs frozen at craft time, revenue at sale time), and
+ * where it stands. Pure; the item's shape is in entities.ts.
+ */
+import type { Item, ItemStatus } from "./entities";
+
+export function itemBaseCost(item: Item): number {
+  return item.basePrice?.divine ?? 0;
+}
+
+export function itemCraftCost(item: Item): number {
+  let t = 0;
+  for (const a of item.applications) t += a.qty * a.divineEach;
+  return t;
+}
+
+export function itemTotalCost(item: Item): number {
+  return itemBaseCost(item) + itemCraftCost(item);
+}
+
+export function itemRevenue(item: Item): number | undefined {
+  return item.sale?.price.divine;
+}
+
+/** Realized profit: sale − cost when sold, −cost when scrapped; undefined while still for sale. */
+export function itemProfit(item: Item): number | undefined {
+  const cost = itemTotalCost(item);
+  return item.sale ? item.sale.price.divine - cost : item.scrapped ? -cost : undefined;
+}
+
+export function itemStatus(item: Pick<Item, "result" | "sale" | "scrapped">): ItemStatus {
+  if (item.sale) return "sold";
+  if (item.scrapped) return "scrapped";
+  if (item.result) return "crafted";
+  return "base";
+}
+
+/** Still in play: neither sold nor scrapped. What crafting and selling lists show. */
+export function itemActive(item: Pick<Item, "sale" | "scrapped">): boolean {
+  return !item.sale && !item.scrapped;
+}

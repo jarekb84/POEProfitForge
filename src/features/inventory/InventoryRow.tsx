@@ -1,12 +1,13 @@
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { itemActive, itemProfit, itemTotalCost } from "@/domain/entities";
+import { itemActive, itemProfit, itemTotalCost } from "@/domain/item";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { undoSale, unscrapItem } from "@/features/items/item.repo";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { ListRow, Pill, relativeTime } from "@/ui/primitives";
+import { ListRow, Pill } from "@/ui/primitives";
+import { relativeTime } from "@/ui/time";
 import { SaleEntry } from "./SaleEntry";
 
 /** One item in stock: its cost, and — while unsold — the cells that sell it. */

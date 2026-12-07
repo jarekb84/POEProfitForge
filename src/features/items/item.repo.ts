@@ -12,8 +12,8 @@ import type {
   MaterialPlanEntry,
   PriceSnapshot,
 } from "@/domain/entities";
-import { itemStatus } from "@/domain/entities";
 import type { GradeResult } from "@/domain/grade";
+import { itemStatus } from "@/domain/item";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { type CurrencyName, freeze, type Money, rateOf } from "@/domain/money";
 

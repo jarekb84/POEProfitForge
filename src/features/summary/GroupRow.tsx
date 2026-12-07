@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/entities";
+import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier } from "@/features/items/ItemDossier";
