@@ -1,4 +1,5 @@
 // The one anchor for a saved external link: opens it in the selected league (links.ts).
+// Only http(s) is ever a link: a URL from an imported backup skipped the forms that add the scheme.
 import type { CSSProperties, ReactNode } from "react";
 import { useLeagueLink } from "./catalogue.repo";
 
@@ -22,9 +23,10 @@ export function LeagueLink({
     opened === url
       ? `${what}${url}`
       : `${what}${opened}\nSaved for another league; opens in the one selected in Settings.`;
+  const safe = /^https?:\/\//i.test(opened) ? opened : undefined;
   return (
     <a
-      href={opened}
+      href={safe}
       target="_blank"
       rel="noreferrer"
       title={hover}
