@@ -30,6 +30,7 @@
 | 2026-09-27 | [Feedback round 5 — summary columns, score buckets, stock age](prds/2026-09-27/feedback-round-5.md) | implemented |
 | 2026-09-27 | [Feedback round 6 — hit estimates, variants from bases, score distribution](prds/2026-09-27/feedback-round-6.md) | implemented |
 | 2026-12-06 | [League-week prep — links that follow the league, versions, branding, maintenance](prds/2026-12-06/league-links-and-maintenance.md) | implemented |
+| 2026-12-13 | [Money as paid, one-offs from the row, a price toolbox](prds/2026-12-13/money-as-paid-one-offs-and-price-toolbox.md) | implemented |
 
 ## Living records
 
