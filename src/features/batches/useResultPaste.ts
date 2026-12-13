@@ -24,6 +24,10 @@ export interface UnmatchedPaste {
  * "Paste result" was clicked, else the armed row, else whichever base matches
  * it. One that matches nothing is held as `unmatched` — a batch that buys rares
  * over time keeps taking bases while it crafts.
+ *
+ * "Add another item" (`addAnother`) says the next paste is a purchase, not a
+ * result: a base of the same type as one in the batch would otherwise be
+ * taken for that base's result.
  */
 export function useResultPaste({
   items,
@@ -31,6 +35,7 @@ export function useResultPaste({
   variant,
   readOnly,
   onCaptured,
+  onNewBase,
 }: {
   items: Item[];
   craft: Craft;
@@ -40,19 +45,33 @@ export function useResultPaste({
   readOnly: boolean;
   /** The item that just received a result — show it. */
   onCaptured: (itemId: string) => void;
+  /** Record a paste as a base bought for this batch. */
+  onNewBase: (parsed: ParsedItem) => Promise<void>;
 }) {
   const toast = useToast();
   const ready = useKnowledge();
   const weights = useGradingWeights();
   const [armedId, setArmedId] = useState<string>();
   const [unmatched, setUnmatched] = useState<UnmatchedPaste>();
+  const [armedNew, setArmedNew] = useState(false);
+
+  const parse = useCallback(
+    (text: string): ParsedItem =>
+      parseItemText(text, {
+        resolveMagicBase: ready ? (n, c) => knowledge.resolveMagicBase(n, c) : undefined,
+      }),
+    [ready],
+  );
 
   // `forced` is the row whose button was clicked; otherwise the armed row, otherwise matching.
   const onPaste = useCallback(
     async (text: string, forced?: Item) => {
-      const parsed: ParsedItem = parseItemText(text, {
-        resolveMagicBase: ready ? (n, c) => knowledge.resolveMagicBase(n, c) : undefined,
-      });
+      const parsed = parse(text);
+      if (!forced && armedNew) {
+        setArmedNew(false);
+        await onNewBase(parsed);
+        return;
+      }
       let target: Item | undefined = forced;
       if (!target && armedId) target = items.find((i) => i.id === armedId);
       if (!target) {
@@ -102,7 +121,7 @@ export function useResultPaste({
         );
       }
     },
-    [armedId, items, craft, variant, weights, ready, toast, onCaptured],
+    [armedId, armedNew, items, craft, variant, weights, parse, toast, onCaptured, onNewBase],
   );
   usePageItemPaste(readOnly ? undefined : onPaste);
 
@@ -126,12 +145,34 @@ export function useResultPaste({
     [onPaste],
   );
 
+  // "Add another item": straight off the clipboard when it holds an item the
+  // batch does not have yet (a stale copy of one it has must not become a
+  // second item); otherwise the next Ctrl+V is the new base.
+  const addAnother = useCallback(async () => {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      // Permission denied or unsupported — fall through to arming.
+    }
+    const known = (raw: string) =>
+      items.some((i) => i.base.raw.trim() === raw || i.result?.raw.trim() === raw);
+    if (looksLikeItemText(text) && !known(text.trim())) {
+      await onNewBase(parse(text));
+      return;
+    }
+    setArmedId(undefined);
+    setUnmatched(undefined);
+    setArmedNew(true);
+  }, [items, onNewBase, parse]);
+
   const cancel = useCallback(() => {
     setArmedId(undefined);
     setUnmatched(undefined);
+    setArmedNew(false);
   }, []);
 
-  const pending = armedId !== undefined || unmatched !== undefined;
+  const pending = armedId !== undefined || unmatched !== undefined || armedNew;
   useEffect(() => {
     if (!pending) return;
     const onKey = (e: KeyboardEvent) => {
@@ -142,5 +183,5 @@ export function useResultPaste({
     return () => document.removeEventListener("keydown", onKey, true);
   }, [pending, cancel]);
 
-  return { armedId, unmatched, pending, onPaste, pasteResultFor, cancel };
+  return { armedId, armedNew, unmatched, pending, onPaste, pasteResultFor, addAnother, cancel };
 }

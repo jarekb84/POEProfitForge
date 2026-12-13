@@ -145,6 +145,20 @@ test("craft → batch → base → plan → result → sale → profit", async (
   // two relevant × 0.8 → 135.
   await expect(row.locator(".pill--muted").first()).toHaveText(/P1\s*F1.*135/);
 
+  // Another base bought mid-craft: "Add another item", then the paste joins
+  // the batch as a new base (same base type, so it is not taken for a result)
+  // with its buyout ready in the price cell. Removing it is two clicks.
+  await page.getByRole("button", { name: "Add another item", exact: true }).click();
+  await expect(page.locator("#batch-paste")).toContainText("joins the batch as a new base");
+  await pasteItem(page, BASE);
+  await expect(page.locator(".lrow")).toHaveCount(2);
+  await expect(page.locator("input:focus")).toHaveValue("5");
+  await page.keyboard.press("Enter");
+  const added = page.locator(".lrow", { hasNotText: "Doom Whorl" });
+  await added.getByRole("button", { name: "Remove", exact: true }).click();
+  await added.getByRole("button", { name: "Remove item?" }).click();
+  await expect(page.locator(".lrow")).toHaveCount(1);
+
   // Sale: type the amount in the exalt cell, Enter. Revenue freezes now.
   await page.goto("/#/inventory");
   const sale = page.locator("[data-sale-cell='Exalted Orb']").first();

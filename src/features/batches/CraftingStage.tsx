@@ -2,10 +2,11 @@ import { useCallback, useMemo, useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
 import { itemActive } from "@/domain/item";
-import { displayName } from "@/domain/item-text/types";
+import { displayName, type ParsedItem } from "@/domain/item-text/types";
 import { addBaseItem, applyPlanToItems } from "@/features/items/item.repo";
 import { listedMoney } from "@/features/items/listing";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
+import { IconPlus } from "@/ui/icons";
 import { PasteBox } from "@/ui/paste";
 import { Empty, Panel, Tabs } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
@@ -83,31 +84,31 @@ export function CraftingStage({
   }, []);
 
   const readOnly = batch.stage === "done";
-  const { armedId, unmatched, pending, onPaste, pasteResultFor, cancel } = useResultPaste({
-    items,
-    craft,
-    variant,
-    readOnly,
-    onCaptured: showRow,
-  });
+  // A purchase, not a result: record it as a fresh base. Its price is edited
+  // in the row that opens, same cell as the acquisition stage.
+  const addBase = useCallback(
+    async (parsed: ParsedItem) => {
+      const item = await addBaseItem({
+        batchId: batch.id,
+        variantId: variant.id,
+        craftId: craft.id,
+        base: parsed,
+        price: listedMoney(parsed),
+        snapshot: purchaseSnapshot,
+      });
+      setFilter("active");
+      setFocusPriceId(item.id);
+      showRow(item.id);
+    },
+    [batch.id, variant.id, craft.id, purchaseSnapshot, showRow],
+  );
+  const { armedId, armedNew, unmatched, pending, onPaste, pasteResultFor, addAnother, cancel } =
+    useResultPaste({ items, craft, variant, readOnly, onCaptured: showRow, onNewBase: addBase });
   const armedItem = armedId ? items.find((i) => i.id === armedId) : undefined;
-
-  // The unmatched paste was a purchase, not a result: record it as a fresh base.
-  // Its price is edited in the row that opens, same cell as the acquisition stage.
   const addUnmatchedAsBase = async () => {
     if (!unmatched) return;
-    const item = await addBaseItem({
-      batchId: batch.id,
-      variantId: variant.id,
-      craftId: craft.id,
-      base: unmatched.parsed,
-      price: listedMoney(unmatched.parsed),
-      snapshot: purchaseSnapshot,
-    });
+    await addBase(unmatched.parsed);
     cancel();
-    setFilter("active");
-    setFocusPriceId(item.id);
-    showRow(item.id);
   };
 
   const applyAll = async (onlyUntouched: boolean) => {
@@ -195,7 +196,11 @@ export function CraftingStage({
         {!readOnly && (
           <div className="mb" id="batch-paste">
             <PasteBox onItemText={onPaste} active={pending}>
-              {armedId ? (
+              {armedNew ? (
+                <span>
+                  Paste the item you bought — it joins the batch as a new base… (Esc to cancel)
+                </span>
+              ) : armedId ? (
                 <span>
                   Paste the crafted result for{" "}
                   <b>{armedItem ? displayName(armedItem.result ?? armedItem.base) : "?"}</b>… (Esc
@@ -221,9 +226,23 @@ export function CraftingStage({
                   <span className="dim">(Esc to cancel)</span>
                 </span>
               ) : (
-                <span>
-                  Paste a crafted result anywhere — it is matched to its base by base type, item
-                  level, implicit roll and the modifiers (with their rolls) it kept.
+                <span className="row row--between" style={{ gap: 12, width: "100%" }}>
+                  <span>
+                    Paste a crafted result anywhere — it is matched to its base by base type, item
+                    level, implicit roll and the modifiers (with their rolls) it kept.
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--ghost"
+                    style={{ flexShrink: 0 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void addAnother();
+                    }}
+                    title="Bought another base for this batch? Copy it in-game, then click: it joins the batch (or press this, then Ctrl+V)"
+                  >
+                    <IconPlus /> Add another item
+                  </button>
                 </span>
               )}
             </PasteBox>
