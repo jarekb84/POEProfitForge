@@ -87,6 +87,7 @@ export function CraftRow({
       <MaterialBar
         item={item}
         variant={variant}
+        rates={snapshot?.rates}
         inert={inert}
         onAdd={add}
         onRemoveOne={(currency) => guarded(() => removeOneUnit(item.id, currency))}

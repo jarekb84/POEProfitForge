@@ -243,3 +243,28 @@
 .gold-text {
   color: var(--gold);
 }
+
+/* A hover tip (ui/HoverTip.tsx): the name at once, details after a dwell. */
+.hovertip {
+  position: fixed;
+  z-index: 60;
+  max-width: 320px;
+  padding: 5px 9px;
+  background: var(--bg-2);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.hovertip__label {
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+.hovertip__detail {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+}

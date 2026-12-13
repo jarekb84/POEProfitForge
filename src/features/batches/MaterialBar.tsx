@@ -1,23 +1,36 @@
 import { useMemo } from "react";
 import type { Item, Variant } from "@/domain/entities";
-import type { CurrencyName } from "@/domain/money";
+import {
+  type CurrencyName,
+  currencyAbbrev,
+  formatDivine,
+  type Rates,
+  rateOf,
+} from "@/domain/money";
+import { priceReadings } from "@/features/prices/readings";
+import { HoverTip } from "@/ui/HoverTip";
 import { CurrencyIcon, Island } from "@/ui/primitives";
 import { type MaterialSlot, materialSlots } from "./materialSlots";
 
 /**
  * A craft row's materials, one fixed slot each: dim until applied, then lit
  * with its count as a stack-size badge. Click adds (by the slot's step), the
- * × takes back one. Nothing moves, so the same spot keeps clicking.
+ * × takes back one. Nothing moves, so the same spot keeps clicking. Hovering
+ * names the material at once (two runes look alike); resting on it adds
+ * what one costs at the craft-time rates and what this item has had.
  */
 export function MaterialBar({
   item,
   variant,
+  rates,
   inert,
   onAdd,
   onRemoveOne,
 }: {
   item: Item;
   variant: Variant;
+  /** Craft-time rates: what a click costs. */
+  rates: Rates | undefined;
   /** Sold, scrapped or closed: shows only what was used, and takes no clicks. */
   inert: boolean;
   onAdd: (currency: CurrencyName, qty: number) => void;
@@ -32,16 +45,18 @@ export function MaterialBar({
   return (
     <Island className="mat-bar">
       {shown.map((s) => (
-        <span
+        <HoverTip
           key={s.currency}
           className={`mat-slot ${s.qty > 0 ? "mat-slot--on" : ""} ${
             s.kind === "situational" && s.qty === 0 ? "mat-slot--situational" : ""
           }`}
+          label={s.currency}
+          detail={<SlotDetail slot={s} rates={rates} inert={inert} />}
         >
           <button
             type="button"
             className="mat-slot__btn"
-            title={slotTitle(s, inert)}
+            aria-label={inert ? s.currency : `Add ${s.step} ${s.currency}`}
             disabled={inert}
             onClick={() => onAdd(s.currency, s.step)}
           >
@@ -59,18 +74,50 @@ export function MaterialBar({
               ×
             </button>
           )}
-        </span>
+        </HoverTip>
       ))}
     </Island>
   );
 }
 
-function slotTitle(s: MaterialSlot, inert: boolean): string {
-  const used =
-    s.qty > 0 ? `${fmtQty(s.qty)}× ${s.currency} — ${s.divine.toFixed(3)} div frozen` : "";
-  if (inert) return used;
-  const add = `Click: +${s.step} ${s.currency}${s.kind === "situational" ? " (situational)" : ""}`;
-  return used ? `${used}\n${add} · ×: remove one` : add;
+const KIND_NOTE: Record<MaterialSlot["kind"], string> = {
+  standard: "",
+  situational: "situational",
+  other: "one-off on this item",
+};
+
+function SlotDetail({
+  slot: s,
+  rates,
+  inert,
+}: {
+  slot: MaterialSlot;
+  rates: Rates | undefined;
+  inert: boolean;
+}) {
+  const each = rates ? rateOf(rates, s.currency) : undefined;
+  const used = rates && formatDivine(s.divine, rates);
+  return (
+    <>
+      <div>
+        {each !== undefined && rates
+          ? `Each ${priceReadings(each, rates).join(" · ")}`
+          : "No craft-time price"}
+      </div>
+      {s.qty > 0 && used && (
+        <div>
+          {fmtQty(s.qty)} on this item: {used.text} {currencyAbbrev(used.currency)} frozen
+        </div>
+      )}
+      {!inert && (
+        <div className="dim">
+          {[KIND_NOTE[s.kind], `click +${s.step}`, s.qty > 0 ? "× takes one back" : ""]
+            .filter(Boolean)
+            .join(" · ")}
+        </div>
+      )}
+    </>
+  );
 }
 
 function fmtQty(q: number): string {
