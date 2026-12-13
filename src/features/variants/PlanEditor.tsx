@@ -1,17 +1,47 @@
-// A variant's material list, editable: reorder, quantities, remove, add by search.
-import type { MaterialPlanEntry } from "@/domain/entities";
+// A variant's material lists, editable: reorder, quantities, remove, add by search.
+import type { MaterialPlanEntry, Variant } from "@/domain/entities";
 import { CurrencySearch } from "@/features/prices/CurrencySearch";
 import { DragGrip, moveEntry, useDragOrder } from "@/ui/dragOrder";
 import { IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
 import { CurrencyIcon } from "@/ui/primitives";
+import { updateVariant } from "./variant.repo";
+
+/**
+ * Both of a variant's lists side by side, written straight to the variant:
+ * on the variant's own page, and from inside one of its batches.
+ */
+export function VariantPlans({ variant }: { variant: Variant }) {
+  return (
+    <div className="grid-2">
+      <div className="inset stack">
+        <div className="label">Standard materials — applied to every item</div>
+        <PlanEditor
+          entries={variant.standard}
+          onChange={(standard) => updateVariant(variant.id, { standard })}
+          minQty={0}
+          qtyTitle="How many each item gets — by “Apply plan to all”, or one click on the item"
+        />
+      </div>
+      <div className="inset stack">
+        <div className="label">Situational — one click away on good rolls, qty per click</div>
+        <PlanEditor
+          entries={variant.situational}
+          onChange={(situational) => updateVariant(variant.id, { situational })}
+          minQty={1}
+          qtyTitle="How many one click adds. Removing always takes back one."
+        />
+      </div>
+    </div>
+  );
+}
 
 /**
  * A variant's material list: standard (qty per item, bulk-applied) or
  * situational (qty per click). Rows reorder by dragging the grip; the order
  * is the order the buttons sit in on every craft row.
  */
-export function PlanEditor({
+function PlanEditor({
   entries,
   onChange,
   minQty,

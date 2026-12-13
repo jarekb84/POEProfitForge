@@ -13,7 +13,7 @@ import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import type { ProfitLine } from "@/features/summary/profit";
 import { InlineText, NotesField } from "@/ui/inputs";
-import { PlanEditor } from "./PlanEditor";
+import { VariantPlans } from "./PlanEditor";
 import type { ProjectedCost } from "./projectedCost";
 import { VariantCost } from "./VariantCost";
 import { updateVariant } from "./variant.repo";
@@ -114,26 +114,7 @@ export function VariantDetail({
         </span>
       </div>
 
-      <div className="grid-2">
-        <div className="inset stack">
-          <div className="label">Standard materials — applied to every item</div>
-          <PlanEditor
-            entries={variant.standard}
-            onChange={(standard) => updateVariant(variant.id, { standard })}
-            minQty={0}
-            qtyTitle="How many each item gets — by “Apply plan to all”, or one click on the item"
-          />
-        </div>
-        <div className="inset stack">
-          <div className="label">Situational — one click away on good rolls, qty per click</div>
-          <PlanEditor
-            entries={variant.situational}
-            onChange={(situational) => updateVariant(variant.id, { situational })}
-            minQty={1}
-            qtyTitle="How many one click adds. Removing always takes back one."
-          />
-        </div>
-      </div>
+      <VariantPlans variant={variant} />
 
       <div className="row row--wrap" style={{ gap: 10 }}>
         <span className="label">Material prices</span>

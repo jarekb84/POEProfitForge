@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
 import type { Craft, Variant } from "@/domain/entities";
-import { byVariantOrder, createVariantFor, duplicateVariant, updateHit } from "./variant.repo";
+import {
+  addSituational,
+  byVariantOrder,
+  createVariantFor,
+  duplicateVariant,
+  updateHit,
+} from "./variant.repo";
 
 const general: Variant = {
   id: "gen",
@@ -133,5 +139,26 @@ describe("updateHit", () => {
     expect((await db.variants.get("gen"))?.hit).toEqual({ ...general.hit, simulation: "{}" });
     await updateHit("gen", { chance: undefined, target: "", simulation: undefined });
     expect(await db.variants.get("gen")).not.toHaveProperty("hit");
+  });
+});
+
+describe("addSituational", () => {
+  beforeEach(async () => {
+    await db.variants.clear();
+    await db.variants.add(general);
+  });
+
+  it("adds a one-off to the situational list once, after what is there", async () => {
+    await addSituational("gen", "Divine Orb");
+    await addSituational("gen", "Divine Orb");
+    // Already planned (standard or situational): left as it is.
+    await addSituational("gen", "Regal Orb");
+    await addSituational("gen", "Exalted Orb");
+    const v = await db.variants.get("gen");
+    expect(v?.standard).toEqual([{ currency: "Regal Orb", qty: 1 }]);
+    expect(v?.situational).toEqual([
+      { currency: "Exalted Orb", qty: 1 },
+      { currency: "Divine Orb", qty: 1 },
+    ]);
   });
 });

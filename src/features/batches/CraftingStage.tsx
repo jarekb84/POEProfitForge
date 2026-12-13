@@ -131,7 +131,14 @@ export function CraftingStage({
 
   return (
     <>
-      <CraftTimePrices batch={batch} snapshot={snapshot} materials={materials} />
+      <CraftTimePrices
+        batch={batch}
+        variant={variant}
+        snapshot={snapshot}
+        materials={materials}
+        oneOffs={oneOffs}
+        readOnly={readOnly}
+      />
 
       <Panel
         flourish

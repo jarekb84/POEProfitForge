@@ -1,8 +1,10 @@
+// Variant mutations and reads: create, copy, order, update, hit estimates, plan additions.
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type { Build, Craft, HitEstimate, OutcomeTier, Variant } from "@/domain/entities";
+import type { CurrencyName } from "@/domain/money";
 import { baseSearchesOf, buildOf } from "@/features/builds/bound";
 
 export async function createVariant(craftId: string, name: string): Promise<Variant> {
@@ -109,6 +111,24 @@ export async function updateVariant(
   patch: Partial<Omit<Variant, "id" | "craftId">>,
 ): Promise<void> {
   await db.variants.update(id, { ...patch, updatedAt: now() });
+}
+
+/**
+ * A one-off a batch keeps using joins the variant's situational list, one
+ * per click, so every row of its batches has a slot for it. Read fresh so a
+ * plan edited elsewhere is not overwritten; nothing happens when it is
+ * already in either list.
+ */
+export async function addSituational(variantId: string, currency: CurrencyName): Promise<void> {
+  await db.transaction("rw", db.variants, async () => {
+    const v = await db.variants.get(variantId);
+    if (!v) return;
+    if ([...v.standard, ...v.situational].some((e) => e.currency === currency)) return;
+    await db.variants.update(variantId, {
+      situational: [...v.situational, { currency, qty: 1 }],
+      updatedAt: now(),
+    });
+  });
 }
 
 /**
