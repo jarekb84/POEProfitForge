@@ -117,6 +117,23 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await expect(regal.locator(".mat-slot__qty")).toHaveText("1");
   await expect(row.locator(".craft-cost")).toContainText(/5.*\+.*4.*=.*9/);
 
+  // A one-off on this item only: "+", a few letters, Enter. One chaos = 20 ex.
+  // Its slot joins the row; the × takes it back as cheaply.
+  await row
+    .getByRole("button", { name: "Add a one-off material to this item", exact: true })
+    .click();
+  await page.keyboard.type("chaos orb");
+  await expect(page.locator(".popover__item").first()).toContainText("Chaos Orb");
+  await page.keyboard.press("Enter");
+  const chaos = row.locator(".mat-slot").nth(1);
+  await expect(chaos.locator(".mat-slot__qty")).toHaveText("1");
+  await expect(row.locator(".craft-cost")).toContainText(/5.*\+.*24.*=.*29/);
+  await chaos.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Chaos Orb");
+  await chaos.locator(".mat-slot__x").click();
+  await expect(row.locator(".mat-slot")).toHaveCount(1);
+  await expect(row.locator(".craft-cost")).toContainText(/5.*\+.*4.*=.*9/);
+
   // The result is matched to its base by what it kept.
   await pasteItem(page, RESULT);
   await expect(row).toContainText("Doom Whorl");

@@ -16,6 +16,7 @@ import { useGuarded, useToast } from "@/ui/toast";
 import { VirtualList } from "@/ui/VirtualList";
 import { setBatchStage, updateBatch } from "./batch.repo";
 import { CraftRow } from "./CraftRow";
+import { batchOneOffs } from "./materialSlots";
 import { useResultPaste } from "./useResultPaste";
 
 type ItemFilter = "active" | "sold" | "scrapped" | "all";
@@ -77,6 +78,7 @@ export function CraftingStage({
     () => [...new Set([...variant.standard, ...variant.situational].map((s) => s.currency))],
     [variant],
   );
+  const oneOffs = useMemo(() => batchOneOffs(items, materials), [items, materials]);
 
   // Show what just landed: open only this row and bring it into view.
   const [reveal, setReveal] = useState<string>();
@@ -320,6 +322,7 @@ export function CraftingStage({
               variant={variant}
               snapshot={snapshot}
               purchaseSnapshot={purchaseSnapshot}
+              oneOffs={oneOffs}
               armed={armedId === it.id}
               onArm={() => void pasteResultFor(it)}
               open={openId === it.id}

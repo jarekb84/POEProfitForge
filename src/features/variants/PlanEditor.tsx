@@ -1,44 +1,10 @@
+// A variant's material list, editable: reorder, quantities, remove, add by search.
 import type { MaterialPlanEntry } from "@/domain/entities";
-import type { CurrencyName } from "@/domain/money";
-import { knowledge } from "@/knowledge";
-import { useKnowledge } from "@/knowledge/ready";
-import { Autocomplete } from "@/ui/autocomplete";
+import { CurrencySearch } from "@/features/prices/CurrencySearch";
 import { DragGrip, moveEntry, useDragOrder } from "@/ui/dragOrder";
 import { IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
 import { CurrencyIcon } from "@/ui/primitives";
-
-/** Add-by-search over the whole currency catalogue — setup only, never the batch view. */
-function CurrencySearch({
-  onPick,
-  exclude,
-}: {
-  onPick: (c: CurrencyName) => void;
-  exclude: CurrencyName[];
-}) {
-  const ready = useKnowledge();
-  return (
-    <Autocomplete<CurrencyName>
-      size="sm"
-      placeholder={ready ? "Add material…" : "Loading…"}
-      width={220}
-      suggest={(q) =>
-        (ready ? knowledge.searchCurrency(q, 10) : [])
-          .filter((c) => !exclude.includes(c.name))
-          .map((c) => ({
-            key: c.name,
-            value: c.name,
-            label: (
-              <>
-                <CurrencyIcon currency={c.name} size={18} /> {c.name}
-              </>
-            ),
-          }))
-      }
-      onPick={onPick}
-    />
-  );
-}
 
 /**
  * A variant's material list: standard (qty per item, bulk-applied) or

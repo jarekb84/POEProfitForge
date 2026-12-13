@@ -11,6 +11,7 @@ import { priceReadings } from "@/features/prices/readings";
 import { HoverTip } from "@/ui/HoverTip";
 import { CurrencyIcon, Island } from "@/ui/primitives";
 import { type MaterialSlot, materialSlots } from "./materialSlots";
+import { OneOffAdder } from "./OneOffAdder";
 
 /**
  * A craft row's materials, one fixed slot each: dim until applied, then lit
@@ -23,6 +24,7 @@ export function MaterialBar({
   item,
   variant,
   rates,
+  recent,
   inert,
   onAdd,
   onRemoveOne,
@@ -31,6 +33,8 @@ export function MaterialBar({
   variant: Variant;
   /** Craft-time rates: what a click costs. */
   rates: Rates | undefined;
+  /** One-offs other items in the batch took, newest first: what the "+" offers before typing. */
+  recent: CurrencyName[];
   /** Sold, scrapped or closed: shows only what was used, and takes no clicks. */
   inert: boolean;
   onAdd: (currency: CurrencyName, qty: number) => void;
@@ -41,7 +45,7 @@ export function MaterialBar({
     [variant, item.applications],
   );
   const shown = inert ? slots.filter((s) => s.qty > 0) : slots;
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && inert) return null;
   return (
     <Island className="mat-bar">
       {shown.map((s) => (
@@ -76,6 +80,14 @@ export function MaterialBar({
           )}
         </HoverTip>
       ))}
+      {!inert && (
+        <OneOffAdder
+          recent={recent}
+          exclude={slots.map((s) => s.currency)}
+          rates={rates}
+          onAdd={(c) => onAdd(c, 1)}
+        />
+      )}
     </Island>
   );
 }

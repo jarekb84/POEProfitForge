@@ -25,6 +25,8 @@ must be nearly free. Testable budget (PRD §7):
 - Apply a variant's standard materials to a whole batch: **one action**.
 - Apply any standard/situational material to one item: **one click on a
   control already visible on the row**.
+- A one-off (any other material, this item only): **"+" on the row, a few
+  letters, Enter**; it then has a slot on the row like the planned ones.
 - Record a sale: find item, type amount, pick currency, Enter. Snapshot is
   automatic, pre-filled, editable.
 - No dropdown that searches a large catalogue for something used every time.

@@ -19,6 +19,7 @@ export function CraftRow({
   variant,
   snapshot,
   purchaseSnapshot,
+  oneOffs,
   armed,
   onArm,
   open,
@@ -33,6 +34,8 @@ export function CraftRow({
   snapshot: PriceSnapshot | undefined;
   /** The newest rates: what a purchase price typed now freezes at. */
   purchaseSnapshot: PriceSnapshot | undefined;
+  /** Materials outside the plan that items in this batch took, newest first. */
+  oneOffs: CurrencyName[];
   armed: boolean;
   onArm: () => void;
   open: boolean;
@@ -88,6 +91,7 @@ export function CraftRow({
         item={item}
         variant={variant}
         rates={snapshot?.rates}
+        recent={oneOffs}
         inert={inert}
         onAdd={add}
         onRemoveOne={(currency) => guarded(() => removeOneUnit(item.id, currency))}

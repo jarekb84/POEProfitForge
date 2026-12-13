@@ -4,7 +4,7 @@
  * the slot in place (a count appears on it); it never inserts a new control
  * that pushes the others along, so repeated clicks land on the same spot.
  */
-import type { MaterialApplication, Variant } from "@/domain/entities";
+import type { Item, MaterialApplication, Variant } from "@/domain/entities";
 import type { CurrencyName } from "@/domain/money";
 
 export interface MaterialSlot {
@@ -44,4 +44,20 @@ export function materialSlots(
     slot.divine += a.qty * a.divineEach;
   }
   return [...slots.values()];
+}
+
+/**
+ * What the batch's items took outside the plan (`planned`), newest first:
+ * the one-offs a "+" offers before anything is typed, and the ones the
+ * craft-time panel can promote onto the variant.
+ */
+export function batchOneOffs(items: Item[], planned: CurrencyName[]): CurrencyName[] {
+  const last = new Map<CurrencyName, string>();
+  for (const it of items)
+    for (const a of it.applications) {
+      if (planned.includes(a.currency)) continue;
+      const seen = last.get(a.currency);
+      if (!seen || a.appliedAt > seen) last.set(a.currency, a.appliedAt);
+    }
+  return [...last].sort((a, b) => b[1].localeCompare(a[1])).map(([c]) => c);
 }
