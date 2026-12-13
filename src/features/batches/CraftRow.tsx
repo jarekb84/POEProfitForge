@@ -18,6 +18,7 @@ export function CraftRow({
   item,
   variant,
   snapshot,
+  purchaseSnapshot,
   armed,
   onArm,
   open,
@@ -28,7 +29,10 @@ export function CraftRow({
 }: {
   item: Item;
   variant: Variant;
+  /** Craft-time rates: what a material click freezes at. */
   snapshot: PriceSnapshot | undefined;
+  /** The newest rates: what a purchase price typed now freezes at. */
+  purchaseSnapshot: PriceSnapshot | undefined;
   armed: boolean;
   onArm: () => void;
   open: boolean;
@@ -57,7 +61,7 @@ export function CraftRow({
       detail={
         <CraftRowDetail
           item={item}
-          snapshot={snapshot}
+          snapshot={purchaseSnapshot}
           readOnly={readOnly}
           focusPrice={focusPrice}
           onPriceFocused={onPriceFocused}

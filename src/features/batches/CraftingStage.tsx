@@ -37,7 +37,10 @@ export function CraftingStage({
   const craftSnap = useSnapshot(batch.craftSnapshotId);
   const league = batch.league;
   const latest = useLatestSnapshot(league);
+  // Materials price at the batch's craft-time rates; a base bought mid-craft
+  // is a purchase like any other, frozen at the newest rates there are.
   const snapshot = craftSnap ?? latest;
+  const purchaseSnapshot = latest ?? craftSnap;
   const toast = useToast();
   const guarded = useGuarded();
   // One expanded row at a time; a fresh paste opens its own.
@@ -102,7 +105,7 @@ export function CraftingStage({
       craftId: craft.id,
       base: unmatched.parsed,
       price: listedMoney(unmatched.parsed),
-      snapshot,
+      snapshot: purchaseSnapshot,
     });
     cancel();
     setFilter("active");
@@ -316,6 +319,7 @@ export function CraftingStage({
               item={it}
               variant={variant}
               snapshot={snapshot}
+              purchaseSnapshot={purchaseSnapshot}
               armed={armedId === it.id}
               onArm={() => void pasteResultFor(it)}
               open={openId === it.id}
