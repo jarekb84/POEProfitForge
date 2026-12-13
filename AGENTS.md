@@ -79,7 +79,7 @@ reject a paste; accept it with `warnings`.
 
 | Concern | Home | Notes |
 |---|---|---|
-| Currency → divine normalization & money formatting | `src/domain/money.ts` | `FrozenMoney` carries the snapshot id. `formatDivine` picks the denomination; never show `0.01 div`. `<MoneyText>` is the only renderer. |
+| Currency → divine normalization & money formatting | `src/domain/money.ts` | `FrozenMoney` carries the snapshot id. `formatDivine` picks the denomination; never show `0.01 div`. `<MoneyText>` is the only renderer; a figure frozen at one moment renders `at` its snapshot, an amount paid as `<MoneyAsPaid>`, never re-converted at today's rates. |
 | Item text parsing | `src/domain/item-text/parse.ts` | Tiers/affixes come from Advanced Mod Descriptions in the paste, not from a database. |
 | Modifier / base / currency knowledge, trade links | `src/knowledge/index.ts` | Vendored EE2 data (`src/knowledge/vendor/ee2`, pinned commit in `VERSION.json`, MIT). Re-pull with `npm run vendor:data`. Never fetch at runtime. |
 | What can roll on a base (mod pools, family tier counts) | `src/knowledge/modpool.ts` | Vendored RePoE poe2 export (`src/knowledge/vendor/repoe`, pinned). Re-pull with `npm run vendor:repoe`. Loaded in the background at startup (`knowledge/ready.ts`) — grading needs it to place an implicit against the base's affix ladder. |

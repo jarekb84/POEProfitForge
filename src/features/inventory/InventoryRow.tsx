@@ -1,6 +1,6 @@
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { itemActive, itemProfit, itemTotalCost } from "@/domain/item";
+import { itemActive, itemCostSnapshotId, itemProfit, itemTotalCost } from "@/domain/item";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
@@ -92,17 +92,17 @@ export function InventoryRow({
         {!item.result && <Pill tone="muted">base only</Pill>}
         <span className="lrow__meta">{context}</span>
         <span className="lrow__meta" title="Total cost, frozen">
-          cost <MoneyText divine={cost} />
+          cost <MoneyText divine={cost} at={itemCostSnapshotId(item)} />
         </span>
         {item.sale ? (
           <>
             <span className="lrow__meta">
-              <MoneyAsPaid money={item.sale.price} divine={item.sale.price.divine} /> ·{" "}
-              {relativeTime(item.sale.soldAt)}
+              <MoneyAsPaid money={item.sale.price} /> · {relativeTime(item.sale.soldAt)}
             </span>
             {profit !== undefined && (
               <Pill tone={profit >= 0 ? "gain" : "loss"}>
-                <MoneyText divine={profit} signed tone="none" /> {profit >= 0 ? "Profit" : "Loss"}
+                <MoneyText divine={profit} at={item.sale.price.snapshotId} signed tone="none" />{" "}
+                {profit >= 0 ? "Profit" : "Loss"}
               </Pill>
             )}
           </>
@@ -111,7 +111,7 @@ export function InventoryRow({
             <span className="lrow__meta">scrapped · {relativeTime(item.scrapped.at)}</span>
             {profit !== undefined && (
               <Pill tone="loss">
-                <MoneyText divine={profit} signed tone="none" /> Loss
+                <MoneyText divine={profit} at={itemCostSnapshotId(item)} signed tone="none" /> Loss
               </Pill>
             )}
           </>

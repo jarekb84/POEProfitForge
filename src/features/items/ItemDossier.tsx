@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { newId } from "@/db/ids";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/item";
+import { itemCostSnapshotId, itemProfit } from "@/domain/item";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
@@ -12,6 +12,7 @@ import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { CurrencyIcon } from "@/ui/primitives";
 import { CaptureHistory } from "./CaptureHistory";
+import { ItemCostLine } from "./ItemCost";
 import { ItemDetail } from "./ItemView";
 import { removeApplication, scrapItem } from "./item.repo";
 import { PriceCell } from "./PriceCell";
@@ -42,7 +43,6 @@ export function ItemDossier({
   focusPrice?: boolean;
   onPriceFocused?: () => void;
 }) {
-  const cost = itemTotalCost(item);
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
   const profit = itemProfit(item);
   const captures = (item.resultHistory?.length ?? 0) + (item.result ? 1 : 0);
@@ -55,28 +55,25 @@ export function ItemDossier({
       <div className="row row--between row--wrap">
         <span className="row row--wrap" style={{ gap: 14 }}>
           <span className="subtle" title="Base cost + materials = total, all frozen">
-            <MoneyText divine={itemBaseCost(item)} /> <span className="dim">+</span>{" "}
-            <MoneyText divine={itemCraftCost(item)} /> <span className="dim">=</span>{" "}
-            <b>
-              <MoneyText divine={cost} />
-            </b>
+            <ItemCostLine item={item} bold />
           </span>
           {item.scrapped && profit !== undefined && (
             <span className="loss" title="Vendored for gold; the cost stays as a loss">
               scrapped {new Date(item.scrapped.at).toLocaleDateString()} ·{" "}
-              <MoneyText divine={profit} signed tone="none" /> loss
+              <MoneyText divine={profit} at={itemCostSnapshotId(item)} signed tone="none" /> loss
             </span>
           )}
           {item.sale && (
             <>
               <span className="subtle">
-                sold for <MoneyAsPaid money={item.sale.price} divine={item.sale.price.divine} />{" "}
-                <span className="dim">=</span> <MoneyText divine={item.sale.price.divine} />{" "}
+                sold for <MoneyAsPaid money={item.sale.price} /> <span className="dim">=</span>{" "}
+                <MoneyText divine={item.sale.price.divine} at={item.sale.price.snapshotId} />{" "}
                 <span className="dim">on {new Date(item.sale.soldAt).toLocaleDateString()}</span>
               </span>
               {profit !== undefined && (
                 <span className={profit >= 0 ? "gain" : "loss"}>
-                  <MoneyText divine={profit} signed tone="none" /> {profit >= 0 ? "profit" : "loss"}
+                  <MoneyText divine={profit} at={item.sale.price.snapshotId} signed tone="none" />{" "}
+                  {profit >= 0 ? "profit" : "loss"}
                 </span>
               )}
             </>
@@ -107,7 +104,7 @@ export function ItemDossier({
                     onFocused={onPriceFocused}
                   />
                 ) : item.basePrice ? (
-                  <MoneyAsPaid money={item.basePrice} divine={item.basePrice.divine} />
+                  <MoneyAsPaid money={item.basePrice} />
                 ) : (
                   <span className="dim">no price</span>
                 )}
@@ -162,7 +159,7 @@ export function ItemDossier({
                   </td>
                   <td className="r">{a.qty}</td>
                   <td className="r">
-                    <MoneyText divine={a.qty * a.divineEach} />
+                    <MoneyText divine={a.qty * a.divineEach} at={a.snapshotId} />
                   </td>
                   <td className="dim">{new Date(a.appliedAt).toLocaleString()}</td>
                   {mode === "crafting" && (

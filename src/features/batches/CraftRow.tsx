@@ -1,13 +1,14 @@
 import type { Item, PriceSnapshot, Variant } from "@/domain/entities";
-import { itemActive, itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/item";
+import { itemActive } from "@/domain/item";
 import type { CurrencyName } from "@/domain/money";
 import { GradePill } from "@/features/grading/GradeView";
+import { ItemCostLine } from "@/features/items/ItemCost";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { applyMaterial, deleteItem, removeOneUnit, unscrapItem } from "@/features/items/item.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
-import { MoneyAsPaid, MoneyText } from "@/ui/money";
+import { MoneyAsPaid } from "@/ui/money";
 import { Island, ListRow, Pill } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { MaterialBar } from "./MaterialBar";
@@ -75,7 +76,7 @@ export function CraftRow({
       )}
       {item.sale && (
         <Pill tone="gain" title={`Sold ${new Date(item.sale.soldAt).toLocaleString()}`}>
-          sold <MoneyAsPaid money={item.sale.price} divine={item.sale.price.divine} />
+          sold <MoneyAsPaid money={item.sale.price} />
         </Pill>
       )}
 
@@ -88,9 +89,7 @@ export function CraftRow({
       />
 
       <span className="lrow__meta craft-cost" title="Base cost + crafting cost">
-        <MoneyText divine={itemBaseCost(item)} /> <span className="dim">+</span>{" "}
-        <MoneyText divine={itemCraftCost(item)} /> <span className="dim">=</span>{" "}
-        <MoneyText divine={itemTotalCost(item)} />
+        <ItemCostLine item={item} />
         {!readOnly && !item.sale && (
           <Island
             className={`lrow__actions craft-actions ${(!item.result && !item.scrapped) || armed ? "lrow__actions--always" : ""}`}

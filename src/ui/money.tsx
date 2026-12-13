@@ -6,12 +6,14 @@ import {
   DIVINE,
   EXALTED,
   type FormatOptions,
+  type FrozenMoney,
   formatDivine,
   type Money,
   type Rates,
   rateOf,
 } from "@/domain/money";
-import { useRates } from "@/features/prices/snapshot.repo";
+import { asPaidReadings } from "@/features/prices/readings";
+import { useRates, useSnapshot } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
 import { useKnowledge } from "@/knowledge/ready";
 import { CurrencyIcon } from "./primitives";
@@ -19,10 +21,16 @@ import { CurrencyIcon } from "./primitives";
 /**
  * The one way a divine figure is rendered. Picks a sane denomination via
  * `formatDivine`, shows the orb icon, and exposes the ratio on hover.
+ *
+ * Which rates state it: a figure frozen at one moment (a material used, a
+ * sale, a profit) passes `at`, its snapshot, so "4 c" paid reads back as
+ * 4 c and not as today's chaos worth of the same divines. Sums across many
+ * moments (a batch, a day, a league) read at the current rates.
  */
 export function MoneyText({
   divine,
   rates: ratesProp,
+  at,
   tone,
   size,
   signed,
@@ -30,8 +38,10 @@ export function MoneyText({
   title,
 }: {
   divine: number | undefined;
-  /** Rates to format with; defaults to the current snapshot's. */
+  /** Rates to format with; defaults to `at`'s, then the current snapshot's. */
   rates?: Rates;
+  /** The snapshot the figure was frozen against. */
+  at?: string;
   tone?: "auto" | "gain" | "loss" | "none";
   size?: "lg" | "big";
   signed?: boolean;
@@ -39,7 +49,9 @@ export function MoneyText({
   title?: string;
 }) {
   const current = useRates();
-  const rates = ratesProp ?? current;
+  const frozenAt = useSnapshot(at);
+  // Until its snapshot loads (a warm, shared read) the current rates stand in.
+  const rates = ratesProp ?? frozenAt?.rates ?? current;
   if (divine === undefined || Number.isNaN(divine)) return <span className="dim">—</span>;
   const opts: FormatOptions = { signed, currency };
   const f = formatDivine(divine, rates, opts);
@@ -49,7 +61,14 @@ export function MoneyText({
       : tone === "loss" || (tone === "auto" && divine < 0)
         ? "loss"
         : "";
-  const hover = title ?? ratioTitle(divine, f.currency, rates);
+  const hover =
+    title ??
+    [
+      ratioTitle(divine, f.currency, rates),
+      frozenAt && !ratesProp ? `at the rates of ${shortStamp(frozenAt.takenAt)}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   return (
     <span className={`money ${size ? `money--${size}` : ""} ${toneClass}`} title={hover}>
       <span className="num">{f.text}</span>
@@ -67,10 +86,30 @@ function ratioTitle(divine: number, shownIn: CurrencyName, rates: Rates | undefi
   return parts.join(" · ");
 }
 
-/** Shows an as-typed amount ("3 chaos") plus its frozen divine value on hover. */
-export function MoneyAsPaid({ money, divine }: { money: Money; divine: number }) {
+const STAMP_FORMAT = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function shortStamp(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "an earlier snapshot" : STAMP_FORMAT.format(d);
+}
+
+/**
+ * An amount exactly as it was paid or received ("4 c"), never re-converted.
+ * The hover reads it in the other currencies at the rates it was frozen
+ * against, with those rates: the snapshot taken with it.
+ */
+export function MoneyAsPaid({ money }: { money: FrozenMoney }) {
+  const snap = useSnapshot(money.snapshotId);
   return (
-    <span className="money" title={`${divine.toFixed(4)} div (frozen at sale/purchase time)`}>
+    <span
+      className="money"
+      title={asPaidReadings(money, snap?.rates, snap && shortStamp(snap.takenAt))}
+    >
       <span className="num">{trimNumber(money.amount)}</span>
       <CurrencyIcon currency={money.currency} size={18} />
     </span>

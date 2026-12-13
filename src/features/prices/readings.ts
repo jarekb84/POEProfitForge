@@ -1,8 +1,11 @@
+// How a price reads in each currency: a unit price, an amount as paid.
 import {
+  anchorsOf,
   CHAOS,
   currencyAbbrev,
   DIVINE,
   EXALTED,
+  type FrozenMoney,
   formatDivine,
   type Rates,
   rateOf,
@@ -29,4 +32,34 @@ export function ratioText(n: number): string {
   if (n >= 100) return String(Math.round(n));
   if (n >= 10) return n.toFixed(1).replace(/\.0$/, "");
   return n.toFixed(2).replace(/\.?0+$/, "");
+}
+
+const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+
+/**
+ * An amount as paid, read in the other currencies at the rates it was frozen
+ * against, and those rates: "4 c = 1.6 ex = 0.1 div · at Dec 11, 14:02: 1
+ * div = 40 c = 100 ex". Without its rates, only the frozen divines.
+ */
+export function asPaidReadings(
+  money: FrozenMoney,
+  rates: Rates | undefined,
+  when?: string,
+): string {
+  const head = `${AMOUNT_FORMAT.format(money.amount)} ${currencyAbbrev(money.currency)}`;
+  if (!rates) {
+    if (money.currency === DIVINE) return head;
+    return `${head} = ${money.divine.toFixed(4)} div (frozen when recorded)`;
+  }
+  const others = [EXALTED, CHAOS, DIVINE]
+    .filter((c) => c !== money.currency && rateOf(rates, c) !== undefined)
+    .map((c) => `${formatDivine(money.divine, rates, { currency: c }).text} ${currencyAbbrev(c)}`);
+  const a = anchorsOf(rates);
+  const anchors = [
+    a.chaosPerDiv !== undefined ? `${ratioText(a.chaosPerDiv)} c` : "",
+    a.exPerDiv !== undefined ? `${ratioText(a.exPerDiv)} ex` : "",
+  ].filter(Boolean);
+  const line = [head, ...others].join(" = ");
+  if (anchors.length === 0) return line;
+  return `${line} · ${when ? `at ${when}` : "then"}: 1 div = ${anchors.join(" = ")}`;
 }

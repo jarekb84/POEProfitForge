@@ -184,16 +184,16 @@ export function TierRow({
             className="lrow__meta warn"
             title={`Observed in ${observedLeague} on ${new Date(tier.observed.at).toLocaleString()} — a different economy. Open the trade search and record what it sells for now.`}
           >
-            <MoneyAsPaid money={tier.observed.price} divine={tier.observed.price.divine} /> in{" "}
-            {observedLeague} · re-check
+            <MoneyAsPaid money={tier.observed.price} /> in {observedLeague} · re-check
           </span>
         ) : tier.observed ? (
           <span
             className={`lrow__meta ${stalenessClass(tier.observed.at)}`}
             title={`Observed ${new Date(tier.observed.at).toLocaleString()}`}
           >
-            <MoneyAsPaid money={tier.observed.price} divine={tier.observed.price.divine} /> ={" "}
-            <MoneyText divine={tier.observed.price.divine} /> · {shortDate(tier.observed.at)}
+            <MoneyAsPaid money={tier.observed.price} /> ={" "}
+            <MoneyText divine={tier.observed.price.divine} at={tier.observed.price.snapshotId} /> ·{" "}
+            {shortDate(tier.observed.at)}
             {age !== undefined && age > 3 && ` (${Math.round(age)}d old)`}
           </span>
         ) : (

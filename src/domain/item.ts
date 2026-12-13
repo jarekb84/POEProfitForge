@@ -19,6 +19,15 @@ export function itemTotalCost(item: Item): number {
   return itemBaseCost(item) + itemCraftCost(item);
 }
 
+/**
+ * The snapshot whose rates state the item's cost: its newest material's,
+ * else its purchase's. Display only (which denomination a divine figure is
+ * read in); the divines themselves are already frozen.
+ */
+export function itemCostSnapshotId(item: Item): string | undefined {
+  return item.applications.at(-1)?.snapshotId ?? item.basePrice?.snapshotId;
+}
+
 export function itemRevenue(item: Item): number | undefined {
   return item.sale?.price.divine;
 }

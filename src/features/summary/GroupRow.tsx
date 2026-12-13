@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemProfit, itemTotalCost } from "@/domain/item";
+import {
+  itemBaseCost,
+  itemCostSnapshotId,
+  itemCraftCost,
+  itemProfit,
+  itemTotalCost,
+} from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
 import { GradePill } from "@/features/grading/GradeView";
+import { BasePaid } from "@/features/items/ItemCost";
 import { ItemDossier } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { IconChevron } from "@/ui/icons";
@@ -178,25 +185,34 @@ function ItemTableRow({
           <GradePill grade={it.grade} />
         </td>
         <td className="r">
-          <MoneyText divine={itemBaseCost(it)} />
+          <BasePaid item={it} />
         </td>
         <td className="r">
-          <MoneyText divine={itemCraftCost(it)} />
+          <MoneyText divine={itemCraftCost(it)} at={itemCostSnapshotId(it)} />
         </td>
         <td className="r">
           <b>
-            <MoneyText divine={cost} />
+            <MoneyText divine={cost} at={itemCostSnapshotId(it)} />
           </b>
         </td>
         <td className="r">
           {it.sale ? (
-            <MoneyAsPaid money={it.sale.price} divine={it.sale.price.divine} />
+            <MoneyAsPaid money={it.sale.price} />
           ) : (
             <span className="dim">{it.scrapped ? "scrapped" : "unsold"}</span>
           )}
         </td>
         <td className="r">
-          {profit !== undefined ? <MoneyText divine={profit} signed tone="auto" /> : "—"}
+          {profit !== undefined ? (
+            <MoneyText
+              divine={profit}
+              at={it.sale?.price.snapshotId ?? itemCostSnapshotId(it)}
+              signed
+              tone="auto"
+            />
+          ) : (
+            "—"
+          )}
         </td>
         <td className="r">
           {waiting ? (

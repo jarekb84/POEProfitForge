@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import { EXALTED, type Money } from "@/domain/money";
+import { EXALTED, type FrozenMoney, formatDivine, type Money } from "@/domain/money";
+import { asPaidReadings } from "@/features/prices/readings";
+import { useSnapshot } from "@/features/prices/snapshot.repo";
 import { MoneyInput, MoneyText } from "@/ui/money";
 import { useGuarded, useToast } from "@/ui/toast";
 import { setBasePrice } from "./item.repo";
@@ -56,11 +58,7 @@ export function PriceCell({
         if (!e.currentTarget.contains(e.relatedTarget as Node)) commit();
       }}
     >
-      {item.basePrice && !dirty && (
-        <span className="dim" style={{ fontSize: 11 }} title="Frozen divine value">
-          = <MoneyText divine={item.basePrice.divine} />
-        </span>
-      )}
+      {item.basePrice && !dirty && <PaidEquivalent paid={item.basePrice} />}
       <MoneyInput
         size="sm"
         value={draft}
@@ -75,6 +73,26 @@ export function PriceCell({
           commit();
           (document.activeElement as HTMLElement | null)?.blur();
         }}
+      />
+    </span>
+  );
+}
+
+/**
+ * "= 10 ex" beside a price paid in chaos: the same amount in the
+ * denomination the app would pick, at the rates of the moment it was paid.
+ * Nothing when that is the currency it was paid in (it would only echo it).
+ */
+function PaidEquivalent({ paid }: { paid: FrozenMoney }) {
+  const snap = useSnapshot(paid.snapshotId);
+  if (!snap || formatDivine(paid.divine, snap.rates).currency === paid.currency) return null;
+  return (
+    <span className="dim" style={{ fontSize: 11 }}>
+      ={" "}
+      <MoneyText
+        divine={paid.divine}
+        rates={snap.rates}
+        title={asPaidReadings(paid, snap.rates, new Date(snap.takenAt).toLocaleString())}
       />
     </span>
   );
