@@ -44,7 +44,8 @@ export function Autocomplete<T>({
   inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [q, setQ] = useState(initial);
-  const [open, setOpen] = useState(false);
+  // A field that takes focus on mount is being typed into: offer at once.
+  const [open, setOpen] = useState(autoFocus ?? false);
   const [active, setActive] = useState(0);
   const items = open ? suggest(q) : [];
   const wrap = useRef<HTMLDivElement>(null);

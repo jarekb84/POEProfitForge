@@ -33,7 +33,7 @@ export function CurrencySearch({
 }) {
   const ready = useKnowledge();
   const suggest = (q: string): CurrencyName[] => {
-    if (!q.trim() && first.length > 0) return first;
+    if (!q.trim()) return first;
     return ready ? knowledge.searchCurrency(q, 10).map((c) => c.name) : [];
   };
   return (
