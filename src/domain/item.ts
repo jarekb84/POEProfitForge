@@ -4,6 +4,7 @@
  * where it stands. Pure; the item's shape is in entities.ts.
  */
 import type { Item, ItemStatus } from "./entities";
+import type { Money } from "./money";
 
 export function itemBaseCost(item: Item): number {
   return item.basePrice?.divine ?? 0;
@@ -26,6 +27,23 @@ export function itemTotalCost(item: Item): number {
  */
 export function itemCostSnapshotId(item: Item): string | undefined {
   return item.applications.at(-1)?.snapshotId ?? item.basePrice?.snapshotId;
+}
+
+/**
+ * What the bases cost as paid, when every priced one was paid in the same
+ * currency: "12 c" for three 4 c bases, exact, where a divine total stated
+ * in chaos at today's rate would not be. Undefined for mixed currencies or
+ * no prices.
+ */
+export function basesPaid(items: Iterable<Item>): Money | undefined {
+  let paid: Money | undefined;
+  for (const it of items) {
+    const p = it.basePrice;
+    if (!p) continue;
+    if (paid && paid.currency !== p.currency) return undefined;
+    paid = { amount: (paid?.amount ?? 0) + p.amount, currency: p.currency };
+  }
+  return paid;
 }
 
 export function itemRevenue(item: Item): number | undefined {

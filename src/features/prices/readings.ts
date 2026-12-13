@@ -5,8 +5,8 @@ import {
   currencyAbbrev,
   DIVINE,
   EXALTED,
-  type FrozenMoney,
   formatDivine,
+  type Money,
   type Rates,
   rateOf,
 } from "@/domain/money";
@@ -34,6 +34,9 @@ export function ratioText(n: number): string {
   return n.toFixed(2).replace(/\.?0+$/, "");
 }
 
+/** An amount as paid and its divines; a sum of several payments names no one snapshot. */
+export type PaidMoney = Money & { divine: number; snapshotId?: string };
+
 const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
 
 /**
@@ -41,11 +44,7 @@ const AMOUNT_FORMAT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 
  * against, and those rates: "4 c = 1.6 ex = 0.1 div · at Dec 11, 14:02: 1
  * div = 40 c = 100 ex". Without its rates, only the frozen divines.
  */
-export function asPaidReadings(
-  money: FrozenMoney,
-  rates: Rates | undefined,
-  when?: string,
-): string {
+export function asPaidReadings(money: PaidMoney, rates: Rates | undefined, when?: string): string {
   const head = `${AMOUNT_FORMAT.format(money.amount)} ${currencyAbbrev(money.currency)}`;
   if (!rates) {
     if (money.currency === DIVINE) return head;

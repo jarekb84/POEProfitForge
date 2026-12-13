@@ -2,8 +2,8 @@
 // bought, crafted on and sold across moving rates, and that nothing moves afterwards.
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import type { PriceSnapshot } from "@/domain/entities";
-import { itemBaseCost, itemCraftCost, itemProfit } from "@/domain/item";
+import type { Item, PriceSnapshot } from "@/domain/entities";
+import { basesPaid, itemBaseCost, itemCraftCost, itemProfit } from "@/domain/item";
 import { parseItemText } from "@/domain/item-text/parse";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
 import { summarize } from "@/features/summary/profit";
@@ -77,5 +77,22 @@ describe("an item's money across moving rates", () => {
       divine: 25 / 120,
       snapshotId: "day2",
     });
+  });
+});
+
+describe("basesPaid", () => {
+  const priced = (amount: number, currency: string) =>
+    ({ basePrice: { amount, currency, divine: 0, snapshotId: "s" } }) as Item;
+  const unpriced = {} as Item;
+
+  it("sums what was paid when every priced base was paid in one currency", () => {
+    expect(basesPaid([priced(4, CHAOS), priced(5, CHAOS), unpriced])).toEqual({
+      amount: 9,
+      currency: CHAOS,
+    });
+  });
+
+  it("has no single figure for mixed currencies", () => {
+    expect(basesPaid([priced(4, CHAOS), priced(30, EXALTED)])).toBeUndefined();
   });
 });

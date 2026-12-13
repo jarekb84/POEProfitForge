@@ -6,13 +6,12 @@ import {
   DIVINE,
   EXALTED,
   type FormatOptions,
-  type FrozenMoney,
   formatDivine,
   type Money,
   type Rates,
   rateOf,
 } from "@/domain/money";
-import { asPaidReadings } from "@/features/prices/readings";
+import { asPaidReadings, type PaidMoney } from "@/features/prices/readings";
 import { useRates, useSnapshot } from "@/features/prices/snapshot.repo";
 import { knowledge } from "@/knowledge";
 import { useKnowledge } from "@/knowledge/ready";
@@ -103,7 +102,7 @@ function shortStamp(iso: string): string {
  * The hover reads it in the other currencies at the rates it was frozen
  * against, with those rates: the snapshot taken with it.
  */
-export function MoneyAsPaid({ money }: { money: FrozenMoney }) {
+export function MoneyAsPaid({ money }: { money: PaidMoney }) {
   const snap = useSnapshot(money.snapshotId);
   return (
     <span

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import { basesPaid } from "@/domain/item";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { useItemsInBatch } from "@/features/items/item.repo";
 import { useLeagueView } from "@/features/league/lens";
@@ -8,7 +9,7 @@ import { summarize } from "@/features/summary/profit";
 import { useVariant } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
-import { MoneyText } from "@/ui/money";
+import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, Pill } from "@/ui/primitives";
 import { AcquisitionStage } from "./AcquisitionStage";
 import { BatchTimes, VariantLabel } from "./BatchMeta";
@@ -54,6 +55,8 @@ function Header({
   items: Item[];
 }) {
   const totals = useMemo(() => summarize(items), [items]);
+  // All paid in one currency: their exact sum, as paid.
+  const paid = useMemo(() => basesPaid(items), [items]);
   const view = useLeagueView();
   const stageTone =
     batch.stage === "acquisition" ? "prefix" : batch.stage === "crafting" ? "gold" : "muted";
@@ -96,7 +99,12 @@ function Header({
           )}
         </span>
         <span className="subtle" title="Base spend (frozen at purchase)">
-          bases <MoneyText divine={totals.baseCost} />
+          bases{" "}
+          {paid ? (
+            <MoneyAsPaid money={{ ...paid, divine: totals.baseCost }} />
+          ) : (
+            <MoneyText divine={totals.baseCost} />
+          )}
         </span>
         {batch.stage !== "acquisition" && (
           <span className="subtle" title="Materials (frozen at application)">
