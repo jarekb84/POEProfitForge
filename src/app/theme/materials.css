@@ -1,0 +1,101 @@
+/* ---------------------------------------------------------------------------
+ * Materials: a variant's material chips, a craft row's material slots.
+ * ------------------------------------------------------------------------- */
+
+.mat-icons {
+  display: inline-flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.mat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px 1px 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+.mat-chip__qty {
+  color: var(--text);
+}
+/* A craft row's materials: one fixed slot each, dim until applied, then lit
+ * with a stack-size count. The count sits on the icon so nothing reflows. */
+.mat-bar {
+  display: inline-flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin-left: 8px;
+}
+.mat-slot {
+  position: relative;
+  display: inline-grid;
+}
+.mat-slot__btn {
+  position: relative;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0.5;
+}
+.mat-slot--situational .mat-slot__btn {
+  opacity: 0.32;
+}
+.mat-slot__btn:hover:not(:disabled) {
+  opacity: 1;
+  border-color: var(--gold-dim);
+  background: var(--bg-3);
+}
+.mat-slot__btn:disabled {
+  cursor: default;
+}
+.mat-slot--on .mat-slot__btn {
+  opacity: 1;
+  border-color: var(--line-strong);
+  background: var(--bg-3);
+}
+.mat-slot__qty {
+  position: absolute;
+  right: 1px;
+  bottom: -1px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000,
+    0 0 3px #000;
+  pointer-events: none;
+}
+.mat-slot__x {
+  display: none;
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--loss);
+  color: #fff;
+  border: 0;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.mat-slot:hover .mat-slot__x {
+  display: grid;
+  place-items: center;
+}
