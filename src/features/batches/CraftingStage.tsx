@@ -5,17 +5,14 @@ import { itemActive } from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
 import { addBaseItem, applyPlanToItems } from "@/features/items/item.repo";
 import { listedMoney } from "@/features/items/listing";
-import { refreshMarketSnapshot } from "@/features/prices/market";
-import { AnchorPills, materialsOf, PriceChip } from "@/features/prices/PriceStrip";
-import { RateEditor } from "@/features/prices/RateEditor";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
-import { IconRefresh } from "@/ui/icons";
 import { PasteBox } from "@/ui/paste";
 import { Empty, Panel, Tabs } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { VirtualList } from "@/ui/VirtualList";
-import { setBatchStage, updateBatch } from "./batch.repo";
+import { setBatchStage } from "./batch.repo";
 import { CraftRow } from "./CraftRow";
+import { CraftTimePrices } from "./CraftTimePrices";
 import { batchOneOffs } from "./materialSlots";
 import { useResultPaste } from "./useResultPaste";
 
@@ -47,8 +44,6 @@ export function CraftingStage({
   // One expanded row at a time; a fresh paste opens its own.
   const [openId, setOpenId] = useState<string>();
   const [focusPriceId, setFocusPriceId] = useState<string>();
-  const [editingRates, setEditingRates] = useState(false);
-  const [busy, setBusy] = useState(false);
   // Sold and scrapped rows step aside: the resting list is what is still being worked on.
   const [filter, setFilter] = useState<ItemFilter>("active");
   const counts = useMemo(
@@ -115,15 +110,6 @@ export function CraftingStage({
     showRow(item.id);
   };
 
-  const refreshCraftRates = async () => {
-    setBusy(true);
-    await guarded(async () => {
-      const s = await refreshMarketSnapshot(league);
-      await updateBatch(batch.id, { craftSnapshotId: s.id });
-    }, "Craft-time prices refreshed. Existing applications keep their frozen cost.");
-    setBusy(false);
-  };
-
   const applyAll = async (onlyUntouched: boolean) => {
     if (!snapshot) return toast.error("No craft-time prices.");
     const targets = items.filter(
@@ -145,56 +131,7 @@ export function CraftingStage({
 
   return (
     <>
-      <Panel
-        title="Craft-time prices"
-        right={
-          <div className="row">
-            <span className="kbd-hint">
-              {snapshot
-                ? `${snapshot.source} · ${new Date(snapshot.takenAt).toLocaleString()}`
-                : "none"}
-            </span>
-            <button
-              type="button"
-              className="btn btn--sm btn--ghost"
-              onClick={() => setEditingRates((e) => !e)}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn btn--sm btn--ghost"
-              onClick={refreshCraftRates}
-              disabled={busy}
-            >
-              <IconRefresh /> Refresh
-            </button>
-          </div>
-        }
-      >
-        <div className="row row--wrap" style={{ gap: 8 }}>
-          <AnchorPills snapshot={snapshot} onClick={() => setEditingRates(true)} />
-          {materialsOf(materials).map((c) => (
-            <PriceChip
-              key={c}
-              currency={c}
-              snapshot={snapshot}
-              onClick={() => setEditingRates(true)}
-            />
-          ))}
-        </div>
-        {editingRates && (
-          <div className="mt">
-            <RateEditor
-              materials={materials}
-              snapshot={snapshot}
-              league={league}
-              onClose={() => setEditingRates(false)}
-              onCommitted={(s) => updateBatch(batch.id, { craftSnapshotId: s.id })}
-            />
-          </div>
-        )}
-      </Panel>
+      <CraftTimePrices batch={batch} snapshot={snapshot} materials={materials} />
 
       <Panel
         flourish
