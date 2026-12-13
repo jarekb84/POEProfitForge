@@ -1,0 +1,82 @@
+/* ---------------------------------------------------------------------------
+ * A page's right-hand toolbox (the batch page's prices): a folded tab, or a
+ * sticky panel beside the content. Open, the page widens to make room.
+ * ------------------------------------------------------------------------- */
+
+.with-toolbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+}
+.with-toolbox__main {
+  min-width: 0;
+}
+.page:has(.toolbox) {
+  max-width: 1620px;
+}
+
+.toolbox {
+  position: sticky;
+  top: 12px;
+  width: 372px;
+  padding: 12px 14px;
+}
+
+.toolbox-tab {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.toolbox-tab span {
+  writing-mode: vertical-rl;
+  font-family: var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+.toolbox-tab:hover {
+  color: var(--gold-bright);
+  border-color: var(--gold-dim);
+}
+
+/* The conversion table: names left, three currency columns right. */
+.conv td,
+.conv th {
+  padding: 3px 5px;
+}
+.conv__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 156px;
+}
+.conv__typed .input--num {
+  width: 60px;
+}
+/* Names wrap rather than truncate: "Greater Rune of …" twice tells nothing apart. */
+.conv__name span {
+  line-height: 1.25;
+}
+.conv__section td {
+  padding-top: 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.conv__lit {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.conv__typed td {
+  border-bottom: 1px solid var(--line-strong);
+}

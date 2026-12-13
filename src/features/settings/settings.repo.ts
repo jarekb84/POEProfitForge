@@ -7,6 +7,8 @@ export const SETTING_KEYS = {
   lastView: "lastView",
   /** The last league list from the price source (`features/league/catalogue.repo.ts`). */
   leagueCatalogue: "leagueCatalogue",
+  /** Whether the batch page's price toolbox is open (`features/batches/BatchToolbox.tsx`). */
+  priceToolbox: "priceToolbox",
 } as const;
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {

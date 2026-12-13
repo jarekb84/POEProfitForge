@@ -105,6 +105,12 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await page.click("button:has-text('Start crafting')");
   await expect(page.locator("text=Craft-time prices")).toBeVisible();
   await page.click("button:has-text('Apply plan to all')");
+  // The price toolbox reads one regal three ways: 4 ex = 0.2 c = 0.01 div.
+  await page.getByRole("button", { name: "Prices", exact: true }).click();
+  await expect(page.locator(".conv tr", { hasText: "Regal Orb" })).toContainText(
+    /4\s*0\.2\s*0\.01/,
+  );
+  await page.getByRole("button", { name: "Close prices" }).click();
   const regal = row.locator(".mat-slot");
   await expect(regal).toHaveCount(1);
   await expect(regal.locator(".mat-slot__qty")).toHaveText("1");

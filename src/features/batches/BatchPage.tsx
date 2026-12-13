@@ -13,6 +13,7 @@ import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, Pill } from "@/ui/primitives";
 import { AcquisitionStage } from "./AcquisitionStage";
 import { BatchTimes, VariantLabel } from "./BatchMeta";
+import { BatchToolbox } from "./BatchToolbox";
 import { deleteBatch, updateBatch, useBatch } from "./batch.repo";
 import { CraftingStage } from "./CraftingStage";
 
@@ -34,11 +35,16 @@ export function BatchPage({ batchId }: { batchId: string }) {
           placeholder="How this run went — what hit, what it cost, what you'd do differently…"
         />
       </div>
-      {batch.stage === "acquisition" ? (
-        <AcquisitionStage batch={batch} craft={craft} variant={variant} items={items} />
-      ) : (
-        <CraftingStage batch={batch} craft={craft} variant={variant} items={items} />
-      )}
+      <div className="with-toolbox">
+        <div className="with-toolbox__main">
+          {batch.stage === "acquisition" ? (
+            <AcquisitionStage batch={batch} craft={craft} variant={variant} items={items} />
+          ) : (
+            <CraftingStage batch={batch} craft={craft} variant={variant} items={items} />
+          )}
+        </div>
+        <BatchToolbox batch={batch} variant={variant} items={items} />
+      </div>
     </>
   );
 }
