@@ -69,10 +69,13 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await addMod.fill("increased physical damage");
   await expect(page.locator(".popover__item").first()).toContainText("Physical Damage");
   await addMod.press("Enter");
+  // The new row takes focus in its Build % (type it next); let it land
+  // before typing the next wish, or the focus can move mid-fill.
+  const modRows = page.locator("table.mods tbody tr");
+  await expect(modRows.nth(0).locator("input").first()).toBeFocused();
   await addMod.fill("to strength");
   await expect(page.locator(".popover__item").first()).toContainText("Strength");
   await addMod.press("Enter");
-  const modRows = page.locator("table.mods tbody tr");
   await expect(modRows).toHaveCount(2);
   await modRows.nth(0).locator("input").first().fill("50");
   await modRows.nth(0).locator("input").first().press("Enter");
