@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import {
   CHAOS,
   type CurrencyName,
@@ -13,8 +13,6 @@ import {
 } from "@/domain/money";
 import { asPaidReadings, type PaidMoney } from "@/features/prices/readings";
 import { useRates, useSnapshot } from "@/features/prices/snapshot.repo";
-import { knowledge } from "@/knowledge";
-import { useKnowledge } from "@/knowledge/ready";
 import { CurrencyIcon } from "./primitives";
 
 /**
@@ -127,33 +125,23 @@ export const SALE_CURRENCIES: CurrencyName[] = [DIVINE, EXALTED, CHAOS];
 
 /**
  * Compact currency chooser with orb icons. `choices` is pre-scoped by the
- * caller (sale currencies, a variant's materials) — never the full catalogue
- * unless `searchable` is set.
+ * caller (sale currencies, a variant's materials) — never the full catalogue;
+ * that is `CurrencySearch`.
  */
 function CurrencyPicker({
   value,
   onChange,
   choices = SALE_CURRENCIES,
-  searchable = false,
   size = "md",
 }: {
   value: CurrencyName;
   onChange: (c: CurrencyName) => void;
   choices?: CurrencyName[];
-  searchable?: boolean;
   size?: "sm" | "md";
 }) {
-  const ready = useKnowledge();
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
-
-  const list = useMemo(() => {
-    if (!searchable || !q.trim()) return choices;
-    if (!ready) return choices;
-    return knowledge.searchCurrency(q, 12).map((c) => c.name);
-  }, [choices, q, ready, searchable]);
 
   useEffect(() => {
     if (!open) return;
@@ -167,18 +155,17 @@ function CurrencyPicker({
   const choose = (c: CurrencyName) => {
     onChange(c);
     setOpen(false);
-    setQ("");
   };
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setActive((a) => Math.min(a + 1, list.length - 1));
+      setActive((a) => Math.min(a + 1, choices.length - 1));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
     } else if (e.key === "Enter") {
-      const c = list[active];
+      const c = choices[active];
       if (c) {
         e.preventDefault();
         choose(c);
@@ -211,22 +198,7 @@ function CurrencyPicker({
       </button>
       {open && (
         <div className="popover" role="listbox" style={{ top: "100%", left: 0, marginTop: 4 }}>
-          {searchable && (
-            <input
-              className="input input--sm"
-              placeholder="Search currency…"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setActive(0);
-              }}
-              onKeyDown={onKey}
-              style={{ width: "100%", marginBottom: 4 }}
-              // biome-ignore lint/a11y/noAutofocus: the popover exists to be typed into
-              autoFocus
-            />
-          )}
-          {list.map((c, i) => (
+          {choices.map((c, i) => (
             <div
               key={c}
               className={`popover__item ${i === active ? "popover__item--active" : ""}`}
@@ -241,7 +213,7 @@ function CurrencyPicker({
               <span>{c}</span>
             </div>
           ))}
-          {list.length === 0 && <div className="popover__item dim">No matches</div>}
+          {choices.length === 0 && <div className="popover__item dim">No matches</div>}
         </div>
       )}
     </div>
