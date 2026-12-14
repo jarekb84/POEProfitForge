@@ -3,7 +3,8 @@
  * sends no CORS headers. Values arrive already denominated in divines.
  */
 import { DIVINE, type Rates } from "@/domain/money";
-import { derivedNinjaSlug, type LeagueInfo } from "@/features/league/catalogue";
+import { derivedNinjaSlug, type LeagueInfo, leagueBase } from "@/features/league/catalogue";
+import { leagueMaterialFamilies } from "@/knowledge/league-materials";
 import { type MarketRates, type PriceSource, proxyBaseUrl } from "./source";
 
 /**
@@ -12,7 +13,7 @@ import { type MarketRates, type PriceSource, proxyBaseUrl } from "./source";
  * family that fails is skipped, not fatal. Keep this in step with the material
  * categories the knowledge seam admits (see poeNinja.test.ts).
  */
-export const OVERVIEW_TYPES = [
+const OVERVIEW_TYPES = [
   "Currency",
   "Fragments",
   "Essences",
@@ -23,6 +24,11 @@ export const OVERVIEW_TYPES = [
   "Runes",
   "SoulCores",
 ] as const;
+
+/** The types fetched for a league: every league's, plus its own league-only families. */
+export function overviewTypes(league: string): string[] {
+  return [...OVERVIEW_TYPES, ...leagueMaterialFamilies(leagueBase(league)).map((f) => f.ninjaType)];
+}
 
 interface NinjaOverview {
   lines: Array<{ id: string; primaryValue: number }>;
@@ -41,7 +47,7 @@ export const poeNinjaSource: PriceSource = {
     const rates: Rates = { [DIVINE]: 1 };
     const base = proxyBaseUrl();
     const results = await Promise.allSettled(
-      OVERVIEW_TYPES.map(async (type) => {
+      overviewTypes(league).map(async (type) => {
         const url = `${base}/ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error(`${type}: HTTP ${res.status}`);

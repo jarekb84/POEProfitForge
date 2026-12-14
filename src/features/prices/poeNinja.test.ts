@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { DIVINE } from "@/domain/money";
 import { knowledge } from "@/knowledge";
-import { mergeOverview, OVERVIEW_TYPES } from "./poeNinja";
+import { mergeOverview, overviewTypes } from "./poeNinja";
 
 beforeAll(() => knowledge.load());
 
@@ -26,9 +26,19 @@ describe("material families are both selectable and priced", () => {
   for (const f of FAMILIES) {
     it(`${f.family}: ${f.example}`, () => {
       expect(knowledge.currencyNamed(f.example), "knowledge seam admits it").toBeDefined();
-      expect(OVERVIEW_TYPES, "poe.ninja type is fetched").toContain(f.ninjaType);
+      expect(overviewTypes("Standard"), "poe.ninja type is fetched").toContain(f.ninjaType);
     });
   }
+});
+
+describe("a league-only family is selectable and priced in its league only", () => {
+  it("Conquerors of Wraeclast: Incurable Hide, from poe.ninja's Forgemarks", () => {
+    expect(knowledge.currencyNamed("Incurable Hide")?.league).toBe("Conquerors of Wraeclast");
+    expect(overviewTypes("Conquerors of Wraeclast")).toContain("Forgemarks");
+    expect(overviewTypes("HC SSF Conquerors of Wraeclast")).toContain("Forgemarks");
+    expect(overviewTypes("Standard")).not.toContain("Forgemarks");
+    expect(overviewTypes("Forbidden Rites")).not.toContain("Forgemarks");
+  });
 });
 
 describe("mergeOverview", () => {

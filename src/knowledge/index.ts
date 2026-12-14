@@ -9,6 +9,7 @@
  * need it.
  */
 import type { CurrencyName } from "@/domain/money";
+import { LEAGUE_MATERIALS } from "./league-materials";
 
 interface StatEntry {
   /** Canonical text with "#" placeholders: "#% to Cold Resistance". */
@@ -33,6 +34,8 @@ interface CurrencyEntry {
   icon?: string;
   /** poe.ninja / trade exchange id, e.g. "divine". */
   tradeTag?: string;
+  /** Set for a material only one challenge league has (its base name): see league-materials.ts. */
+  league?: string;
 }
 
 interface RawStat {
@@ -185,12 +188,26 @@ class Knowledge {
         if (raw.tradeTag) this.currencyByTradeTag.set(raw.tradeTag, entry);
       }
     }
+    this.ingestLeagueMaterials();
     const rank = new Map(COMMON_CURRENCY.map((n, i) => [n, i]));
     this.currencies.sort((a, b) => {
       const ra = rank.get(a.name) ?? 1e9;
       const rb = rank.get(b.name) ?? 1e9;
       return ra !== rb ? ra - rb : a.name.localeCompare(b.name);
     });
+  }
+
+  /** Hand-kept league families, after the vendored data: a name it already has is the base game's now. */
+  private ingestLeagueMaterials(): void {
+    for (const family of LEAGUE_MATERIALS) {
+      for (const item of family.items) {
+        if (this.currencyByName.has(item.name)) continue;
+        const entry: CurrencyEntry = { ...item, category: family.label, league: family.league };
+        this.currencies.push(entry);
+        this.currencyByName.set(item.name, entry);
+        this.currencyByTradeTag.set(item.tradeTag, entry);
+      }
+    }
   }
 
   /* ------------------------------ stats ------------------------------ */
@@ -249,14 +266,14 @@ class Knowledge {
 
   /* ----------------------------- currency ---------------------------- */
 
-  /** All materials, most-used first. */
-  currencyList(): CurrencyEntry[] {
-    return this.currencies;
-  }
-
-  searchCurrency(query: string, limit = 15): CurrencyEntry[] {
-    if (!query.trim()) return this.currencies.slice(0, limit);
-    return rankSearch(this.currencies, query, (c) => c.name, limit);
+  /**
+   * Materials whose names match. A league-only material is offered only when
+   * `leagueBase` (the selected league without "HC"/"SSF") is its league.
+   */
+  searchCurrency(query: string, limit = 15, leagueBase?: string): CurrencyEntry[] {
+    const pool = this.currencies.filter((c) => !c.league || c.league === leagueBase);
+    if (!query.trim()) return pool.slice(0, limit);
+    return rankSearch(pool, query, (c) => c.name, limit);
   }
 
   currencyNamed(name: CurrencyName): CurrencyEntry | undefined {

@@ -1,6 +1,8 @@
 // Add-by-search over the whole currency catalogue: a variant's plan, a one-off on one item.
 import type { RefObject } from "react";
 import { type CurrencyName, type Rates, rateOf } from "@/domain/money";
+import { leagueBase } from "@/features/league/catalogue";
+import { useLeague } from "@/features/settings/settings.repo";
 import { knowledge } from "@/knowledge";
 import { useKnowledge } from "@/knowledge/ready";
 import { Autocomplete } from "@/ui/autocomplete";
@@ -32,9 +34,11 @@ export function CurrencySearch({
   inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const ready = useKnowledge();
+  const league = useLeague();
   const suggest = (q: string): CurrencyName[] => {
     if (!q.trim()) return first;
-    return ready ? knowledge.searchCurrency(q, 10).map((c) => c.name) : [];
+    if (!ready) return [];
+    return knowledge.searchCurrency(q, 10, league && leagueBase(league)).map((c) => c.name);
   };
   return (
     <Autocomplete<CurrencyName>
@@ -52,6 +56,7 @@ export function CurrencySearch({
             label: (
               <>
                 <CurrencyIcon currency={c} size={18} /> {c}
+                <LeagueTag currency={c} />
                 {rates && rateOf(rates, c) === undefined && <span className="dim">no price</span>}
               </>
             ),
@@ -59,5 +64,16 @@ export function CurrencySearch({
       }
       onPick={onPick}
     />
+  );
+}
+
+/** Marks a material only one challenge league has, so it reads as temporary. */
+function LeagueTag({ currency }: { currency: CurrencyName }) {
+  const league = knowledge.currencyNamed(currency)?.league;
+  if (!league) return null;
+  return (
+    <span className="dim" title={`Only in ${league}`}>
+      league
+    </span>
   );
 }

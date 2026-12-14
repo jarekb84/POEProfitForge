@@ -83,6 +83,11 @@ export function leagueInfo(name: string, catalogue: readonly LeagueInfo[] = []):
   );
 }
 
+/** The league a variant belongs to: "Forbidden Rites" for "HC SSF Forbidden Rites", "Standard" for "Hardcore". */
+export function leagueBase(name: string): string {
+  return partsOf(name).base;
+}
+
 /** "0.5.5", or undefined for a league whose version is not known (or a permanent one). */
 export function leagueVersion(name: string): string | undefined {
   return LEAGUE_VERSIONS[partsOf(name).base];

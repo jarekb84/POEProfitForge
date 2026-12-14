@@ -21,8 +21,23 @@ describe("knowledge seam (vendored EE2 data)", () => {
     expect(knowledge.currencyNamed("Divine Orb")?.icon).toMatch(/^https:\/\//);
     expect(knowledge.currencyNamed("Omen of Whittling")?.category).toBe("Omen");
     // Most-used materials first, so pickers never start with "Adaptive Alloy".
-    expect(knowledge.currencyList()[0]?.name).toBe("Divine Orb");
-    expect(knowledge.currencyList()[1]?.name).toBe("Exalted Orb");
+    expect(knowledge.searchCurrency("", 2).map((c) => c.name)).toEqual([
+      "Divine Orb",
+      "Exalted Orb",
+    ]);
+  });
+
+  it("offers a league-only material in its league only, and resolves it everywhere", () => {
+    const hides = (league?: string) =>
+      knowledge.searchCurrency("hide", 15, league).map((c) => c.name);
+    expect(hides("Conquerors of Wraeclast")).toEqual(
+      expect.arrayContaining(["Incurable Hide", "Undying Hide", "Scarlet Hide"]),
+    );
+    expect(hides("Forbidden Rites")).not.toContain("Incurable Hide");
+    expect(hides(undefined)).not.toContain("Incurable Hide");
+    // Already recorded on an item: its icon and trade tag still resolve in any league.
+    expect(knowledge.currencyIcon("Incurable Hide")).toMatch(/^https:\/\/web\.poecdn\.com\//);
+    expect(knowledge.currencyForTradeTag("incurable-hide")?.name).toBe("Incurable Hide");
   });
 
   it("recovers a magic item's base from its full name", () => {
