@@ -125,9 +125,12 @@
   color: var(--gold-bright);
   border-color: var(--gold-dim);
 }
+/* Only a field: its suggestion list hangs below it, so it neither scrolls nor clips. */
 .mat-add__pop {
   top: 100%;
   left: 0;
   margin-top: 4px;
   padding: 6px;
+  max-height: none;
+  overflow: visible;
 }
