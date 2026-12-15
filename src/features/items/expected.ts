@@ -1,5 +1,5 @@
 /**
- * An item's expected sale price and its history: what was asked first,
+ * An item's asking price (shown as "Projected") and its history: what was asked first,
  * what is asked now, and how the sale compared. Pure; the field is
  * ExpectedPriceField.tsx, the write `setExpectedPrice` in item.repo.ts.
  */

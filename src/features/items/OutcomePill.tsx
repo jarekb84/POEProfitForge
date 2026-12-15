@@ -1,4 +1,4 @@
-// Where an item stands against its cost, beside the cost line: sold and what it made, or the price it's expected to fetch.
+// Where an item stands against its cost, beside the cost line: sold and what it made, or its projected sale price.
 import type { Item } from "@/domain/entities";
 import { itemProfit, itemTotalCost } from "@/domain/item";
 import { columnAmountText } from "@/domain/money";
@@ -31,9 +31,9 @@ export function OutcomePill({ item }: { item: Item }) {
   return (
     <Pill
       tone="muted"
-      title={`Asking price: expected, not earned. Sold at it, this item would make ${would >= 0 ? "+" : "−"}${columnAmountText(Math.abs(would))} div.`}
+      title={`Projected sale price (the asking price), not earned yet. Sold at it, this item would make ${would >= 0 ? "+" : "−"}${columnAmountText(Math.abs(would))} div.`}
     >
-      expect <MoneyAsPaid money={ask.price} />
+      projected <MoneyAsPaid money={ask.price} />
     </Pill>
   );
 }

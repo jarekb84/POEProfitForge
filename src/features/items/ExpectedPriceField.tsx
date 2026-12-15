@@ -1,4 +1,4 @@
-// "Expect": what an item should sell for, typed where the item opens; each change kept as a reprice.
+// "Projected": what an item should sell for (its asking price), typed where the item opens; each change kept as a reprice.
 import { type FocusEvent, useState } from "react";
 import type { ExpectedPrice, Item } from "@/domain/entities";
 import { DIVINE, type Money } from "@/domain/money";
@@ -45,7 +45,7 @@ function Field({ item, current }: { item: Item; current: ExpectedPrice | undefin
 
   const history = item.expected ?? [];
   const title = [
-    "What you expect it to sell for. Enter or leave the field to keep it; empty it to take the latest back.",
+    "What you think it will sell for: the asking price. Enter or leave the field to keep it; empty it to take the latest back.",
     ...history.map(
       (h, i) =>
         `${i === 0 ? "Asked" : "Then"} ${h.price.amount} ${h.price.currency}, ${shortDate(h.at)}`,
@@ -54,7 +54,7 @@ function Field({ item, current }: { item: Item; current: ExpectedPrice | undefin
 
   return (
     <span className="row expect" style={{ gap: 6 }} title={title} onBlur={leave}>
-      <span className="label">Expect</span>
+      <span className="label">Projected</span>
       <MoneyInput
         size="sm"
         value={draft}

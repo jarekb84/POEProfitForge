@@ -85,7 +85,7 @@ export function ItemTable({ items }: { items: Item[] }) {
             <SortHeader
               label="Asked"
               column="asked"
-              title="The first asking price you set (Expect, on the opened item)"
+              title="The first asking price you set (Projected, on the opened item)"
               {...head}
             />
           </th>
