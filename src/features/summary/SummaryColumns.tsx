@@ -143,7 +143,10 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
       <span className="r sumgrid__money">
         <MoneyText divine={line.revenue} />
       </span>
-      <span className="r sumgrid__money sumgrid__minus">
+      <span className="r sumgrid__money">
+        <span className="sumgrid__minus" aria-hidden>
+          −
+        </span>
         <MoneyText divine={line.cost} />
       </span>
       <span className="r">

@@ -36,7 +36,7 @@ export function BatchesPage({ tab = "open" }: { tab?: BatchesTab }) {
   return (
     <>
       <PageTitle right={<PriceStrip />}>Batches</PageTitle>
-      <Panel flourish title="Batches">
+      <Panel flourish>
         <Tabs<BatchesTab>
           value={tab}
           onChange={(t) => navigate({ view: "batches", tab: t })}

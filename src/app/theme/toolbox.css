@@ -72,6 +72,7 @@
   color: var(--text-dim);
 }
 .conv__name {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -86,9 +87,14 @@
   font-size: var(--conv-name-size, 11.5px);
   line-height: 1.2;
 }
+/* Over the name's end on hover, so it never takes the name's room at rest. */
 .conv__act {
-  margin-left: auto;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   opacity: 0;
+  background: var(--bg-2);
 }
 .conv__row:hover .conv__act,
 .conv__act:focus-visible {
@@ -150,6 +156,7 @@
 }
 .price-cols .price-cell {
   width: 50px;
+  text-align: right;
   font-size: 11.5px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;

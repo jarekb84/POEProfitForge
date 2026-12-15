@@ -261,14 +261,9 @@
 .sumgrid__money {
   color: var(--text-muted);
 }
-/* Revenue − cost: the minus in the gap between the two columns. */
+/* Revenue − cost: a quiet minus in front of the cost, never part of its figure. */
 .sumgrid__minus {
-  position: relative;
-}
-.sumgrid__minus::before {
-  content: "−";
-  position: absolute;
-  left: -9px;
+  margin-right: 5px;
   color: var(--text-dim);
 }
 @media (max-width: 1180px) {
