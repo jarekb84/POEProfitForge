@@ -10,9 +10,9 @@ History.
 | Check | How | Last done | Result |
 |---|---|---|---|
 | Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-15 | No known vulnerabilities. Took the baked releases: Biome 2.6.8, plugin-react 6.3.0, fake-indexeddb 6.2.8, knip 6.45.1, Vite 8.3.8, Playwright 1.65.1 (with its Chromium). |
-| Code security review | The checklist in [security.md](security.md) | 2026-12-06 | The first review, over the whole app. Worker proxy is an allowlist; no HTML from strings; one fix: saved links render only as http(s). |
-| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-06 | First watchlist. Item accounting left `domain/entities.ts`, date helpers left `ui/primitives.tsx`. |
-| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-06 | knip added. 51 exports lost `export`, 12 unused declarations deleted. Nothing kept on purpose. |
+| Code security review | The checklist in [security.md](security.md) | 2026-12-15 | Over 45 commits since 2026-12-06. Worker unchanged; no new requests (league-material icons are constant poecdn URLs, like the vendored set); no HTML from strings. One fix: the toolbox's name size, a settings row a backup can carry, is read clamped. |
+| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-15 | Summary tiles and item table split out before they grew; `features.css` at 357 is the next to watch. |
+| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-15 | Clean. `BatchToolbox.tsx` deleted with its move; one commit skipped the step for an export the next commit used. Nothing kept on purpose. |
 
 ## Waiting
 
@@ -31,6 +31,16 @@ the revisit date.
 - **2026-12-15, feedback round 7.**
   - Dependencies: no advisories; six baked dev-tool releases taken, among
     them Playwright 1.65.1 (`npx playwright install chromium` once).
+  - Security review: one fix (a restored toolbox setting is read clamped).
+  - Hotspots: two summary splits ahead of the round's changes.
+  - **The Vitest load failure recurred twice** ("reading 'config'" at the
+    first `describe` of every file, "Vitest failed to find the runner"),
+    each on the first `npm run check` after a burst of edits that created
+    files, with `fsModuleCache` off. An immediate re-run passed both times;
+    clearing `node_modules/.vite` and editing files on purpose did not
+    reproduce it. VS Code's Playwright test server was running throughout.
+    Not fixed: next time, keep the failing run's full log and the list of
+    `node_modules/.vite*` contents before re-running.
 
 - **2026-12-06, the first round (before the 1.0 league).**
   - Added knip (`npm run dead`), `scripts/audit.mjs`, `scripts/hotspots.mjs`,
