@@ -86,6 +86,7 @@ reject a paste; accept it with `warnings`.
 | Modifier / base / currency knowledge, trade links | `src/knowledge/index.ts` | Vendored EE2 data (`src/knowledge/vendor/ee2`, pinned commit in `VERSION.json`, MIT). Re-pull with `npm run vendor:data`. Never fetch at runtime. |
 | Materials only one challenge league has | `src/knowledge/league-materials.ts` | Kept by hand (names, trade tags, icons from the trade site's static data) with the poe.ninja type that prices them. Offered and priced only in their league; resolved by name everywhere. Delete a family once the vendored data has it. |
 | What can roll on a base (mod pools, family tier counts) | `src/knowledge/modpool.ts` | Vendored RePoE poe2 export (`src/knowledge/vendor/repoe`, pinned). Re-pull with `npm run vendor:repoe`. Loaded in the background at startup (`knowledge/ready.ts`) — grading needs it to place an implicit against the base's affix ladder. |
+| The price toolbox (every page) | `src/features/prices/PriceToolbox.tsx` (+ `toolboxPage.ts`, `conversion.ts`) | Rendered once by the app shell. A page adds its own sections with `useToolboxPage`, never a second toolbox. Favorites, folds and name display are settings rows. Three-currency cells are `PriceColumns.tsx`, numbers `columnAmountText`. |
 | Market prices | `src/features/prices/source.ts` (+ `poeNinja.ts`) | Same-origin `/proxy/*`: the app's own Cloudflare Worker (`worker/`, `wrangler.toml`) deployed, Vite's dev proxy locally. Swap sources here only. |
 | Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
 | Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
@@ -118,8 +119,10 @@ for a fixed number of milliseconds.
 
 `npm run smoke` (Playwright, headless Chromium, ~6 s, not part of `check`)
 drives the real app with mocked prices. `e2e/smoke.e2e.ts` walks the golden
-path and asserts the money at each step; it is the only test that sees the
-friction budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
+path and asserts the money at each step (an asking price and the sale
+against it included), then the toolbox's favorites on another page and the
+rail's way back to the batch; it is the only test that sees the friction
+budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
 from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
 the lists stay virtual while a paste still reaches the bottom row.
 `e2e/tiers.e2e.ts` covers searches under a build, the one-pass listed/price entry, and a
