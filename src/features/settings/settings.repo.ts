@@ -7,13 +7,18 @@ export const SETTING_KEYS = {
   lastView: "lastView",
   /** The last league list from the price source (`features/league/catalogue.repo.ts`). */
   leagueCatalogue: "leagueCatalogue",
-  /** Whether the price toolbox is open (`features/prices/PriceToolbox.tsx`), on every page. */
+  /**
+   * Whether the price toolbox was open, from before it was kept per page:
+   * the default for a page it hasn't been opened or closed on yet.
+   */
   priceToolbox: "priceToolbox",
+  /** The price toolbox open or folded, per page (`features/prices/PriceToolbox.tsx`). */
+  toolboxOpen: "toolboxOpen",
   /** The toolbox's favorite materials, in the order they were added. */
   toolboxFavorites: "toolboxFavorites",
   /** Titles of the toolbox sections folded away (while a page adds its own). */
   toolboxFolded: "toolboxFolded",
-  /** How the toolbox shows a material's name: shown or not, and its size. */
+  /** The toolbox's display: names shown or not and their size, the converter row. */
   toolboxDisplay: "toolboxDisplay",
 } as const;
 

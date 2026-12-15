@@ -9,18 +9,21 @@ import { CurrencySearch } from "./CurrencySearch";
 import { COLUMNS, type ConversionSection, FAVORITES } from "./conversion";
 import { PriceCells, PriceHeads } from "./PriceColumns";
 
-/** How a material's name shows: the icon is the main cue, the name its fallback. */
-export interface NameDisplay {
+/** How the toolbox reads: the icon is the main cue, the name its fallback. */
+export interface ToolboxDisplay {
   names: boolean;
   /** Font size in px. */
   size: number;
+  /** The first row converts any amount typed into it. Off unless asked for. */
+  converter: boolean;
 }
 
 /**
  * One row per material, one column per currency: the same price read three
  * ways, so a rib listed in chaos and a rune listed in exalts compare at a
  * glance. The cell in the denomination the rest of the app would state it
- * in is lit. The first row converts any amount typed into it. Hovering an
+ * in is lit. With the converter on, the first row converts any amount
+ * typed into it. Hovering an
  * icon names it at once; the favorites section takes additions at its foot.
  */
 export function ConversionTable({
@@ -34,7 +37,7 @@ export function ConversionTable({
 }: {
   sections: ConversionSection[];
   rates: Rates | undefined;
-  display: NameDisplay;
+  display: ToolboxDisplay;
   favorites: CurrencyName[];
   onFavorite: (currency: CurrencyName, keep: boolean) => void;
   /** Section titles folded away; absent when nothing folds (a page with no sections of its own). */
@@ -58,18 +61,20 @@ export function ConversionTable({
         </tr>
       </thead>
       <tbody>
-        <tr className="conv__typed">
-          <td>
-            <MoneyInput
-              size="sm"
-              value={typed}
-              onChange={setTyped}
-              placeholder="convert"
-              choices={[CHAOS, EXALTED, ...COLUMNS.filter((c) => c !== CHAOS && c !== EXALTED)]}
-            />
-          </td>
-          <PriceCells divine={typedDivine} rates={rates} lit />
-        </tr>
+        {display.converter && (
+          <tr className="conv__typed">
+            <td>
+              <MoneyInput
+                size="sm"
+                value={typed}
+                onChange={setTyped}
+                placeholder="convert"
+                choices={[CHAOS, EXALTED, ...COLUMNS.filter((c) => c !== CHAOS && c !== EXALTED)]}
+              />
+            </td>
+            <PriceCells divine={typedDivine} rates={rates} lit />
+          </tr>
+        )}
         {sections.map((s) => {
           const foldable = folded !== undefined && s.title !== "Currency";
           const isFolded = foldable && folded.includes(s.title);

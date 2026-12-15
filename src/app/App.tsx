@@ -26,11 +26,11 @@ export function App() {
       <div className="app">
         <Rail route={route} />
         <main className="content" data-scroll-root>
-          <div className="page with-toolbox">
-            <div className="with-toolbox__main">
+          <div className="with-toolbox">
+            <div className="page">
               <Page route={route} />
             </div>
-            <PriceToolbox />
+            <PriceToolbox page={route.view} />
           </div>
         </main>
       </div>

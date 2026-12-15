@@ -1,23 +1,30 @@
 /* ---------------------------------------------------------------------------
- * The right-hand price toolbox, on every page: a folded tab, or a
- * sticky panel beside the content. Open, the page widens to make room.
+ * The right-hand price toolbox, on every page: a folded tab, or a sticky
+ * panel against the window's right edge.
+ *
+ * The content stays centred as if the toolbox weren't there, and the
+ * toolbox takes the empty margin beside it. Three columns: an empty left
+ * margin, the page, and the toolbox's. The margins share the free space
+ * equally; when the right one can't hold the toolbox, it takes what it
+ * needs and the left one gives way, so the content moves left only by
+ * the difference, and narrows only once the left margin is gone.
  * ------------------------------------------------------------------------- */
 
 .with-toolbox {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--page-max)) minmax(max-content, 1fr);
+  column-gap: 16px;
   align-items: start;
 }
-.with-toolbox__main {
+.with-toolbox > .page {
+  grid-column: 2;
+  width: 100%;
   min-width: 0;
 }
-.page:has(.toolbox) {
-  max-width: 1620px;
-}
-/* Folded, the tab takes its own strip: the content keeps the page's width. */
-.page:has(.toolbox-tab) {
-  max-width: 1326px;
+.with-toolbox > .toolbox,
+.with-toolbox > .toolbox-tab {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .toolbox {
@@ -26,14 +33,18 @@
   width: 372px;
   padding: 12px 14px;
 }
-/* Names off: icons and numbers only, and the page gets the room back. */
+/* Names off: icons and numbers only, as narrow as the numbers allow. */
 .toolbox--icons {
-  width: 252px;
+  width: max-content;
+}
+.toolbox--icons .conv__name {
+  padding-right: 10px;
 }
 .toolbox__display {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 10px;
   margin-top: 6px;
   font-size: 12px;
 }

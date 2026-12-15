@@ -5,12 +5,12 @@ import { SETTING_KEYS, setSetting, useLeague, useSetting } from "@/features/sett
 import { IconX } from "@/ui/icons";
 import { CurrencyIcon } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
-import { ConversionTable, type NameDisplay } from "./ConversionTable";
+import { ConversionTable, type ToolboxDisplay } from "./ConversionTable";
 import { FAVORITES, toolboxSections } from "./conversion";
 import { useLatestSnapshot, useSnapshot } from "./snapshot.repo";
 import { useCurrentToolboxPage } from "./toolboxPage";
 
-const DEFAULT_DISPLAY: NameDisplay = { names: true, size: 11.5 };
+const DEFAULT_DISPLAY: ToolboxDisplay = { names: true, size: 11.5, converter: false };
 const NAME_SIZES = { min: 9, max: 14, step: 0.5 };
 /** Folded until opened: on a batch the variant's own materials come first. */
 const DEFAULT_FOLDED = [FAVORITES];
@@ -20,11 +20,16 @@ const DEFAULT_FOLDED = [FAVORITES];
  * exalts, results in divines. This lists the anchors, whatever the page adds
  * (a batch: its variant, one-offs and the craft's other variants, at the
  * batch's craft-time rates), then the user's favorites, each priced in all
- * three. Open or folded, it stays as it was left, on every page.
+ * three. Open or folded, it stays as it was left on each page: wanted while
+ * crafting, not on the summary. A page it was never opened or closed on
+ * follows the single setting from before it was kept per page.
  */
-export function PriceToolbox() {
-  const open = useSetting<boolean>(SETTING_KEYS.priceToolbox, false);
-  const setOpen = (v: boolean) => void setSetting(SETTING_KEYS.priceToolbox, v);
+export function PriceToolbox({ page }: { page: string }) {
+  const everywhere = useSetting<boolean>(SETTING_KEYS.priceToolbox, false);
+  const byPage = useSetting<Record<string, boolean>>(SETTING_KEYS.toolboxOpen, {});
+  const open = byPage[page] ?? everywhere;
+  const setOpen = (v: boolean) =>
+    void setSetting(SETTING_KEYS.toolboxOpen, { ...byPage, [page]: v });
   if (!open) {
     return (
       <button
@@ -51,7 +56,7 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
   const snapshot = pinned ?? latest;
   const favorites = useSetting<CurrencyName[]>(SETTING_KEYS.toolboxFavorites, []);
   const folded = useSetting<string[]>(SETTING_KEYS.toolboxFolded, DEFAULT_FOLDED);
-  const display = sane(useSetting<NameDisplay>(SETTING_KEYS.toolboxDisplay, DEFAULT_DISPLAY));
+  const display = sane(useSetting<ToolboxDisplay>(SETTING_KEYS.toolboxDisplay, DEFAULT_DISPLAY));
   const sections = useMemo(
     () => toolboxSections(page?.sections ?? [], favorites),
     [page, favorites],
@@ -103,19 +108,23 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** A settings row can arrive from a backup: keep its size within the control's range. */
-function sane(d: NameDisplay): NameDisplay {
+/**
+ * A settings row can arrive from a backup, or from before a field existed:
+ * keep its size within the control's range, and the converter off unless on.
+ */
+function sane(d: ToolboxDisplay): ToolboxDisplay {
   const size = Number.isFinite(d.size) ? d.size : DEFAULT_DISPLAY.size;
   return {
     names: d.names !== false,
     size: Math.min(NAME_SIZES.max, Math.max(NAME_SIZES.min, size)),
+    converter: d.converter === true,
   };
 }
 
-/** The toolbox's own settings, one click down: names shown or not, and how big. */
-function DisplaySettings({ display }: { display: NameDisplay }) {
+/** The toolbox's own settings, one click down: names shown and how big, the converter. */
+function DisplaySettings({ display }: { display: ToolboxDisplay }) {
   const [open, setOpen] = useState(false);
-  const save = (next: Partial<NameDisplay>) =>
+  const save = (next: Partial<ToolboxDisplay>) =>
     void setSetting(SETTING_KEYS.toolboxDisplay, { ...display, ...next });
   const resize = (delta: number) =>
     save({
@@ -132,7 +141,19 @@ function DisplaySettings({ display }: { display: NameDisplay }) {
         Display
       </button>
       {open && (
-        <span className="row" style={{ gap: 10 }}>
+        <span className="row row--wrap" style={{ gap: 10 }}>
+          <label
+            className="row"
+            style={{ gap: 4 }}
+            title="Type an amount in any currency, read it in all three"
+          >
+            <input
+              type="checkbox"
+              checked={display.converter}
+              onChange={(e) => save({ converter: e.target.checked })}
+            />
+            Converter
+          </label>
           <label className="row" style={{ gap: 4 }}>
             <input
               type="checkbox"
