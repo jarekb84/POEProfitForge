@@ -98,6 +98,8 @@ test("craft → batch → base → plan → result → sale → profit", async (
 
   // Acquisition: paste + price + Enter. The buyout note pre-fills the price.
   await page.click("button:has-text('Start batch')");
+  // Paste once the batch page is up: before, nothing on screen takes it.
+  await expect(page.getByLabel("Paste item text")).toBeVisible();
   await pasteItem(page, BASE);
   const row = page.locator(".lrow").first();
   await expect(row).toContainText("Bolting Quarterstaff");
