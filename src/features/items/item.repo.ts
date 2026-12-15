@@ -16,6 +16,7 @@ import type { GradeResult } from "@/domain/grade";
 import { itemStatus } from "@/domain/item";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { type CurrencyName, freeze, type Money, rateOf } from "@/domain/money";
+import { withExpected } from "./expected";
 
 export async function addBaseItem(input: {
   batchId: string;
@@ -194,6 +195,27 @@ export async function recordSale(
     scrapped: undefined,
     status: "sold",
     updatedAt: now(),
+  });
+}
+
+/**
+ * Sets what the item is expected to sell for, frozen against `snapshot`
+ * (the newest), or takes the latest one back (`undefined`). The history
+ * rules are `withExpected`'s.
+ */
+export async function setExpectedPrice(
+  itemId: string,
+  price: Money | undefined,
+  snapshot: PriceSnapshot,
+): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    const at = now();
+    const next = price && { price: freeze(price, snapshot.rates, snapshot.id), at };
+    const expected = withExpected(item.expected, next);
+    if (expected === item.expected) return;
+    await db.items.update(itemId, { expected, updatedAt: at });
   });
 }
 

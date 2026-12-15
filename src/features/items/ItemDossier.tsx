@@ -12,6 +12,7 @@ import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { CurrencyIcon } from "@/ui/primitives";
 import { CaptureHistory } from "./CaptureHistory";
+import { ExpectedPriceField } from "./ExpectedPriceField";
 import { ItemCostLine } from "./ItemCost";
 import { ItemDetail } from "./ItemView";
 import { removeApplication, scrapItem } from "./item.repo";
@@ -79,7 +80,10 @@ export function ItemDossier({
             </>
           )}
         </span>
-        {actions && <span className="row">{actions}</span>}
+        <span className="row" style={{ gap: 14 }}>
+          {!item.scrapped && (item.result || item.sale) && <ExpectedPriceField item={item} />}
+          {actions && <span className="row">{actions}</span>}
+        </span>
       </div>
 
       {/* Even halves, with daylight between the history's credit and the result. */}

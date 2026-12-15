@@ -170,7 +170,13 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await expect(page.locator(".lrow")).toHaveCount(1);
 
   // Sale: type the amount in the exalt cell, Enter. Revenue freezes now.
+  // First the asking price, on the opened item: 25, "e" for exalts, Enter.
   await page.goto("/#/inventory");
+  await page.locator(".lrow__main").first().click();
+  const asking = page.locator(".expect input");
+  await asking.fill("25");
+  await asking.press("e");
+  await asking.press("Enter");
   const sale = page.locator("[data-sale-cell='Exalted Orb']").first();
   await sale.fill("20");
   await sale.press("Enter");

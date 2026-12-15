@@ -247,6 +247,12 @@ interface Sale {
  */
 export type ItemStatus = "base" | "crafted" | "sold" | "scrapped";
 
+/** An asking price as typed, frozen to divines at the moment it was set. */
+export interface ExpectedPrice {
+  price: FrozenMoney;
+  at: Timestamp;
+}
+
 /** A result as it stood before a later re-paste replaced it, with the grade it had then. */
 export interface ResultCapture {
   parsed: ParsedItem;
@@ -278,6 +284,12 @@ export interface Item {
    */
   resultHistory?: ResultCapture[];
   sale?: Sale;
+  /**
+   * What the user expected it to sell for, oldest first; the last is the
+   * current asking price. A guess, not money spent or received: outside
+   * cost and profit. Optional and additive.
+   */
+  expected?: ExpectedPrice[];
   /** Set when the item was scrapped; cleared by un-scrapping. Never coexists with a sale. */
   scrapped?: { at: Timestamp };
   createdAt: Timestamp;
