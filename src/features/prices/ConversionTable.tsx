@@ -101,17 +101,19 @@ export function ConversionTable({
               {!isFolded &&
                 s.currencies.map((c) => (
                   <tr key={c} className="conv__row">
-                    <td className="conv__name">
-                      <HoverTip label={c} className="conv__icon">
-                        <CurrencyIcon currency={c} size={18} title="" />
-                      </HoverTip>
-                      {display.names && <span className="conv__label">{c}</span>}
-                      <FavoriteToggle
-                        currency={c}
-                        inFavorites={isFavorites}
-                        isFavorite={favorites.includes(c)}
-                        onFavorite={onFavorite}
-                      />
+                    <td>
+                      <div className="conv__name">
+                        <HoverTip label={c} className="conv__icon">
+                          <CurrencyIcon currency={c} size={18} title="" />
+                        </HoverTip>
+                        {display.names && <span className="conv__label">{c}</span>}
+                        <FavoriteToggle
+                          currency={c}
+                          inFavorites={isFavorites}
+                          isFavorite={favorites.includes(c)}
+                          onFavorite={onFavorite}
+                        />
+                      </div>
                     </td>
                     <PriceCells divine={rates ? rateOf(rates, c) : undefined} rates={rates} lit />
                   </tr>
