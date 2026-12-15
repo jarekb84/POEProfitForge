@@ -9,7 +9,7 @@ History.
 
 | Check | How | Last done | Result |
 |---|---|---|---|
-| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-06 | 10 advisories, all in dev tools (Vite, Vitest, source-map-js), fixed with baked releases. Took the baked minor/patch releases. Now: no known vulnerabilities in 301 packages. |
+| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-15 | No known vulnerabilities. Took the baked releases: Biome 2.6.8, plugin-react 6.3.0, fake-indexeddb 6.2.8, knip 6.45.1, Vite 8.3.8, Playwright 1.65.1 (with its Chromium). |
 | Code security review | The checklist in [security.md](security.md) | 2026-12-06 | The first review, over the whole app. Worker proxy is an allowlist; no HTML from strings; one fix: saved links render only as http(s). |
 | Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-06 | First watchlist. Item accounting left `domain/entities.ts`, date helpers left `ui/primitives.tsx`. |
 | Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-06 | knip added. 51 exports lost `export`, 12 unused declarations deleted. Nothing kept on purpose. |
@@ -22,12 +22,15 @@ the revisit date.
 | What | Why | Revisit |
 |---|---|---|
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
-| @playwright/test 1.65 | Baked, but needs a new Chromium download (`npx playwright install chromium`, ~150 MB); take it in its own commit with that step. | 2026-12-20 |
 | Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
-| Biome, Vite, Vitest, knip, TanStack Virtual, @types/react, fake-indexeddb, plugin-react newer releases | Newer than ours, all under 30 days old. | 2026-12-20 |
+| Vitest, TanStack Virtual, @types/react, Wrangler newer releases; Biome, Vite, knip, Playwright releases past the ones taken | Newer than ours, all under 30 days old. | 2026-12-22 |
 
 ## History
+
+- **2026-12-15, feedback round 7.**
+  - Dependencies: no advisories; six baked dev-tool releases taken, among
+    them Playwright 1.65.1 (`npx playwright install chromium` once).
 
 - **2026-12-06, the first round (before the 1.0 league).**
   - Added knip (`npm run dead`), `scripts/audit.mjs`, `scripts/hotspots.mjs`,
