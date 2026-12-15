@@ -65,7 +65,8 @@ export function SummaryTiles({
 /**
  * The best case for the stock still for sale: what it makes if every priced
  * item sells at its asking price. Prices slide the longer stock waits, so
- * this is a ceiling; the hover says so. Asked − sunk = the big figure.
+ * this is a ceiling; the hover says so. Under the big figure, a small table
+ * says where it comes from: asked − sunk, and what's left out unpriced.
  */
 function ProjectionTile({ p }: { p: Projection }) {
   return (
@@ -76,15 +77,38 @@ function ProjectionTile({ p }: { p: Projection }) {
       tone={p.profit >= 0 ? "gain" : "loss"}
       signed
       sub={
-        <>
-          <MoneyText divine={p.asking} /> asked − <MoneyText divine={p.pricedCost} /> sunk
-          {p.unpriced > 0 && (
-            <span title="Unsold items with no asking price: left out of the projection">
-              {" "}
-              · {p.unpriced} unpriced (<MoneyText divine={p.unpricedCost} />)
-            </span>
-          )}
-        </>
+        <table className="tile__table">
+          <thead>
+            <tr>
+              <th
+                title={`The current asking prices of ${p.priced} unsold item${p.priced === 1 ? "" : "s"}`}
+              >
+                asked
+              </th>
+              <th title="What those items cost">sunk</th>
+              {p.unpriced > 0 && (
+                <th title="Unsold items with no asking price, and their cost: left out of the projection">
+                  unpriced
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <MoneyText divine={p.asking} />
+              </td>
+              <td>
+                <MoneyText divine={p.pricedCost} />
+              </td>
+              {p.unpriced > 0 && (
+                <td>
+                  {p.unpriced} <span className="dim">·</span> <MoneyText divine={p.unpricedCost} />
+                </td>
+              )}
+            </tr>
+          </tbody>
+        </table>
       }
     />
   );
