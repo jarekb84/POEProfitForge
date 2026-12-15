@@ -10,7 +10,13 @@ import { FAVORITES, toolboxSections } from "./conversion";
 import { useLatestSnapshot, useSnapshot } from "./snapshot.repo";
 import { useCurrentToolboxPage } from "./toolboxPage";
 
-const DEFAULT_DISPLAY: ToolboxDisplay = { names: true, size: 11.5, converter: false };
+const DEFAULT_DISPLAY: ToolboxDisplay = {
+  names: true,
+  size: 11.5,
+  quantityAll: false,
+  quantityRows: false,
+  planQuantity: true,
+};
 const NAME_SIZES = { min: 9, max: 14, step: 0.5 };
 /** Folded until opened: on a batch the variant's own materials come first. */
 const DEFAULT_FOLDED = [FAVORITES];
@@ -92,6 +98,7 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
         sections={sections}
         rates={snapshot?.rates}
         display={display}
+        planned={page?.quantities}
         favorites={favorites}
         onFavorite={favorite}
         // Alone on a page, the favorites are the list: nothing to fold.
@@ -110,18 +117,21 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
 
 /**
  * A settings row can arrive from a backup, or from before a field existed:
- * keep its size within the control's range, and the converter off unless on.
+ * keep its size within the control's range and the quantity boxes off
+ * unless on. A converter flag from before the boxes is dropped here.
  */
 function sane(d: ToolboxDisplay): ToolboxDisplay {
   const size = Number.isFinite(d.size) ? d.size : DEFAULT_DISPLAY.size;
   return {
     names: d.names !== false,
     size: Math.min(NAME_SIZES.max, Math.max(NAME_SIZES.min, size)),
-    converter: d.converter === true,
+    quantityAll: d.quantityAll === true,
+    quantityRows: d.quantityRows === true,
+    planQuantity: d.planQuantity !== false,
   };
 }
 
-/** The toolbox's own settings, one click down: names shown and how big, the converter. */
+/** The toolbox's own settings, one click down: quantity boxes, names shown and how big. */
 function DisplaySettings({ display }: { display: ToolboxDisplay }) {
   const [open, setOpen] = useState(false);
   const save = (next: Partial<ToolboxDisplay>) =>
@@ -142,26 +152,32 @@ function DisplaySettings({ display }: { display: ToolboxDisplay }) {
       </button>
       {open && (
         <span className="row row--wrap" style={{ gap: 10 }}>
-          <label
-            className="row"
-            style={{ gap: 4 }}
-            title="Type an amount in any currency, read it in all three"
+          <Check
+            checked={display.quantityAll}
+            onChange={(quantityAll) => save({ quantityAll })}
+            title="A ×n box over the icons: every row priced for that many"
           >
-            <input
-              type="checkbox"
-              checked={display.converter}
-              onChange={(e) => save({ converter: e.target.checked })}
-            />
-            Converter
-          </label>
-          <label className="row" style={{ gap: 4 }}>
-            <input
-              type="checkbox"
-              checked={display.names}
-              onChange={(e) => save({ names: e.target.checked })}
-            />
+            Quantity
+          </Check>
+          <Check
+            checked={display.quantityRows}
+            onChange={(quantityRows) => save({ quantityRows })}
+            title="A ×n box on each row, to price one material for that many"
+          >
+            Per row
+          </Check>
+          {display.quantityRows && (
+            <Check
+              checked={display.planQuantity}
+              onChange={(planQuantity) => save({ planQuantity })}
+              title="Rows start at the variant's planned quantity, where the page has a plan; otherwise at the box above, or one"
+            >
+              From plan
+            </Check>
+          )}
+          <Check checked={display.names} onChange={(names) => save({ names })}>
             Names
-          </label>
+          </Check>
           {display.names && (
             <span className="row" style={{ gap: 2 }}>
               <button
@@ -192,5 +208,24 @@ function DisplaySettings({ display }: { display: ToolboxDisplay }) {
         </span>
       )}
     </div>
+  );
+}
+
+function Check({
+  checked,
+  onChange,
+  title,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="row" style={{ gap: 4 }} title={title}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {children}
+    </label>
   );
 }

@@ -6,7 +6,7 @@ import { basesPaid } from "@/domain/item";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { useItemsInBatch } from "@/features/items/item.repo";
 import { useLeagueView } from "@/features/league/lens";
-import { batchSections } from "@/features/prices/conversion";
+import { batchSections, planQuantities } from "@/features/prices/conversion";
 import { type ToolboxPage, useToolboxPage } from "@/features/prices/toolboxPage";
 import { summarize } from "@/features/summary/profit";
 import { useAllVariants, useVariant } from "@/features/variants/variant.repo";
@@ -68,6 +68,7 @@ function useBatchToolbox(
     );
     return {
       sections: batchSections(variant, batchOneOffs(items ?? [], planned), others),
+      quantities: planQuantities([variant, ...others]),
       snapshotId: batch.craftSnapshotId,
       league: batch.league,
     };

@@ -40,6 +40,11 @@
 .toolbox--icons .conv__name {
   padding-right: 5px;
 }
+/* The table sets the width; the display options wrap within it. */
+.toolbox--icons .toolbox__display {
+  width: 0;
+  min-width: 100%;
+}
 .toolbox__display {
   display: flex;
   flex-wrap: wrap;
@@ -113,11 +118,34 @@
 .conv__act:focus-visible {
   opacity: 1;
 }
-.conv__typed .input--num {
-  width: 60px;
+/* "×1": quiet until it holds a number of its own or has the cursor. */
+.conv__qty {
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: text;
 }
-.conv__typed td {
-  border-bottom: 1px solid var(--line-strong);
+.conv__qty input {
+  min-width: 1ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.conv__qty:hover,
+.conv__qty:focus-within {
+  border-color: var(--line-strong);
+}
+.conv__qty--own {
+  color: var(--gold-bright);
 }
 .conv__section td {
   padding-top: 10px;

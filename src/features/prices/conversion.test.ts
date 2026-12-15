@@ -1,7 +1,7 @@
 // The price toolbox lists each material once and converts at one snapshot's rates.
 import { describe, expect, it } from "vitest";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
-import { amountIn, batchSections, FAVORITES, toolboxSections } from "./conversion";
+import { amountIn, batchSections, FAVORITES, planQuantities, toolboxSections } from "./conversion";
 
 const plan = (standard: string[], situational: string[] = []) => ({
   standard: standard.map((currency) => ({ currency, qty: 1 })),
@@ -48,5 +48,28 @@ describe("amountIn", () => {
     expect(amountIn(0.05, CHAOS, rates)).toBeCloseTo(1);
     expect(amountIn(0.05, DIVINE, rates)).toBe(0.05);
     expect(amountIn(0.05, "Orb of Nowhere", rates)).toBeUndefined();
+  });
+});
+
+describe("planQuantities", () => {
+  it("takes each material's quantity from the first plan listing it", () => {
+    const own = {
+      standard: [{ currency: "Regal Orb", qty: 2 }],
+      situational: [{ currency: "Greater Exalted Orb", qty: 3 }],
+    };
+    const other = {
+      standard: [
+        { currency: "Regal Orb", qty: 5 },
+        { currency: "Essence of Ice", qty: 1 },
+      ],
+      situational: [],
+    };
+    expect(planQuantities([own, other])).toEqual(
+      new Map([
+        ["Regal Orb", 2],
+        ["Greater Exalted Orb", 3],
+        ["Essence of Ice", 1],
+      ]),
+    );
   });
 });

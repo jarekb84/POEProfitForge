@@ -36,6 +36,21 @@ export function batchSections(
   ];
 }
 
+/**
+ * Each material's planned quantity, from the first plan that lists it
+ * (pass the page's own variant first): where a row's ×n box starts when the
+ * toolbox reads quantities from the plan.
+ */
+export function planQuantities(plans: Plan[]): Map<CurrencyName, number> {
+  const out = new Map<CurrencyName, number>();
+  for (const p of plans) {
+    for (const e of [...p.standard, ...p.situational]) {
+      if (!out.has(e.currency) && e.qty > 0) out.set(e.currency, e.qty);
+    }
+  }
+  return out;
+}
+
 /** A craft page's section: every material its variants plan. */
 export function craftSections(variants: Plan[]): ConversionSection[] {
   return [{ title: "This craft", currencies: variants.flatMap(planOf) }];

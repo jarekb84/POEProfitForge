@@ -1,35 +1,42 @@
-// Every listed material's unit price in exalts, chaos and divines side by side, plus a converter.
+// Every listed material's price in exalts, chaos and divines side by side, for one or for ×n.
 import { type CSSProperties, Fragment, useState } from "react";
-import { CHAOS, type CurrencyName, EXALTED, type Money, type Rates, rateOf } from "@/domain/money";
+import { type CurrencyName, type Rates, rateOf } from "@/domain/money";
 import { HoverTip } from "@/ui/HoverTip";
 import { IconChevron, IconPlus, IconX } from "@/ui/icons";
-import { MoneyInput } from "@/ui/money";
 import { CurrencyIcon } from "@/ui/primitives";
 import { CurrencySearch } from "./CurrencySearch";
 import { COLUMNS, type ConversionSection, FAVORITES } from "./conversion";
 import { PriceCells, PriceHeads } from "./PriceColumns";
+import { QuantityBox } from "./QuantityBox";
 
 /** How the toolbox reads: the icon is the main cue, the name its fallback. */
 export interface ToolboxDisplay {
   names: boolean;
   /** Font size in px. */
   size: number;
-  /** The first row converts any amount typed into it. Off unless asked for. */
-  converter: boolean;
+  /** A ×n box over the icons: every row priced for that many. */
+  quantityAll: boolean;
+  /** A ×n box on each row, starting at the one above; a row's own number overrides it. */
+  quantityRows: boolean;
+  /** With row boxes, a row starts at the page's planned quantity where it has one. */
+  planQuantity: boolean;
 }
 
 /**
  * One row per material, one column per currency: the same price read three
  * ways, so a rib listed in chaos and a rune listed in exalts compare at a
  * glance. The cell in the denomination the rest of the app would state it
- * in is lit. With the converter on, the first row converts any amount
- * typed into it. Hovering an
- * icon names it at once; the favorites section takes additions at its foot.
+ * in is lit. With quantities on, a row prices ×n: its own number, else the
+ * plan's (if rows start there), else the one over the icons, else one.
+ * Quantities are scratch work: kept while the app is open, never stored.
+ * Hovering an icon names it at once; the favorites section takes additions
+ * at its foot.
  */
 export function ConversionTable({
   sections,
   rates,
   display,
+  planned,
   favorites,
   onFavorite,
   folded,
@@ -38,16 +45,28 @@ export function ConversionTable({
   sections: ConversionSection[];
   rates: Rates | undefined;
   display: ToolboxDisplay;
+  /** The page's planned quantity per material. */
+  planned: Map<CurrencyName, number> | undefined;
   favorites: CurrencyName[];
   onFavorite: (currency: CurrencyName, keep: boolean) => void;
   /** Section titles folded away; absent when nothing folds (a page with no sections of its own). */
   folded: string[] | undefined;
   onFold: (title: string) => void;
 }) {
-  const [typed, setTyped] = useState<Money>({ amount: 0, currency: CHAOS });
-  const typedRate = rates ? rateOf(rates, typed.currency) : undefined;
-  const typedDivine =
-    typed.amount > 0 && typedRate !== undefined ? typed.amount * typedRate : undefined;
+  const [all, setAll] = useState<number>();
+  const [own, setOwn] = useState<ReadonlyMap<CurrencyName, number>>(new Map());
+  const everyRow = (display.quantityAll ? all : undefined) ?? 1;
+  const inherited = (c: CurrencyName) =>
+    (display.quantityRows && display.planQuantity ? planned?.get(c) : undefined) ?? everyRow;
+  const quantity = (c: CurrencyName) =>
+    (display.quantityRows ? own.get(c) : undefined) ?? inherited(c);
+  const setRow = (c: CurrencyName, n: number | undefined) =>
+    setOwn((m) => {
+      const next = new Map(m);
+      if (n === undefined) next.delete(c);
+      else next.set(c, n);
+      return next;
+    });
   const span = COLUMNS.length + 1;
   return (
     <table
@@ -56,25 +75,21 @@ export function ConversionTable({
     >
       <thead>
         <tr>
-          <th />
+          <th>
+            {display.quantityAll && (
+              <QuantityBox
+                value={everyRow}
+                own={everyRow !== 1}
+                label="Quantity for every row"
+                title="Every row priced for this many; empty or Esc for one"
+                onChange={setAll}
+              />
+            )}
+          </th>
           <PriceHeads />
         </tr>
       </thead>
       <tbody>
-        {display.converter && (
-          <tr className="conv__typed">
-            <td>
-              <MoneyInput
-                size="sm"
-                value={typed}
-                onChange={setTyped}
-                placeholder="convert"
-                choices={[CHAOS, EXALTED, ...COLUMNS.filter((c) => c !== CHAOS && c !== EXALTED)]}
-              />
-            </td>
-            <PriceCells divine={typedDivine} rates={rates} lit />
-          </tr>
-        )}
         {sections.map((s) => {
           const foldable = folded !== undefined && s.title !== "Currency";
           const isFolded = foldable && folded.includes(s.title);
@@ -106,6 +121,15 @@ export function ConversionTable({
                         <HoverTip label={c} className="conv__icon">
                           <CurrencyIcon currency={c} size={18} title="" />
                         </HoverTip>
+                        {display.quantityRows && (
+                          <QuantityBox
+                            value={quantity(c)}
+                            own={own.has(c)}
+                            label={`Quantity of ${c}`}
+                            title={`This row priced for this many; empty or Esc goes back to ×${inherited(c)}`}
+                            onChange={(n) => setRow(c, n)}
+                          />
+                        )}
                         {display.names && <span className="conv__label">{c}</span>}
                         <FavoriteToggle
                           currency={c}
@@ -115,7 +139,7 @@ export function ConversionTable({
                         />
                       </div>
                     </td>
-                    <PriceCells divine={rates ? rateOf(rates, c) : undefined} rates={rates} lit />
+                    <PriceCells divine={worth(rates, c, quantity(c))} rates={rates} lit />
                   </tr>
                 ))}
               {isFavorites && !isFolded && (
@@ -137,6 +161,12 @@ export function ConversionTable({
       </tbody>
     </table>
   );
+}
+
+/** What `qty` of `currency` is worth in divines; undefined without a rate. */
+function worth(rates: Rates | undefined, currency: CurrencyName, qty: number) {
+  const r = rates ? rateOf(rates, currency) : undefined;
+  return r === undefined ? undefined : r * qty;
 }
 
 /** On hover: × takes a favorite out; + puts any other material in. */
