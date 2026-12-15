@@ -154,3 +154,11 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+/* The heads over a plan's price columns: icons only, the × column's width after. */
+.plan-head {
+  margin-bottom: -4px;
+}
+.plan-head__x {
+  width: 26px;
+  flex: none;
+}

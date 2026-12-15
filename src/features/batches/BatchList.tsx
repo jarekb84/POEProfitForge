@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Variant } from "@/domain/entities";
 import type { ProfitLine } from "@/features/summary/profit";
@@ -11,8 +12,8 @@ import { deleteBatch } from "./batch.repo";
 
 /**
  * One row per batch — number, stage, variant, items, cost, profit — the
- * same wherever batches are listed: the craft's Batches tab and, on
- * request, inside a variant's card.
+ * same wherever batches are listed: the craft's Batches tab and inside a
+ * variant's card.
  */
 const batchKey = (b: Batch) => b.id;
 
@@ -21,6 +22,7 @@ export function BatchLists({
   variantById,
   byBatch,
   showVariant = true,
+  foldClosed = false,
 }: {
   batches: Batch[];
   variantById: Map<string, Variant>;
@@ -28,30 +30,33 @@ export function BatchLists({
   byBatch: Map<string, ProfitLine>;
   /** Off inside a variant's own card, where the name is already the heading. */
   showVariant?: boolean;
+  /** Open batches always; closed ones behind a "Show N closed" toggle. */
+  foldClosed?: boolean;
 }) {
+  const [showClosed, setShowClosed] = useState(!foldClosed);
   const open = batches.filter((b) => b.stage !== "done");
   const done = batches.filter((b) => b.stage === "done");
+  const list = { variantById, byBatch, showVariant };
   return (
     <>
-      <BatchList
-        batches={open}
-        variantById={variantById}
-        byBatch={byBatch}
-        showVariant={showVariant}
-      />
-      {done.length > 0 && (
-        <>
+      <BatchList batches={open} {...list} />
+      {done.length > 0 &&
+        (foldClosed ? (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            style={{ alignSelf: "flex-start", marginTop: open.length > 0 ? 6 : 0 }}
+            onClick={() => setShowClosed((s) => !s)}
+            aria-expanded={showClosed}
+          >
+            {showClosed ? "Hide closed" : `Show ${done.length} closed`}
+          </button>
+        ) : (
           <div className="label" style={{ margin: "14px 0 6px" }}>
             Closed
           </div>
-          <BatchList
-            batches={done}
-            variantById={variantById}
-            byBatch={byBatch}
-            showVariant={showVariant}
-          />
-        </>
-      )}
+        ))}
+      {done.length > 0 && showClosed && <BatchList batches={done} {...list} />}
     </>
   );
 }

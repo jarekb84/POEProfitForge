@@ -126,7 +126,7 @@ export function CraftTimePrices({
       </div>
       {editingPlan && !readOnly && (
         <div className="mt">
-          <VariantPlans variant={variant} />
+          <VariantPlans variant={variant} rates={snapshot?.rates} />
         </div>
       )}
       {editingRates && (

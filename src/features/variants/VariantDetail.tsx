@@ -1,5 +1,4 @@
-// A variant opened: what it crafts for and from, its material plans, its cost, notes, batches.
-import { useMemo, useState } from "react";
+// A variant opened: what it crafts for and from, its priced material plans, cost and odds, batches, notes.
 import type { Batch, Craft, Variant } from "@/domain/entities";
 import { BatchLists } from "@/features/batches/BatchList";
 import {
@@ -10,7 +9,6 @@ import {
   buildOf,
 } from "@/features/builds/bound";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
-import { MaterialPrices } from "@/features/prices/PriceStrip";
 import type { ProfitLine } from "@/features/summary/profit";
 import { InlineText, NotesField } from "@/ui/inputs";
 import { VariantPlans } from "./PlanEditor";
@@ -25,6 +23,8 @@ export function VariantDetail({
   byBatch,
   cost,
   buildBase,
+  addingNotes,
+  onNotesDone,
 }: {
   craft: Craft;
   variant: Variant;
@@ -32,13 +32,10 @@ export function VariantDetail({
   byBatch: Map<string, ProfitLine>;
   cost: ProjectedCost;
   buildBase: BuildBase | undefined;
+  /** The card's "add notes" was clicked: open the editor at the foot. */
+  addingNotes: boolean;
+  onNotesDone: () => void;
 }) {
-  // The theory next to the practice: this variant's batches, one click away while taking notes.
-  const [showBatches, setShowBatches] = useState(false);
-  const materials = useMemo(
-    () => [...new Set([...variant.standard, ...variant.situational].map((s) => s.currency))],
-    [variant.standard, variant.situational],
-  );
   const builds = craft.builds ?? [];
   const choices = baseChoicesFor(craft, variant);
   const own = baseSearchOf(craft, variant);
@@ -116,40 +113,30 @@ export function VariantDetail({
 
       <VariantPlans variant={variant} />
 
-      <div className="row row--wrap" style={{ gap: 10 }}>
-        <span className="label">Material prices</span>
-        <MaterialPrices currencies={materials} />
-      </div>
-
       <VariantCost variant={variant} cost={cost} buildBase={buildBase} />
 
-      <NotesField
-        value={variant.notes}
-        onCommit={(notes) => updateVariant(variant.id, { notes })}
-        placeholder="Why this variant, and what it taught you…"
-      />
-
+      {/* The theory next to the practice: open batches a click away, closed ones on request. */}
       {batches.length > 0 && (
         <div className="stack" style={{ gap: 6 }}>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            style={{ alignSelf: "flex-start" }}
-            onClick={() => setShowBatches((s) => !s)}
-          >
-            {showBatches
-              ? "Hide batches"
-              : `Show ${batches.length} batch${batches.length === 1 ? "" : "es"}`}
-          </button>
-          {showBatches && (
-            <BatchLists
-              batches={batches}
-              variantById={new Map([[variant.id, variant]])}
-              byBatch={byBatch}
-              showVariant={false}
-            />
-          )}
+          <span className="label">Batches</span>
+          <BatchLists
+            batches={batches}
+            variantById={new Map([[variant.id, variant]])}
+            byBatch={byBatch}
+            showVariant={false}
+            foldClosed
+          />
         </div>
+      )}
+
+      {(variant.notes || addingNotes) && (
+        <NotesField
+          value={variant.notes}
+          onCommit={(notes) => updateVariant(variant.id, { notes })}
+          placeholder="Why this variant, and what it taught you…"
+          editing={addingNotes}
+          onDone={onNotesDone}
+        />
       )}
     </div>
   );

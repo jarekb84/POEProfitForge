@@ -91,6 +91,10 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await expect(page.locator(".popover__item").first()).toContainText("Regal Orb");
   await addMaterial.press("Enter");
   await expect(page.locator("text=Regal Orb").first()).toBeVisible();
+  // The plan row prices its quantity three ways: 4 ex = 0.2 c = 0.01 div.
+  await expect(
+    page.locator(".row", { hasText: "Regal Orb", has: page.locator(".price-cols") }),
+  ).toContainText(/4\s*0\.2\s*0\.01/);
 
   // Acquisition: paste + price + Enter. The buyout note pre-fills the price.
   await page.click("button:has-text('Start batch')");

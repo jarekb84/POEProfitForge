@@ -7,7 +7,7 @@ import { SwitchBackButton } from "@/features/league/LeagueLens";
 import { useRates } from "@/features/prices/snapshot.repo";
 import type { ProfitLine } from "@/features/summary/profit";
 import { DragGrip } from "@/ui/dragOrder";
-import { IconCopy, IconPlus, IconTrash } from "@/ui/icons";
+import { IconCopy, IconNote, IconPlus, IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
 import { CurrencyIcon, Island, ListRow, Pill } from "@/ui/primitives";
@@ -38,6 +38,7 @@ export function VariantCard({
 }) {
   const batchCount = batches.length;
   const [open, setOpen] = useState(initiallyOpen || variant.standard.length === 0);
+  const [addingNotes, setAddingNotes] = useState(false);
   const rates = useRates();
   const build = buildOf(craft, variant.buildId);
   const buildBase = useVariantBase(craft, variant);
@@ -64,6 +65,20 @@ export function VariantCard({
             </button>
           ) : (
             <SwitchBackButton />
+          )}
+          {!variant.notes && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm btn--icon"
+              title="Add notes: why this variant, what it taught you"
+              aria-label="Add notes"
+              onClick={() => {
+                setOpen(true);
+                setAddingNotes(true);
+              }}
+            >
+              <IconNote />
+            </button>
           )}
           <button
             type="button"
@@ -92,6 +107,8 @@ export function VariantCard({
           byBatch={byBatch}
           cost={cost}
           buildBase={buildBase}
+          addingNotes={addingNotes}
+          onNotesDone={() => setAddingNotes(false)}
         />
       }
     >

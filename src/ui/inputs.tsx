@@ -72,17 +72,27 @@ export function InlineText({
  * try next. Absent until asked for: a small "+ Notes" button when empty, the
  * text itself (click to edit) once written. Multi-line: Enter is a newline,
  * Ctrl+Enter or blur commits, Escape reverts. Emptying the text removes it.
+ * A caller that keeps its own "add notes" control elsewhere mounts it
+ * `editing` and hears `onDone` when the editor closes.
  */
 export function NotesField({
   value,
   onCommit,
   placeholder = "What did this teach you? Why did it work, or not?",
+  editing: startEditing = false,
+  onDone,
 }: {
   value: string | undefined;
   onCommit: (v: string | undefined) => void;
   placeholder?: string;
+  editing?: boolean;
+  onDone?: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditingState] = useState(startEditing);
+  const setEditing = (on: boolean) => {
+    setEditingState(on);
+    if (!on) onDone?.();
+  };
   const [draft, setDraft] = useState(value ?? "");
   // Thirty bullet points are worth keeping, not worth the screen: long notes
   // rest at two lines with a "more" toggle.
