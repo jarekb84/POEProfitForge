@@ -228,8 +228,9 @@ export function CraftingStage({
               ) : (
                 <span className="row row--between" style={{ gap: 12, width: "100%" }}>
                   <span>
-                    Paste a crafted result anywhere — it is matched to its base by base type, item
-                    level, implicit roll and the modifiers (with their rolls) it kept.
+                    Paste a crafted result anywhere, again after each step — it lands on the item
+                    with its base type, item level and implicit roll whose modifiers it mostly kept,
+                    rolls and all.
                   </span>
                   <button
                     type="button"
