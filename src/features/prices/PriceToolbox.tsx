@@ -51,7 +51,7 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
   const snapshot = pinned ?? latest;
   const favorites = useSetting<CurrencyName[]>(SETTING_KEYS.toolboxFavorites, []);
   const folded = useSetting<string[]>(SETTING_KEYS.toolboxFolded, DEFAULT_FOLDED);
-  const display = useSetting<NameDisplay>(SETTING_KEYS.toolboxDisplay, DEFAULT_DISPLAY);
+  const display = sane(useSetting<NameDisplay>(SETTING_KEYS.toolboxDisplay, DEFAULT_DISPLAY));
   const sections = useMemo(
     () => toolboxSections(page?.sections ?? [], favorites),
     [page, favorites],
@@ -101,6 +101,15 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
       <DisplaySettings display={display} />
     </aside>
   );
+}
+
+/** A settings row can arrive from a backup: keep its size within the control's range. */
+function sane(d: NameDisplay): NameDisplay {
+  const size = Number.isFinite(d.size) ? d.size : DEFAULT_DISPLAY.size;
+  return {
+    names: d.names !== false,
+    size: Math.min(NAME_SIZES.max, Math.max(NAME_SIZES.min, size)),
+  };
 }
 
 /** The toolbox's own settings, one click down: names shown or not, and how big. */
