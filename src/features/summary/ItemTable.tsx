@@ -20,6 +20,7 @@ import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { VirtualList } from "@/ui/VirtualList";
 import { daysToSell, itemAgeDays } from "./profit";
+import { SpeedHint } from "./SpeedHint";
 import { formatDays } from "./SummaryColumns";
 
 /** Days to sell; for an item still for sale, days it has waited. Scrapped: nothing. */
@@ -213,13 +214,16 @@ function ItemTableRow({
           {ret !== undefined ? `${ret.toFixed(2)}×` : <span className="dim">—</span>}
         </td>
         <td className="r">
-          {waiting ? (
-            <span className="dim" title="Waiting so far">
-              {formatDays(days)}
-            </span>
-          ) : (
-            formatDays(days)
-          )}
+          <span className="row" style={{ gap: 4, justifyContent: "flex-end" }}>
+            <SpeedHint item={it} />
+            {waiting ? (
+              <span className="dim" title="Waiting so far">
+                {formatDays(days)}
+              </span>
+            ) : (
+              formatDays(days)
+            )}
+          </span>
         </td>
       </tr>
       {open && (

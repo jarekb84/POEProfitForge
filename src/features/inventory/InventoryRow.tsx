@@ -1,3 +1,4 @@
+// One item in stock or sold: its cost, its outcome, how fast it went, and while unsold the cells that sell it.
 import { href } from "@/app/router";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { itemActive, itemCostSnapshotId, itemProfit, itemTotalCost } from "@/domain/item";
@@ -5,6 +6,8 @@ import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { undoSale, unscrapItem } from "@/features/items/item.repo";
+import { listedAt } from "@/features/summary/profit";
+import { SpeedHint } from "@/features/summary/SpeedHint";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { ListRow, Pill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
@@ -116,10 +119,14 @@ export function InventoryRow({
             )}
           </>
         ) : (
-          <span className="lrow__meta">
-            {relativeTime(item.resultCapturedAt ?? item.acquiredAt)}
+          <span
+            className="lrow__meta"
+            title="Listed: since its first asking price, else its capture"
+          >
+            {relativeTime(listedAt(item))}
           </span>
         )}
+        <SpeedHint item={item} />
       </ListRow>
     </div>
   );

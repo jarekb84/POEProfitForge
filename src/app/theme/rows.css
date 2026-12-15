@@ -75,3 +75,16 @@
   background: var(--bg-1);
   border-radius: 0 0 var(--radius) var(--radius);
 }
+
+/* A sale far off its craft's usual pace: a small mark, the hover says why. */
+.speed-hint {
+  display: inline-flex;
+  flex: none;
+  cursor: help;
+}
+.speed-hint--quick {
+  color: var(--gold);
+}
+.speed-hint--slow {
+  color: var(--text-muted);
+}

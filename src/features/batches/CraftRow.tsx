@@ -8,6 +8,7 @@ import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { applyMaterial, deleteItem, removeOneUnit, unscrapItem } from "@/features/items/item.repo";
 import { OutcomePill } from "@/features/items/OutcomePill";
+import { SpeedHint } from "@/features/summary/SpeedHint";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { Island, ListRow, Pill } from "@/ui/primitives";
@@ -96,6 +97,7 @@ export function CraftRow({
       <span className="lrow__meta craft-cost" title="Base cost + crafting cost">
         <ItemCostLine item={item} />
         <OutcomePill item={item} />
+        <SpeedHint item={item} />
         {!readOnly && !item.sale && (
           <Island
             className={`lrow__actions craft-actions ${(!item.result && !item.scrapped) || armed ? "lrow__actions--always" : ""}`}

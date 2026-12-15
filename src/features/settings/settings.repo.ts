@@ -18,6 +18,8 @@ export const SETTING_KEYS = {
   toolboxFavorites: "toolboxFavorites",
   /** Titles of the toolbox sections folded away (while a page adds its own). */
   toolboxFolded: "toolboxFolded",
+  /** The summary's "Worth a second look" open (`features/summary/ReviewPanel.tsx`). */
+  summaryReview: "summaryReview",
   /** The toolbox's display: names shown or not and their size, the converter row. */
   toolboxDisplay: "toolboxDisplay",
 } as const;

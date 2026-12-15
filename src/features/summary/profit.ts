@@ -6,7 +6,7 @@
 import type { Item } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemRevenue } from "@/domain/item";
 import { ratio } from "@/domain/money";
-import { currentExpected } from "@/features/items/expected";
+import { currentExpected, firstExpected } from "@/features/items/expected";
 
 export interface ProfitLine {
   items: number;
@@ -25,7 +25,7 @@ export interface ProfitLine {
   profit: number;
   /** revenue / cost, undefined when cost is 0. */
   multiple: number | undefined;
-  /** Average days from result capture (or acquisition) to sale, over sold items. */
+  /** Average days from listing (`listedAt`) to sale, over sold items. */
   avgDaysToSell: number | undefined;
   /** Average days the unsold items have waited so far — how stale the stock is. */
   avgUnsoldAgeDays: number | undefined;
@@ -99,19 +99,27 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
 
 const DAY_MS = 86400000;
 
-/** When an item's clock starts: its result was captured, else it was bought. */
-function itemStartedAt(item: Item): string {
+/**
+ * When the item went up for sale, as near as the records tell: when its
+ * first asking price was set (typed while listing it), else when its result
+ * was captured, else when it was bought. An asking price typed in after the
+ * sale says nothing about the listing and is passed over.
+ */
+export function listedAt(item: Item): string {
+  const asked = firstExpected(item)?.at;
+  if (asked && (!item.sale || asked <= item.sale.soldAt)) return asked;
   return item.resultCapturedAt ?? item.acquiredAt;
 }
 
-/** Days since the item's clock started — for unsold stock, how long it has waited. */
+/** Days since the item was listed: for unsold stock, how long it has waited. */
 export function itemAgeDays(item: Item, now = Date.now()): number {
-  return (now - new Date(itemStartedAt(item)).getTime()) / DAY_MS;
+  return (now - new Date(listedAt(item)).getTime()) / DAY_MS;
 }
 
+/** Days from listing to sale. */
 export function daysToSell(item: Item): number | undefined {
   if (!item.sale) return undefined;
-  return (new Date(item.sale.soldAt).getTime() - new Date(itemStartedAt(item)).getTime()) / DAY_MS;
+  return (new Date(item.sale.soldAt).getTime() - new Date(listedAt(item)).getTime()) / DAY_MS;
 }
 
 /** Items split by `key`, in first-seen order. */

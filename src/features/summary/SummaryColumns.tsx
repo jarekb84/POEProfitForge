@@ -3,6 +3,7 @@ import type { Item } from "@/domain/entities";
 import { MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 import { type Sorters, SortHeader, type SortState, type SortValue } from "@/ui/sort";
+import { durationText } from "@/ui/time";
 import { sellThrough } from "./analytics";
 import type { ProfitLine } from "./profit";
 
@@ -171,8 +172,5 @@ function Dash() {
 
 /** "5h", "2.4d", "12d" — a dimmed dash when there is nothing to average. */
 export function formatDays(days: number | undefined) {
-  if (days === undefined) return <Dash />;
-  const hours = Math.round(days * 24);
-  if (hours < 24) return `${Math.max(1, hours)}h`;
-  return days < 10 ? `${days.toFixed(1)}d` : `${Math.round(days)}d`;
+  return days === undefined ? <Dash /> : durationText(days);
 }

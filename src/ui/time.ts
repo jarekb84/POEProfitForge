@@ -13,6 +13,15 @@ export function relativeTime(iso: string | undefined, now = Date.now()): string 
   return `${d}d ago`;
 }
 
+/** "35m", "11h", "3.2d", "14d": a span given in days, as the lists show it. */
+export function durationText(days: number): string {
+  const minutes = Math.round(days * 1440);
+  if (minutes < 60) return `${Math.max(1, minutes)}m`;
+  const hours = Math.round(days * 24);
+  if (hours < 24) return `${hours}h`;
+  return days < 10 ? `${days.toFixed(1)}d` : `${Math.round(days)}d`;
+}
+
 /** Age in whole days; used to decide whether an observation is stale. */
 export function ageDays(iso: string | undefined, now = Date.now()): number | undefined {
   if (!iso) return undefined;

@@ -165,3 +165,17 @@ export const IconGrip = (p: P) => (
     <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />
   </svg>
 );
+
+/** A lightning bolt: it went fast (a quick sale). */
+export const IconBolt = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />
+  </svg>
+);
+
+/** An hourglass: it took long, or is taking long (a slow sale). */
+export const IconHourglass = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
+  </svg>
+);

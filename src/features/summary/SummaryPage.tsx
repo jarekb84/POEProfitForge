@@ -1,3 +1,4 @@
+// The summary: one league's tiles, what's worth a second look, and profit grouped by day, batch, craft, variant or week.
 import { Fragment, useMemo, useState } from "react";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
 import { useCrafts } from "@/features/crafts/craft.repo";
@@ -13,6 +14,7 @@ import { GroupRow } from "./GroupRow";
 import { GROUPING_NAME, type Grouping, groupKey, labelFor, weekday } from "./grouping";
 import { ProfitChart } from "./ProfitChart";
 import { bucketBy, summarize } from "./profit";
+import { ReviewPanel } from "./ReviewPanel";
 import { GROUP_SORTERS, type SummaryGroup, SummaryHeader } from "./SummaryColumns";
 import { SummaryTiles } from "./SummaryTiles";
 
@@ -152,6 +154,7 @@ function LeagueSummary({
   return (
     <>
       <SummaryTiles total={total} projection={projection} losses={losses} groups={groups.length} />
+      <ReviewPanel items={scoped} />
 
       <Panel flourish title="Profit by" right={controls}>
         {groupingTabs}
