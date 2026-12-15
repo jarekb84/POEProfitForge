@@ -7,7 +7,11 @@ import { gradeItem } from "@/features/grading/grade";
 import { rulesFor } from "@/features/grading/rules";
 import { useGradingWeights } from "@/features/grading/weights.repo";
 import { captureResult } from "@/features/items/item.repo";
-import { indistinguishableBases, matchResultToBases } from "@/features/items/match";
+import {
+  indistinguishableBases,
+  isEarlierCapture,
+  matchResultToItems,
+} from "@/features/items/match";
 import { knowledge } from "@/knowledge";
 import { useKnowledge } from "@/knowledge/ready";
 import { usePageItemPaste } from "@/ui/paste";
@@ -20,9 +24,9 @@ export interface UnmatchedPaste {
 }
 
 /**
- * Pasting a crafted result onto its base. A paste lands on the row whose
- * "Paste result" was clicked, else the armed row, else whichever base matches
- * it. One that matches nothing is held as `unmatched` — a batch that buys rares
+ * Pasting a crafted result onto its item. A paste lands on the row whose
+ * "Paste result" was clicked, else the armed row, else whichever item it is
+ * most plausibly a later state of (`matchResultToItems`). One that matches nothing is held as `unmatched` — a batch that buys rares
  * over time keeps taking bases while it crafts.
  *
  * "Add another item" (`addAnother`) says the next paste is a purchase, not a
@@ -75,10 +79,8 @@ export function useResultPaste({
       let target: Item | undefined = forced;
       if (!target && armedId) target = items.find((i) => i.id === armedId);
       if (!target) {
-        const candidates = matchResultToBases(
-          parsed,
-          items.filter((i) => !i.result && itemActive(i)),
-        );
+        // Crafted items too: a rare pasted again after more orbs is the same item's next state.
+        const candidates = matchResultToItems(parsed, items.filter(itemActive));
         if (candidates.length === 1) target = candidates[0];
         else if (candidates.length > 1 && indistinguishableBases(candidates)) {
           // Identical bases (white quarterstaffs bought in bulk): the oldest
@@ -93,13 +95,13 @@ export function useResultPaste({
           );
           return;
         } else {
-          const any = matchResultToBases(parsed, items);
+          const any = matchResultToItems(parsed, items);
           setUnmatched({
             parsed,
             why:
               any.length > 0
-                ? "That base already has a result."
-                : "Couldn't match this to a base in the batch.",
+                ? "That item is already sold or scrapped."
+                : "Couldn't match this to an item in the batch.",
           });
           requestAnimationFrame(() =>
             document
@@ -110,6 +112,10 @@ export function useResultPaste({
         }
       }
       if (!target) return;
+      if (isEarlierCapture(target, parsed)) {
+        toast.notify("That's an earlier capture of this item, already in its history.");
+        return;
+      }
       const grade = gradeItem(rulesFor(craft, variant), parsed, weights);
       await captureResult(target.id, parsed, grade);
       setArmedId(undefined);

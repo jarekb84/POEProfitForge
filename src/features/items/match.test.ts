@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
 import {
-  baseMatchScore,
   craftedFromBases,
+  craftMatchScore,
   indistinguishableBases,
+  isEarlierCapture,
   matchExactItem,
-  matchResultToBases,
+  matchResultToItems,
   textMatches,
 } from "./match";
 
@@ -57,17 +58,17 @@ function item(id: string, b: ReturnType<typeof base>, r?: ReturnType<typeof resu
   };
 }
 
-describe("matchResultToBases", () => {
+describe("matchResultToItems", () => {
   it("finds the base by what crafting cannot change: base, ilvl, implicit roll", () => {
     const pool = [item("a", base(25)), item("b", base(28)), item("c", base(25, 80))];
-    expect(matchResultToBases(result(25), pool).map((i) => i.id)).toEqual(["a"]);
-    expect(matchResultToBases(result(28), pool).map((i) => i.id)).toEqual(["b"]);
-    expect(matchResultToBases(result(30), pool)).toEqual([]);
+    expect(matchResultToItems(result(25), pool).map((i) => i.id)).toEqual(["a"]);
+    expect(matchResultToItems(result(28), pool).map((i) => i.id)).toEqual(["b"]);
+    expect(matchResultToItems(result(30), pool)).toEqual([]);
   });
 
   it("returns all candidates when bases are indistinguishable", () => {
     const pool = [item("a", base(25)), item("b", base(25))];
-    expect(matchResultToBases(result(25), pool)).toHaveLength(2);
+    expect(matchResultToItems(result(25), pool)).toHaveLength(2);
   });
 
   it("tells twin bases apart by a modifier's roll, not just its text", () => {
@@ -106,9 +107,9 @@ Item Level: 82
 +31(31-33) to Intelligence
 `);
     const pool = [item("a", twin(24)), item("b", twin(23))];
-    expect(matchResultToBases(crafted, pool).map((i) => i.id)).toEqual(["b"]);
-    expect(baseMatchScore(twin(23), crafted)).toBe(4); // ilvl, implicit, both base mods
-    expect(baseMatchScore(twin(24), crafted)).toBe(3);
+    expect(matchResultToItems(crafted, pool).map((i) => i.id)).toEqual(["b"]);
+    expect(craftMatchScore(twin(23), crafted)).toBe(4); // ilvl, implicit, both mods with their rolls
+    expect(craftMatchScore(twin(24), crafted)).toBe(-1); // half its modifiers lost their roll
   });
 
   it("prefers the most complete match but never crosses base types", () => {
@@ -117,8 +118,74 @@ Item Level: 82
     );
     const pool = [item("a", base(25)), item("b", amulet)];
     // The amulet shares the modifier but not the base type; ilvl mismatch would also disqualify.
-    expect(matchResultToBases(result(25), pool).map((i) => i.id)).toEqual(["a"]);
-    expect(matchResultToBases(result(25), [item("c", base(25, 80))])).toEqual([]);
+    expect(matchResultToItems(result(25), pool).map((i) => i.id)).toEqual(["a"]);
+    expect(matchResultToItems(result(25), [item("c", base(25, 80))])).toEqual([]);
+  });
+});
+
+const boots = (prefix: string, suffix: string, rarity = "Magic", extra = "") =>
+  parseItemText(`Item Class: Boots
+Rarity: ${rarity}
+${rarity === "Rare" ? "Gale Stride\nSandsworn Sandals" : "Sandsworn Sandals"}
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Hellion's" (Tier: 2) — Speed }
+${prefix}
+{ Suffix Modifier "of the Kiln" (Tier: 1) — Elemental, Fire, Resistance }
+${suffix}
+${extra}`);
+
+const MS = "30% increased Movement Speed";
+const regaled = boots(
+  MS,
+  "+41(41-45)% to Fire Resistance",
+  "Rare",
+  `{ Suffix Modifier "of the Wind" (Tier: 3) — Attribute }
++24(21-24) to Dexterity`,
+);
+const exalted = boots(
+  MS,
+  "+41(41-45)% to Fire Resistance",
+  "Rare",
+  `{ Suffix Modifier "of the Wind" (Tier: 3) — Attribute }
++24(21-24) to Dexterity
+{ Prefix Modifier "Fortified" (Tier: 4) — Defences }
++60(52-70) to Evasion Rating`,
+);
+
+describe("magic bases from one trade search", () => {
+  // Both bases have the modifier the search asked for, rolled the same; only the other differs.
+  const a = () => item("a", boots(MS, "+41(41-45)% to Fire Resistance"), regaled);
+  const b = () => item("b", boots(MS, "+45(41-45)% to Fire Resistance"));
+
+  it("never take a rare that dropped half their modifiers", () => {
+    // The regal'd rare is already recorded on a; b shares the base, item level and movement speed.
+    expect(matchResultToItems(exalted, [b()])).toEqual([]);
+  });
+
+  it("send the rare pasted again after the exalts to the item it came from", () => {
+    expect(matchResultToItems(exalted, [a(), b()]).map((i) => i.id)).toEqual(["a"]);
+  });
+
+  it("still match after an essence took one modifier of several", () => {
+    const essenced = boots(
+      MS,
+      "+38(36-40)% to Cold Resistance",
+      "Rare",
+      `{ Suffix Modifier "of the Wind" (Tier: 3) — Attribute }
++24(21-24) to Dexterity
+{ Prefix Modifier "Fortified" (Tier: 4) — Defences }
++60(52-70) to Evasion Rating`,
+    );
+    const crafted = item("a", boots(MS, "+41(41-45)% to Fire Resistance"), exalted);
+    expect(matchResultToItems(essenced, [crafted, b()]).map((i) => i.id)).toEqual(["a"]);
+  });
+
+  it("know an old copy of an earlier capture when they see one", () => {
+    const it = { ...a(), result: exalted, resultHistory: [{ parsed: regaled, capturedAt: "" }] };
+    expect(isEarlierCapture(it, regaled)).toBe(true);
+    expect(isEarlierCapture(it, exalted)).toBe(false);
   });
 });
 
@@ -159,13 +226,13 @@ Item Level: 82
 describe("bulk-bought white bases", () => {
   it("are indistinguishable, so a transmuted one can go to any of them", () => {
     const pool = [item("a", white()), item("b", white()), item("c", white())];
-    const hits = matchResultToBases(transmuted, pool);
+    const hits = matchResultToItems(transmuted, pool);
     expect(hits).toHaveLength(3);
     expect(indistinguishableBases(hits)).toBe(true);
   });
 
   it("are told apart by sockets, so the user is asked", () => {
-    const hits = matchResultToBases(transmuted, [item("a", white()), item("b", white("S"))]);
+    const hits = matchResultToItems(transmuted, [item("a", white()), item("b", white("S"))]);
     expect(hits).toHaveLength(2);
     expect(indistinguishableBases(hits)).toBe(false);
   });
