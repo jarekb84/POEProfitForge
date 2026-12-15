@@ -34,13 +34,30 @@ export interface ProfitLine {
   asking: number;
 }
 
+/** A projection's two ends, in divines. */
+export interface ProjectedRange {
+  /** Every priced item sells at `floor` of its asking price. */
+  low: number;
+  /** Every priced item sells at its asking price: the ceiling. */
+  high: number;
+}
+
 /**
- * Where the line lands if every priced unsold item sells at its asking
- * price: profit + asking. Unpriced items count as selling for nothing, so
- * this is a ceiling on the priced ones only. Undefined while none is priced.
+ * `base` plus the asking prices, once at `floor` of them (0.5: half) and
+ * once in full. Only the asking prices scale: what was paid is spent either
+ * way, so the low end is never "half the profit" but half the sales.
  */
-export function projectedProfit(line: ProfitLine): number | undefined {
-  return line.priced > 0 ? line.profit + line.asking : undefined;
+export function projectRange(base: number, asking: number, floor: number): ProjectedRange {
+  return { low: base + asking * floor, high: base + asking };
+}
+
+/**
+ * Where the line lands if its priced unsold items sell, between `floor` of
+ * their asking prices and all of it. Unpriced items count as selling for
+ * nothing. Undefined while none is priced.
+ */
+export function projectedProfit(line: ProfitLine, floor: number): ProjectedRange | undefined {
+  return line.priced > 0 ? projectRange(line.profit, line.asking, floor) : undefined;
 }
 
 /** `now` only ages the unsold stock; every money figure is frozen. */

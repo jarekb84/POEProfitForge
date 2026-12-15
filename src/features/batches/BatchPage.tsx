@@ -1,3 +1,4 @@
+// One batch: its header (stage, variant, cost, sales, profit, projection), notes, and the stage at hand.
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
@@ -18,6 +19,7 @@ import { BatchTimes, VariantLabel } from "./BatchMeta";
 import { deleteBatch, updateBatch, useBatch } from "./batch.repo";
 import { CraftingStage } from "./CraftingStage";
 import { batchOneOffs } from "./materialSlots";
+import { ProjectedPill } from "./ProjectedPill";
 
 export function BatchPage({ batchId }: { batchId: string }) {
   const batch = useBatch(batchId);
@@ -146,6 +148,21 @@ function Header({
             total <MoneyText divine={totals.cost} size="lg" />
           </span>
         )}
+        {totals.sold > 0 && (
+          <span className="subtle" title="Sales (frozen at sale time)">
+            sold <MoneyText divine={totals.revenue} />
+          </span>
+        )}
+        {(totals.sold > 0 || totals.scrapped > 0) && (
+          <Pill
+            tone={totals.profit >= 0 ? "gain" : "loss"}
+            title="Sales less every cost in the batch, sold or not"
+          >
+            <MoneyText divine={totals.profit} signed tone="none" />{" "}
+            {totals.profit >= 0 ? "profit" : "loss"}
+          </Pill>
+        )}
+        <ProjectedPill line={totals} />
         <ConfirmButton
           className="btn btn--ghost btn--sm btn--danger"
           title="Delete this batch and its items"

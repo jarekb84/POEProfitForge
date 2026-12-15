@@ -22,6 +22,8 @@ export const SETTING_KEYS = {
   summaryReview: "summaryReview",
   /** The toolbox's display: names shown or not and their size, the converter row. */
   toolboxDisplay: "toolboxDisplay",
+  /** The low end of projected ranges, a percent of the asking price (`features/summary/projectionFloor.ts`). */
+  projectionFloor: "projectionFloor",
 } as const;
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {

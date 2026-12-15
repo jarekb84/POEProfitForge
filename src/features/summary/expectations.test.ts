@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExpectedPrice, Item } from "@/domain/entities";
 import { DIVINE } from "@/domain/money";
-import { askingRecord, projectUnsold } from "./expectations";
+import { askingRecord, projectionRange, projectUnsold } from "./expectations";
 
 const money = (divine: number) => ({ amount: divine, currency: DIVINE, divine, snapshotId: "s" });
 const ask = (...divines: number[]): ExpectedPrice[] =>
@@ -29,6 +29,9 @@ describe("projectUnsold", () => {
       unpriced: 1,
       unpricedCost: 4,
     });
+    // Half the asking prices (15) less the 10 sunk, up to all of them.
+    if (!p) throw new Error("no projection");
+    expect(projectionRange(p, 0.5)).toEqual({ low: 5, high: 20 });
   });
 
   it("has nothing to say while no unsold item has an asking price", () => {

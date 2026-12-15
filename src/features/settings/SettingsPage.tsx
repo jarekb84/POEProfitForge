@@ -1,3 +1,4 @@
+// Settings: league and prices, backup, grading weights, projections, about.
 import { useState } from "react";
 import { backupFileName, exportBackup, importBackup, resetAllData } from "@/db/backup";
 import { db } from "@/db/schema";
@@ -11,6 +12,7 @@ import { ConfirmButton } from "@/ui/inputs";
 import { PageTitle, Panel } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { GradingWeightsPanel } from "./GradingWeightsPanel";
+import { ProjectionsPanel } from "./ProjectionsPanel";
 
 export function SettingsPage() {
   const toast = useToast();
@@ -108,6 +110,8 @@ export function SettingsPage() {
       </div>
 
       <GradingWeightsPanel />
+
+      <ProjectionsPanel />
 
       <Panel title="About">
         <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>

@@ -75,6 +75,45 @@ export function MoneyText({
   );
 }
 
+/**
+ * A projection's two ends, "23.6 – 53.6 div": both in the denomination the
+ * larger would take, so one icon serves both. Sums across many moments, so
+ * at the current rates. Signed, only the low end carries its "+"; ends
+ * below zero read "−5 to −2", or "−2 to +4" across it. Ends that round
+ * alike show once.
+ */
+export function MoneyRange({
+  low,
+  high,
+  tone = "none",
+  size,
+  signed,
+}: {
+  low: number;
+  high: number;
+  tone?: "gain" | "loss" | "none";
+  size?: "lg" | "big";
+  signed?: boolean;
+}) {
+  const rates = useRates();
+  const larger = Math.abs(high) >= Math.abs(low) ? high : low;
+  const { currency } = formatDivine(larger, rates);
+  const lo = formatDivine(low, rates, { signed, currency });
+  const hi = formatDivine(high, rates, { signed, currency });
+  const below = lo.negative || hi.negative;
+  const hiText = signed && !below ? hi.text.replace(/^\+/, "") : hi.text;
+  const text = lo.amount === hi.amount ? hi.text : `${lo.text}${below ? " to " : " – "}${hiText}`;
+  return (
+    <span
+      className={`money ${size ? `money--${size}` : ""} ${tone === "none" ? "" : tone}`}
+      title={`${low.toFixed(4)} to ${high.toFixed(4)} div`}
+    >
+      <span className="num">{text}</span>
+      <CurrencyIcon currency={currency} size={size === "big" ? 28 : size === "lg" ? 24 : 18} />
+    </span>
+  );
+}
+
 function ratioTitle(divine: number, shownIn: CurrencyName, rates: Rates | undefined): string {
   const parts = [`${divine.toFixed(4)} div`];
   if (shownIn !== DIVINE && rates) {

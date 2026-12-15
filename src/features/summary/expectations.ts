@@ -6,6 +6,7 @@
 import type { Item } from "@/domain/entities";
 import { itemRevenue, itemTotalCost } from "@/domain/item";
 import { currentExpected, saleVsExpected } from "@/features/items/expected";
+import { type ProjectedRange, projectRange } from "./profit";
 
 export interface Projection {
   /** Unsold items with an asking price, and their asking prices' sum. */
@@ -48,6 +49,11 @@ export function projectUnsold(items: Iterable<Item>): Projection | undefined {
   if (p.priced === 0) return undefined;
   p.profit = p.asking - p.pricedCost;
   return p;
+}
+
+/** The unsold stock's profit, between `floor` of the asking prices and all of them. */
+export function projectionRange(p: Projection, floor: number): ProjectedRange {
+  return projectRange(-p.pricedCost, p.asking, floor);
 }
 
 export interface AskingRecord {

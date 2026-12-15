@@ -2,6 +2,8 @@
 import type { Item } from "@/domain/entities";
 import { itemProfit, itemTotalCost } from "@/domain/item";
 import { columnAmountText } from "@/domain/money";
+import { projectRange } from "@/features/summary/profit";
+import { useProjectionFloor } from "@/features/summary/projectionFloor";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 import { currentExpected } from "./expected";
@@ -12,6 +14,7 @@ import { currentExpected } from "./expected";
  * what it would make. Otherwise nothing.
  */
 export function OutcomePill({ item }: { item: Item }) {
+  const floor = useProjectionFloor();
   const profit = itemProfit(item);
   if (item.sale && profit !== undefined) {
     return (
@@ -27,11 +30,12 @@ export function OutcomePill({ item }: { item: Item }) {
   }
   const ask = item.scrapped ? undefined : currentExpected(item);
   if (!ask) return null;
-  const would = ask.price.divine - itemTotalCost(item);
+  const range = projectRange(-itemTotalCost(item), ask.price.divine, floor);
+  const div = (n: number) => `${n >= 0 ? "+" : "−"}${columnAmountText(Math.abs(n))} div`;
   return (
     <Pill
       tone="muted"
-      title={`Projected sale price (the asking price), not earned yet. Sold at it, this item would make ${would >= 0 ? "+" : "−"}${columnAmountText(Math.abs(would))} div.`}
+      title={`Projected sale price (the asking price), not earned yet. Sold at it, this item would make ${div(range.high)}; at ${Math.round(floor * 100)}% of it, ${div(range.low)}.`}
     >
       projected <MoneyAsPaid money={ask.price} />
     </Pill>

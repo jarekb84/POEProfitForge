@@ -178,10 +178,22 @@ describe("projectedProfit", () => {
     expect(line.priced).toBe(1);
     expect(line.asking).toBe(5);
     expect(line.profit).toBeCloseTo(-2);
-    expect(projectedProfit(line)).toBeCloseTo(3);
+    const range = projectedProfit(line, 0.5);
+    expect(range?.high).toBeCloseTo(3);
+    // Half the asking price, not half the profit: the cost is spent either way.
+    expect(range?.low).toBeCloseTo(0.5);
+  });
+
+  it("keeps the low end under the ceiling when the line is losing", () => {
+    const range = projectedProfit(
+      summarize([item({ baseDiv: 6, expected: asking(2) })]), // −6 now, asks 2
+      0.5,
+    );
+    expect(range?.high).toBeCloseTo(-4);
+    expect(range?.low).toBeCloseTo(-5);
   });
 
   it("is absent while nothing unsold has a price", () => {
-    expect(projectedProfit(summarize([item({ baseDiv: 1, soldDiv: 2 })]))).toBeUndefined();
+    expect(projectedProfit(summarize([item({ baseDiv: 1, soldDiv: 2 })]), 0.5)).toBeUndefined();
   });
 });
