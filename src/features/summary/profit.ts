@@ -6,6 +6,7 @@
 import type { Item } from "@/domain/entities";
 import { itemBaseCost, itemCraftCost, itemRevenue } from "@/domain/item";
 import { ratio } from "@/domain/money";
+import { currentExpected } from "@/features/items/expected";
 
 export interface ProfitLine {
   items: number;
@@ -28,6 +29,18 @@ export interface ProfitLine {
   avgDaysToSell: number | undefined;
   /** Average days the unsold items have waited so far — how stale the stock is. */
   avgUnsoldAgeDays: number | undefined;
+  /** Unsold items with an asking price, and those prices' sum. */
+  priced: number;
+  asking: number;
+}
+
+/**
+ * Where the line lands if every priced unsold item sells at its asking
+ * price: profit + asking. Unpriced items count as selling for nothing, so
+ * this is a ceiling on the priced ones only. Undefined while none is priced.
+ */
+export function projectedProfit(line: ProfitLine): number | undefined {
+  return line.priced > 0 ? line.profit + line.asking : undefined;
 }
 
 /** `now` only ages the unsold stock; every money figure is frozen. */
@@ -46,6 +59,8 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
     multiple: undefined,
     avgDaysToSell: undefined,
     avgUnsoldAgeDays: undefined,
+    priced: 0,
+    asking: 0,
   };
   let sellDays = 0;
   let unsoldDays = 0;
@@ -67,6 +82,11 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
     } else {
       line.unsold++;
       unsoldDays += itemAgeDays(it, now);
+      const ask = currentExpected(it);
+      if (ask) {
+        line.priced++;
+        line.asking += ask.price.divine;
+      }
     }
   }
   line.cost = line.baseCost + line.craftCost;

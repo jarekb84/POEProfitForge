@@ -1,7 +1,8 @@
+// Batch rows wherever batches are listed: number, stage, variant, items, cost, profit and what's projected.
 import { useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Craft, Variant } from "@/domain/entities";
-import type { ProfitLine } from "@/features/summary/profit";
+import { type ProfitLine, projectedProfit } from "@/features/summary/profit";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
@@ -128,6 +129,7 @@ export function BatchList({
                 {p.profit >= 0 ? "Profit" : "Loss"}
               </Pill>
             )}
+            {p && <ProjectedPill line={p} />}
             {b.notes && (
               <span className="lrow__meta dim" title={b.notes}>
                 notes
@@ -137,5 +139,23 @@ export function BatchList({
         );
       }}
     />
+  );
+}
+
+/**
+ * Where the batch lands if its priced stock sells at the asking prices:
+ * plain, not green, since none of it is earned yet.
+ */
+function ProjectedPill({ line }: { line: ProfitLine }) {
+  const projected = projectedProfit(line);
+  if (projected === undefined) return null;
+  const unpriced = line.unsold - line.priced;
+  return (
+    <Pill
+      tone="muted"
+      title={`If the ${line.priced} unsold item${line.priced === 1 ? "" : "s"} with an asking price sell at it${unpriced > 0 ? `; the ${unpriced} without one count as nothing` : ""}. A ceiling: prices slide the longer stock waits.`}
+    >
+      <MoneyText divine={projected} signed tone="none" /> projected
+    </Pill>
   );
 }

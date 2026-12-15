@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { parseItemText } from "@/domain/item-text/parse";
-import { dayKey, groupBy, itemWhen, summarize, weekKey } from "./profit";
+import { dayKey, groupBy, itemWhen, projectedProfit, summarize, weekKey } from "./profit";
 
 const base = parseItemText(
   "Item Class: Rings\nRarity: Normal\nTopaz Ring\n--------\nItem Level: 80\n",
@@ -157,5 +157,31 @@ describe("dayKey", () => {
   it("is the local calendar day, so a late-evening sale stays on its evening", () => {
     expect(dayKey(new Date(2026, 8, 23, 23, 30).toISOString())).toBe("2026-09-23");
     expect(dayKey(new Date(2026, 8, 24, 0, 10).toISOString())).toBe("2026-09-24");
+  });
+});
+
+describe("projectedProfit", () => {
+  const asking = (divine: number) => [
+    {
+      price: { amount: divine, currency: "Divine Orb", divine, snapshotId: "s" },
+      at: "2026-09-03T00:00:00Z",
+    },
+  ];
+
+  it("adds the unsold stock's asking prices to what the line made so far", () => {
+    const line = summarize([
+      item({ baseDiv: 1, craftDiv: 1, soldDiv: 3 }), // +1
+      item({ baseDiv: 1, craftDiv: 1, expected: asking(5) }), // −2 now, asks 5
+      item({ baseDiv: 1, craftDiv: 1 }), // −2, no price: sells for nothing
+      item({ baseDiv: 1, soldDiv: 2, expected: asking(9) }), // sold: its asking price is history
+    ]);
+    expect(line.priced).toBe(1);
+    expect(line.asking).toBe(5);
+    expect(line.profit).toBeCloseTo(-2);
+    expect(projectedProfit(line)).toBeCloseTo(3);
+  });
+
+  it("is absent while nothing unsold has a price", () => {
+    expect(projectedProfit(summarize([item({ baseDiv: 1, soldDiv: 2 })]))).toBeUndefined();
   });
 });

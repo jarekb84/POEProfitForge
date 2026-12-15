@@ -151,6 +151,9 @@
   min-width: 250px;
   flex: none;
 }
+.craft-cost > .pill {
+  margin-left: 6px;
+}
 .craft-actions {
   display: inline-flex;
   justify-content: flex-end;

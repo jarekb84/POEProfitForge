@@ -1,3 +1,4 @@
+// One item in the crafting stage: what it is, what went into it, what it cost, and how it sold or should.
 import type { Item, PriceSnapshot, Variant } from "@/domain/entities";
 import { itemActive } from "@/domain/item";
 import type { CurrencyName } from "@/domain/money";
@@ -6,9 +7,9 @@ import { ItemCostLine } from "@/features/items/ItemCost";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { applyMaterial, deleteItem, removeOneUnit, unscrapItem } from "@/features/items/item.repo";
+import { OutcomePill } from "@/features/items/OutcomePill";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
-import { MoneyAsPaid } from "@/ui/money";
 import { Island, ListRow, Pill } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { MaterialBar } from "./MaterialBar";
@@ -81,11 +82,6 @@ export function CraftRow({
           scrapped
         </Pill>
       )}
-      {item.sale && (
-        <Pill tone="gain" title={`Sold ${new Date(item.sale.soldAt).toLocaleString()}`}>
-          sold <MoneyAsPaid money={item.sale.price} />
-        </Pill>
-      )}
 
       <MaterialBar
         item={item}
@@ -99,6 +95,7 @@ export function CraftRow({
 
       <span className="lrow__meta craft-cost" title="Base cost + crafting cost">
         <ItemCostLine item={item} />
+        <OutcomePill item={item} />
         {!readOnly && !item.sale && (
           <Island
             className={`lrow__actions craft-actions ${(!item.result && !item.scrapped) || armed ? "lrow__actions--always" : ""}`}
