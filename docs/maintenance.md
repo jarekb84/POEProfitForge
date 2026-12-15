@@ -22,7 +22,7 @@ the revisit date.
 | What | Why | Revisit |
 |---|---|---|
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
-| Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. If it recurs, look at Vitest's runner resolution, not at the tests. | 2027-01-06 |
+| Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. A third time the same day, again on the first run straight after `npm run lint:fix` had rewritten files; the rerun passed. If it recurs, look at Vitest's runner resolution, not at the tests. | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
 | Vitest, TanStack Virtual, @types/react, Wrangler newer releases; Biome, Vite, knip, Playwright releases past the ones taken | Newer than ours, all under 30 days old. | 2026-12-22 |
 
