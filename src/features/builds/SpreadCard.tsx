@@ -254,16 +254,10 @@ function SpreadTierRow({ t }: { t: TierSpread }) {
           <span title={`Listings matched on ${shortDate(t.tier.listings.at)}`}>
             {formatListings(t.tier.listings)}
           </span>
-        ) : (
-          <span className="dim">—</span>
-        )}
+        ) : null}
       </td>
       <td className="r">
-        {t.priceDivine !== undefined ? (
-          <MoneyText divine={t.priceDivine} />
-        ) : (
-          <span className="dim">—</span>
-        )}
+        <MoneyText divine={t.priceDivine} />
       </td>
       <td className="r">
         {t.multiple !== undefined ? (
@@ -277,16 +271,12 @@ function SpreadTierRow({ t }: { t: TierSpread }) {
           >
             {t.observedLeague} · re-check
           </span>
-        ) : (
-          <span className="dim">—</span>
-        )}
+        ) : null}
       </td>
       <td className="r">
         {t.marginDivine !== undefined ? (
           <MoneyText divine={t.marginDivine} signed tone="auto" />
-        ) : (
-          "—"
-        )}
+        ) : null}
       </td>
       <td className={stalenessClass(t.observedAt)}>
         {t.observedAt ? shortDate(t.observedAt) : "never"}

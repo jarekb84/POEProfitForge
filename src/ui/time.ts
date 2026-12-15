@@ -43,6 +43,6 @@ const SHORT_DATE = new Intl.DateTimeFormat(undefined, { month: "short", day: "nu
 
 /** "Sep 27": a day, for "prices Sep 27" beside a figure. */
 export function shortDate(iso: string | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "";
   return SHORT_DATE.format(new Date(iso));
 }

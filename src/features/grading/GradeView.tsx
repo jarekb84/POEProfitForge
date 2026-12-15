@@ -139,7 +139,7 @@ export function GradeExplain({ grade }: { grade: GradeResult }) {
                   : "Class points; no build % entered"
               }
             >
-              {m.basePoints ?? "—"}
+              {m.basePoints}
             </td>
             <td className="r num">{m.tierFactor}</td>
             <td className="r gain num">{m.credit}</td>

@@ -174,9 +174,7 @@ export function TierRow({
           >
             {formatListings(tier.listings)}
           </span>
-        ) : (
-          <span className="dim">—</span>
-        )}
+        ) : null}
       </td>
       <td>
         {tier.observed && observedLeague ? (

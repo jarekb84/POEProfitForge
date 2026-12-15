@@ -38,7 +38,7 @@ export function PriceCells({
             className={`r price-cell ${c === shownIn ? "price-cell--lit" : ""}`}
             title={n === undefined ? "no price" : `${n} ${currencyAbbrev(c)}`}
           >
-            {n === undefined ? "—" : columnAmountText(n)}
+            {n === undefined ? "" : columnAmountText(n)}
           </Cell>
         );
       })}

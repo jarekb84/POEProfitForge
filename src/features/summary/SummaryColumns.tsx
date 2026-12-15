@@ -156,21 +156,17 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
         </Pill>
       </span>
       <span className="r">
-        {line.multiple !== undefined ? `${line.multiple.toFixed(2)}×` : <Dash />}
+        {line.multiple !== undefined ? `${line.multiple.toFixed(2)}×` : null}
       </span>
     </div>
   );
 }
 
 function Count({ n }: { n: number }) {
-  return <span className="r">{n > 0 ? n : <Dash />}</span>;
+  return <span className="r">{n > 0 ? n : null}</span>;
 }
 
-function Dash() {
-  return <span className="dim">—</span>;
-}
-
-/** "5h", "2.4d", "12d" — a dimmed dash when there is nothing to average. */
+/** "5h", "2.4d", "12d"; blank when there is nothing to average. */
 export function formatDays(days: number | undefined) {
-  return days === undefined ? <Dash /> : durationText(days);
+  return days === undefined ? null : durationText(days);
 }

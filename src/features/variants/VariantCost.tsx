@@ -158,7 +158,7 @@ function ShareRow({
       <td>{label}</td>
       <td className="r">{qty ?? ""}</td>
       <PriceCells divine={divine} rates={rates} />
-      <td className="r">{share === undefined ? "—" : `${Math.round(share * 100)}%`}</td>
+      <td className="r">{share === undefined ? "" : `${Math.round(share * 100)}%`}</td>
     </tr>
   );
 }

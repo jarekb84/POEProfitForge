@@ -49,7 +49,8 @@ export function MoneyText({
   const frozenAt = useSnapshot(at);
   // Until its snapshot loads (a warm, shared read) the current rates stand in.
   const rates = ratesProp ?? frozenAt?.rates ?? current;
-  if (divine === undefined || Number.isNaN(divine)) return <span className="dim">—</span>;
+  // No figure, no mark: a blank reads quieter than a dash.
+  if (divine === undefined || Number.isNaN(divine)) return null;
   const opts: FormatOptions = { signed, currency };
   const f = formatDivine(divine, rates, opts);
   const toneClass =

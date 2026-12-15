@@ -75,7 +75,7 @@ export function ClassPicker({
 
 /** "P → G" when the tier walked the class down; just the letter otherwise. */
 export function ClassCell({ m }: { m: GradeMatch }) {
-  if (!m.class) return <span className="dim">—</span>;
+  if (!m.class) return null;
   return (
     <span className="row" style={{ gap: 3 }}>
       <ClassMark cls={m.class} title={`Configured: ${m.class}`} />

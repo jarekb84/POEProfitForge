@@ -99,7 +99,7 @@ export function MaterialPrices({ currencies }: { currencies: CurrencyName[] }) {
   const snap = useLatestSnapshot(league);
   const [editing, setEditing] = useState(false);
   const materials = materialsOf(currencies);
-  if (materials.length === 0) return <span className="dim">—</span>;
+  if (materials.length === 0) return null;
   return (
     <>
       {materials.map((c) => (

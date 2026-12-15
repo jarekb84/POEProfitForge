@@ -206,13 +206,9 @@ function ItemTableRow({
               signed
               tone="auto"
             />
-          ) : (
-            "—"
-          )}
+          ) : null}
         </td>
-        <td className="r">
-          {ret !== undefined ? `${ret.toFixed(2)}×` : <span className="dim">—</span>}
-        </td>
+        <td className="r">{ret !== undefined ? `${ret.toFixed(2)}×` : null}</td>
         <td className="r">
           <span className="row" style={{ gap: 4, justifyContent: "flex-end" }}>
             <SpeedHint item={it} />
@@ -241,7 +237,7 @@ function ItemTableRow({
 function Asked({ item }: { item: Item }) {
   const history = item.expected ?? [];
   const first = history[0];
-  if (!first) return <span className="dim">—</span>;
+  if (!first) return null;
   return (
     <span title={history.map((h) => `${h.price.amount} ${h.price.currency}`).join(" → ")}>
       <MoneyAsPaid money={first.price} />
@@ -257,7 +253,7 @@ function Asked({ item }: { item: Item }) {
  */
 function VsAsked({ item }: { item: Item }) {
   const share = saleVsExpected(item);
-  if (share === undefined) return <span className="dim">—</span>;
+  if (share === undefined) return null;
   const pct = Math.round((share - 1) * 100);
   const tone = share < 0.75 ? "loss" : share > 1.1 ? "gain" : "dim";
   return (
