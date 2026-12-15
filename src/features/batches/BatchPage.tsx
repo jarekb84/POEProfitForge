@@ -5,23 +5,26 @@ import { basesPaid } from "@/domain/item";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { useItemsInBatch } from "@/features/items/item.repo";
 import { useLeagueView } from "@/features/league/lens";
+import { batchSections } from "@/features/prices/conversion";
+import { type ToolboxPage, useToolboxPage } from "@/features/prices/toolboxPage";
 import { summarize } from "@/features/summary/profit";
-import { useVariant } from "@/features/variants/variant.repo";
+import { useAllVariants, useVariant } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, Pill } from "@/ui/primitives";
 import { AcquisitionStage } from "./AcquisitionStage";
 import { BatchTimes, VariantLabel } from "./BatchMeta";
-import { BatchToolbox } from "./BatchToolbox";
 import { deleteBatch, updateBatch, useBatch } from "./batch.repo";
 import { CraftingStage } from "./CraftingStage";
+import { batchOneOffs } from "./materialSlots";
 
 export function BatchPage({ batchId }: { batchId: string }) {
   const batch = useBatch(batchId);
   const craft = useCraft(batch?.craftId);
   const variant = useVariant(batch?.variantId);
   const items = useItemsInBatch(batchId);
+  useBatchToolbox(batch, variant, items);
 
   if (!batch || !craft || !variant || !items) return <Empty title="Loading…" />;
 
@@ -35,18 +38,39 @@ export function BatchPage({ batchId }: { batchId: string }) {
           placeholder="How this run went — what hit, what it cost, what you'd do differently…"
         />
       </div>
-      <div className="with-toolbox">
-        <div className="with-toolbox__main">
-          {batch.stage === "acquisition" ? (
-            <AcquisitionStage batch={batch} craft={craft} variant={variant} items={items} />
-          ) : (
-            <CraftingStage batch={batch} craft={craft} variant={variant} items={items} />
-          )}
-        </div>
-        <BatchToolbox batch={batch} variant={variant} items={items} />
-      </div>
+      {batch.stage === "acquisition" ? (
+        <AcquisitionStage batch={batch} craft={craft} variant={variant} items={items} />
+      ) : (
+        <CraftingStage batch={batch} craft={craft} variant={variant} items={items} />
+      )}
     </>
   );
+}
+
+/**
+ * The batch's own toolbox sections: its variant, its one-offs, the craft's
+ * other variants, all at the batch's craft-time rates (the newest of its
+ * league before crafting starts).
+ */
+function useBatchToolbox(
+  batch: Batch | undefined,
+  variant: Variant | undefined,
+  items: Item[] | undefined,
+): void {
+  const variants = useAllVariants();
+  const page = useMemo((): ToolboxPage | undefined => {
+    if (!batch || !variant) return undefined;
+    const planned = [...variant.standard, ...variant.situational].map((e) => e.currency);
+    const others = (variants ?? []).filter(
+      (v) => v.craftId === batch.craftId && v.id !== variant.id && !v.archived,
+    );
+    return {
+      sections: batchSections(variant, batchOneOffs(items ?? [], planned), others),
+      snapshotId: batch.craftSnapshotId,
+      league: batch.league,
+    };
+  }, [batch, variant, variants, items]);
+  useToolboxPage(page);
 }
 
 function Header({

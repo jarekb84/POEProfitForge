@@ -9,7 +9,9 @@ import { useItemsForCraft } from "@/features/items/item.repo";
 import { LensBadge, SwitchBackButton } from "@/features/league/LeagueLens";
 import { batchesByLeague, batchesInLeague, itemsInBatches } from "@/features/league/league";
 import { useLeagueView } from "@/features/league/lens";
+import { craftSections } from "@/features/prices/conversion";
 import { PriceStrip } from "@/features/prices/PriceStrip";
+import { useToolboxPage } from "@/features/prices/toolboxPage";
 
 import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
 import { VariantsTab } from "@/features/variants/VariantsTab";
@@ -55,6 +57,12 @@ export function CraftPage({
   );
   const byBatch = useMemo(() => groupBy(items ?? [], (i) => i.batchId), [items]);
   const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
+  // The toolbox lists what this craft's variants use, while the page is open.
+  const toolbox = useMemo(
+    () => ({ sections: craftSections((variants ?? []).filter((v) => !v.archived)) }),
+    [variants],
+  );
+  useToolboxPage(toolbox);
   const lastLeague = useMemo(
     () => lastLeagueLine(allBatches ?? [], allItems ?? [], view.selected),
     [allBatches, allItems, view.selected],

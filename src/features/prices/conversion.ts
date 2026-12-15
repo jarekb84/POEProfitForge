@@ -1,7 +1,7 @@
 /**
  * The price toolbox's rows: which materials it lists, in what sections, and
  * what one of each is worth in exalts, chaos and divines at one snapshot's
- * rates. Pure; the table is ConversionTable.tsx.
+ * rates. Pure; the table is ConversionTable.tsx, the panel PriceToolbox.tsx.
  */
 import type { Variant } from "@/domain/entities";
 import { CHAOS, type CurrencyName, DIVINE, EXALTED, type Rates, rateOf } from "@/domain/money";
@@ -14,15 +14,43 @@ export interface ConversionSection {
   currencies: CurrencyName[];
 }
 
+/** The section the user keeps: always listed whole, wherever its materials also appear. */
+export const FAVORITES = "Favorites";
+
+type Plan = Pick<Variant, "standard" | "situational">;
+const planOf = (v: Plan) => [...v.standard, ...v.situational].map((e) => e.currency);
+
 /**
- * The three anchors, then this variant's plan, then what this batch used
- * outside it, then the craft's other variants' plans. A material appears
- * once, in the first section that has it; empty sections are left out.
+ * A batch's own sections: this variant's plan, what the batch used outside
+ * it, then the craft's other variants' plans.
  */
-export function conversionSections(
-  variant: Pick<Variant, "standard" | "situational">,
+export function batchSections(
+  variant: Plan,
   oneOffs: CurrencyName[],
-  others: Array<Pick<Variant, "standard" | "situational">>,
+  others: Plan[],
+): ConversionSection[] {
+  return [
+    { title: "This variant", currencies: planOf(variant) },
+    { title: "One-offs here", currencies: oneOffs },
+    { title: "Other variants", currencies: others.flatMap(planOf) },
+  ];
+}
+
+/** A craft page's section: every material its variants plan. */
+export function craftSections(variants: Plan[]): ConversionSection[] {
+  return [{ title: "This craft", currencies: variants.flatMap(planOf) }];
+}
+
+/**
+ * Everything the toolbox lists, in order: the three anchors, the page's
+ * sections, then the favorites. A material appears once, in the first
+ * section that has it, and empty sections are left out; favorites are the
+ * exception, listed whole (and always, even empty, so there is somewhere to
+ * add the first one).
+ */
+export function toolboxSections(
+  page: ConversionSection[],
+  favorites: CurrencyName[],
 ): ConversionSection[] {
   const seen = new Set<CurrencyName>();
   const take = (list: CurrencyName[]) =>
@@ -31,14 +59,10 @@ export function conversionSections(
       seen.add(c);
       return true;
     });
-  const plan = (v: Pick<Variant, "standard" | "situational">) =>
-    [...v.standard, ...v.situational].map((e) => e.currency);
-  return [
-    { title: "Currency", currencies: take([DIVINE, EXALTED, CHAOS]) },
-    { title: "This variant", currencies: take(plan(variant)) },
-    { title: "One-offs here", currencies: take(oneOffs) },
-    { title: "Other variants", currencies: take(others.flatMap(plan)) },
-  ].filter((s) => s.currencies.length > 0);
+  const listed = [{ title: "Currency", currencies: [DIVINE, EXALTED, CHAOS] }, ...page]
+    .map((s) => ({ ...s, currencies: take(s.currencies) }))
+    .filter((s) => s.currencies.length > 0);
+  return [...listed, { title: FAVORITES, currencies: [...new Set(favorites)] }];
 }
 
 /** What `divine` divines are in `currency`, at `rates`; undefined without a rate. */

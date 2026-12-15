@@ -7,8 +7,14 @@ export const SETTING_KEYS = {
   lastView: "lastView",
   /** The last league list from the price source (`features/league/catalogue.repo.ts`). */
   leagueCatalogue: "leagueCatalogue",
-  /** Whether the batch page's price toolbox is open (`features/batches/BatchToolbox.tsx`). */
+  /** Whether the price toolbox is open (`features/prices/PriceToolbox.tsx`), on every page. */
   priceToolbox: "priceToolbox",
+  /** The toolbox's favorite materials, in the order they were added. */
+  toolboxFavorites: "toolboxFavorites",
+  /** Titles of the toolbox sections folded away (while a page adds its own). */
+  toolboxFolded: "toolboxFolded",
+  /** How the toolbox shows a material's name: shown or not, and its size. */
+  toolboxDisplay: "toolboxDisplay",
 } as const;
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {

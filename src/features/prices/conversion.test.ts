@@ -1,26 +1,41 @@
 // The price toolbox lists each material once and converts at one snapshot's rates.
 import { describe, expect, it } from "vitest";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
-import { amountIn, conversionSections } from "./conversion";
+import { amountIn, batchSections, FAVORITES, toolboxSections } from "./conversion";
 
 const plan = (standard: string[], situational: string[] = []) => ({
   standard: standard.map((currency) => ({ currency, qty: 1 })),
   situational: situational.map((currency) => ({ currency, qty: 1 })),
 });
 
-describe("conversionSections", () => {
+describe("toolboxSections", () => {
   it("lists the anchors, the plan, the one-offs, then other variants, each material once", () => {
-    const sections = conversionSections(
-      plan(["Regal Orb", "Exalted Orb"], ["Greater Rune of Leadership"]),
-      ["Divine Orb", "Preserved Rib"],
-      [plan(["Regal Orb", "Essence of Ice"]), plan([], ["Preserved Rib"])],
+    const sections = toolboxSections(
+      batchSections(
+        plan(["Regal Orb", "Exalted Orb"], ["Greater Rune of Leadership"]),
+        ["Divine Orb", "Preserved Rib"],
+        [plan(["Regal Orb", "Essence of Ice"]), plan([], ["Preserved Rib"])],
+      ),
+      [],
     );
     expect(sections).toEqual([
       { title: "Currency", currencies: [DIVINE, EXALTED, CHAOS] },
       { title: "This variant", currencies: ["Regal Orb", "Greater Rune of Leadership"] },
       { title: "One-offs here", currencies: ["Preserved Rib"] },
       { title: "Other variants", currencies: ["Essence of Ice"] },
+      { title: FAVORITES, currencies: [] },
     ]);
+  });
+
+  it("keeps the favorites whole, even what a section above already lists", () => {
+    const sections = toolboxSections(batchSections(plan(["Regal Orb"]), [], []), [
+      "Regal Orb",
+      "Perfect Essence of the Mind",
+    ]);
+    expect(sections.at(-1)).toEqual({
+      title: FAVORITES,
+      currencies: ["Regal Orb", "Perfect Essence of the Mind"],
+    });
   });
 });
 

@@ -179,5 +179,16 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await expect(tile("Profit")).toContainText("+11");
   await expect(tile("Cost")).toContainText(/9.*bases 5.*materials 4/);
 
+  // The toolbox is on every page; away from a batch it is the favorites.
+  await page.getByRole("button", { name: "Prices", exact: true }).click();
+  const favorite = page.locator("input[placeholder='Add a favorite…']");
+  await favorite.fill("regal orb");
+  await expect(page.locator(".popover__item").first()).toContainText("Regal Orb");
+  await favorite.press("Enter");
+  await expect(page.locator(".conv tr", { hasText: "Regal Orb" })).toContainText(
+    /4\s*0\.2\s*0\.01/,
+  );
+  await page.getByRole("button", { name: "Close prices" }).click();
+
   expect(errors, "no page errors").toEqual([]);
 });

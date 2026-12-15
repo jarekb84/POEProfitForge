@@ -3,6 +3,7 @@ import {
   anchorsOf,
   CHAOS,
   CHAOS_BAND_DIVINE,
+  columnAmountText,
   DIVINE,
   denominationFor,
   EXALTED,
@@ -208,5 +209,25 @@ describe("resolveRateEntries", () => {
     );
     expect(rates).toEqual({});
     expect(missing).toEqual([EXALTED, "Omen of Whittling"]);
+  });
+});
+
+describe("columnAmountText", () => {
+  it("keeps at most two decimals, fewer as the number grows", () => {
+    expect(columnAmountText(0.0733)).toBe("0.07");
+    expect(columnAmountText(0.158)).toBe("0.16");
+    expect(columnAmountText(4)).toBe("4");
+    expect(columnAmountText(0.2)).toBe("0.2");
+    expect(columnAmountText(12.345)).toBe("12.3");
+    expect(columnAmountText(156.25)).toBe("156");
+    expect(columnAmountText(1234)).toBe("1,234");
+  });
+
+  it("never shows something worth anything as nothing", () => {
+    // An exalt in divines at 1 div = 165 ex.
+    expect(columnAmountText(0.00607)).toBe("0.01");
+    expect(columnAmountText(0.0004)).toBe("0.01");
+    expect(columnAmountText(0)).toBe("0");
+    expect(columnAmountText(-0.003)).toBe("-0.01");
   });
 });

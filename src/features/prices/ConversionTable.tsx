@@ -1,48 +1,60 @@
 // Every listed material's unit price in exalts, chaos and divines side by side, plus a converter.
-import { Fragment, useState } from "react";
-import {
-  CHAOS,
-  type CurrencyName,
-  currencyAbbrev,
-  EXALTED,
-  formatDivine,
-  type Money,
-  type Rates,
-  rateOf,
-} from "@/domain/money";
+import { type CSSProperties, Fragment, useState } from "react";
+import { CHAOS, type CurrencyName, EXALTED, type Money, type Rates, rateOf } from "@/domain/money";
+import { HoverTip } from "@/ui/HoverTip";
+import { IconChevron, IconPlus, IconX } from "@/ui/icons";
 import { MoneyInput } from "@/ui/money";
 import { CurrencyIcon } from "@/ui/primitives";
-import { amountIn, COLUMNS, type ConversionSection } from "./conversion";
+import { CurrencySearch } from "./CurrencySearch";
+import { COLUMNS, type ConversionSection, FAVORITES } from "./conversion";
+import { PriceCells, PriceHeads } from "./PriceColumns";
 
-const SIG = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
+/** How a material's name shows: the icon is the main cue, the name its fallback. */
+export interface NameDisplay {
+  names: boolean;
+  /** Font size in px. */
+  size: number;
+}
 
 /**
  * One row per material, one column per currency: the same price read three
  * ways, so a rib listed in chaos and a rune listed in exalts compare at a
  * glance. The cell in the denomination the rest of the app would state it
- * in is lit. The first row converts any amount typed into it.
+ * in is lit. The first row converts any amount typed into it. Hovering an
+ * icon names it at once; the favorites section takes additions at its foot.
  */
 export function ConversionTable({
   sections,
   rates,
+  display,
+  favorites,
+  onFavorite,
+  folded,
+  onFold,
 }: {
   sections: ConversionSection[];
   rates: Rates | undefined;
+  display: NameDisplay;
+  favorites: CurrencyName[];
+  onFavorite: (currency: CurrencyName, keep: boolean) => void;
+  /** Section titles folded away; absent when nothing folds (a page with no sections of its own). */
+  folded: string[] | undefined;
+  onFold: (title: string) => void;
 }) {
   const [typed, setTyped] = useState<Money>({ amount: 0, currency: CHAOS });
   const typedRate = rates ? rateOf(rates, typed.currency) : undefined;
   const typedDivine =
     typed.amount > 0 && typedRate !== undefined ? typed.amount * typedRate : undefined;
+  const span = COLUMNS.length + 1;
   return (
-    <table className="table table--compact conv">
+    <table
+      className="table table--compact conv"
+      style={{ "--conv-name-size": `${display.size}px` } as CSSProperties}
+    >
       <thead>
         <tr>
           <th />
-          {COLUMNS.map((c) => (
-            <th key={c} className="r" title={c}>
-              <CurrencyIcon currency={c} size={16} />
-            </th>
-          ))}
+          <PriceHeads />
         </tr>
       </thead>
       <tbody>
@@ -56,46 +68,105 @@ export function ConversionTable({
               choices={[CHAOS, EXALTED, ...COLUMNS.filter((c) => c !== CHAOS && c !== EXALTED)]}
             />
           </td>
-          <Cells divine={typedDivine} rates={rates} />
+          <PriceCells divine={typedDivine} rates={rates} lit />
         </tr>
-        {sections.map((s) => (
-          <Fragment key={s.title}>
-            <tr className="conv__section">
-              <td colSpan={COLUMNS.length + 1}>{s.title}</td>
-            </tr>
-            {s.currencies.map((c) => (
-              <tr key={c}>
-                <td className="conv__name" title={c}>
-                  <CurrencyIcon currency={c} size={18} />
-                  <span>{c}</span>
+        {sections.map((s) => {
+          const foldable = folded !== undefined && s.title !== "Currency";
+          const isFolded = foldable && folded.includes(s.title);
+          const isFavorites = s.title === FAVORITES;
+          return (
+            <Fragment key={s.title}>
+              <tr className="conv__section">
+                <td colSpan={span}>
+                  {foldable ? (
+                    <button
+                      type="button"
+                      className={`conv__fold ${isFolded ? "" : "conv__fold--open"}`}
+                      onClick={() => onFold(s.title)}
+                      aria-expanded={!isFolded}
+                    >
+                      <IconChevron /> {s.title}
+                      {isFolded && <span className="dim"> · {s.currencies.length}</span>}
+                    </button>
+                  ) : (
+                    s.title
+                  )}
                 </td>
-                <Cells divine={rates ? rateOf(rates, c) : undefined} rates={rates} />
               </tr>
-            ))}
-          </Fragment>
-        ))}
+              {!isFolded &&
+                s.currencies.map((c) => (
+                  <tr key={c} className="conv__row">
+                    <td className="conv__name">
+                      <HoverTip label={c} className="conv__icon">
+                        <CurrencyIcon currency={c} size={18} title="" />
+                      </HoverTip>
+                      {display.names && <span className="conv__label">{c}</span>}
+                      <FavoriteToggle
+                        currency={c}
+                        inFavorites={isFavorites}
+                        isFavorite={favorites.includes(c)}
+                        onFavorite={onFavorite}
+                      />
+                    </td>
+                    <PriceCells divine={rates ? rateOf(rates, c) : undefined} rates={rates} lit />
+                  </tr>
+                ))}
+              {isFavorites && !isFolded && (
+                <tr className="conv__add">
+                  <td colSpan={span}>
+                    <CurrencySearch
+                      exclude={favorites}
+                      rates={rates}
+                      placeholder="Add a favorite…"
+                      width={200}
+                      onPick={(c) => onFavorite(c, true)}
+                    />
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          );
+        })}
       </tbody>
     </table>
   );
 }
 
-function Cells({ divine, rates }: { divine: number | undefined; rates: Rates | undefined }) {
-  const lit: CurrencyName | undefined =
-    divine !== undefined ? formatDivine(divine, rates).currency : undefined;
+/** On hover: × takes a favorite out; + puts any other material in. */
+function FavoriteToggle({
+  currency,
+  inFavorites,
+  isFavorite,
+  onFavorite,
+}: {
+  currency: CurrencyName;
+  inFavorites: boolean;
+  isFavorite: boolean;
+  onFavorite: (currency: CurrencyName, keep: boolean) => void;
+}) {
+  if (inFavorites) {
+    return (
+      <button
+        type="button"
+        className="btn btn--ghost btn--sm btn--icon conv__act"
+        title="Remove from favorites"
+        aria-label={`Remove ${currency} from favorites`}
+        onClick={() => onFavorite(currency, false)}
+      >
+        <IconX />
+      </button>
+    );
+  }
+  if (isFavorite) return null;
   return (
-    <>
-      {COLUMNS.map((c) => {
-        const n = divine === undefined ? undefined : amountIn(divine, c, rates);
-        return (
-          <td
-            key={c}
-            className={`r ${c === lit ? "conv__lit" : "dim"}`}
-            title={n === undefined ? "" : `${n} ${currencyAbbrev(c)}`}
-          >
-            {n === undefined ? "—" : SIG.format(n)}
-          </td>
-        );
-      })}
-    </>
+    <button
+      type="button"
+      className="btn btn--ghost btn--sm btn--icon conv__act"
+      title="Add to favorites"
+      aria-label={`Add ${currency} to favorites`}
+      onClick={() => onFavorite(currency, true)}
+    >
+      <IconPlus />
+    </button>
   );
 }

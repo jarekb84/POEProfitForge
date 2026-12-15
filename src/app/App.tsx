@@ -7,6 +7,7 @@ import { InventoryPage } from "@/features/inventory/InventoryPage";
 import { refreshLeagueCatalogue } from "@/features/league/catalogue.repo";
 import { LeagueLensControl } from "@/features/league/LeagueLens";
 import { refreshIfStale } from "@/features/prices/market";
+import { PriceToolbox } from "@/features/prices/PriceToolbox";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { getSetting, SETTING_KEYS, setSetting, useLeague } from "@/features/settings/settings.repo";
 import { SummaryPage } from "@/features/summary/SummaryPage";
@@ -24,8 +25,11 @@ export function App() {
       <div className="app">
         <Rail route={route} />
         <main className="content" data-scroll-root>
-          <div className="page">
-            <Page route={route} />
+          <div className="page with-toolbox">
+            <div className="with-toolbox__main">
+              <Page route={route} />
+            </div>
+            <PriceToolbox />
           </div>
         </main>
       </div>

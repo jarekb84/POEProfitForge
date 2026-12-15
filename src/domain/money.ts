@@ -233,6 +233,28 @@ function numberText(n: number): string {
   return NUMBER_FORMAT.format(n);
 }
 
+// Column amounts taper: two decimals below 10, one below 100, none above.
+const COLUMN_FORMATS = [0, 1, 2].map(
+  (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: d }),
+);
+
+/**
+ * A number in a column whose currency the heading states: the price
+ * toolbox, a plan's prices, the cost breakdown. At most two decimals, fewer
+ * as it grows ("0.07", "12.5", "156"), so three columns sit side by side.
+ * Something worth anything never reads as nothing: below 0.01 it rounds up
+ * to "0.01". The exact figure belongs in the cell's hover.
+ */
+export function columnAmountText(n: number): string {
+  if (!Number.isFinite(n)) return "?";
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  if (abs === 0) return "0";
+  if (abs < 0.01) return `${sign}0.01`;
+  const decimals = abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
+  return `${sign}${COLUMN_FORMATS[decimals]?.format(abs)}`;
+}
+
 /** Short label for a currency, used only where an icon cannot be shown (titles, exports). */
 export function currencyAbbrev(currency: CurrencyName): string {
   switch (currency) {

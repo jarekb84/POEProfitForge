@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
- * A page's right-hand toolbox (the batch page's prices): a folded tab, or a
+ * The right-hand price toolbox, on every page: a folded tab, or a
  * sticky panel beside the content. Open, the page widens to make room.
  * ------------------------------------------------------------------------- */
 
@@ -15,12 +15,27 @@
 .page:has(.toolbox) {
   max-width: 1620px;
 }
+/* Folded, the tab takes its own strip: the content keeps the page's width. */
+.page:has(.toolbox-tab) {
+  max-width: 1326px;
+}
 
 .toolbox {
   position: sticky;
   top: 12px;
   width: 372px;
   padding: 12px 14px;
+}
+/* Names off: icons and numbers only, and the page gets the room back. */
+.toolbox--icons {
+  width: 252px;
+}
+.toolbox__display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
 }
 
 .toolbox-tab {
@@ -53,18 +68,37 @@
 .conv th {
   padding: 3px 5px;
 }
+.conv .price-cell {
+  color: var(--text-dim);
+}
 .conv__name {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 156px;
+}
+.conv__icon {
+  display: inline-flex;
+  flex: none;
+}
+/* The icon is the cue, the name its fallback: small, and wrapping rather
+   than truncating ("Greater Rune of …" twice tells nothing apart). */
+.conv__label {
+  font-size: var(--conv-name-size, 11.5px);
+  line-height: 1.2;
+}
+.conv__act {
+  margin-left: auto;
+  opacity: 0;
+}
+.conv__row:hover .conv__act,
+.conv__act:focus-visible {
+  opacity: 1;
 }
 .conv__typed .input--num {
   width: 60px;
 }
-/* Names wrap rather than truncate: "Greater Rune of …" twice tells nothing apart. */
-.conv__name span {
-  line-height: 1.25;
+.conv__typed td {
+  border-bottom: 1px solid var(--line-strong);
 }
 .conv__section td {
   padding-top: 10px;
@@ -73,10 +107,50 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.conv__lit {
+.conv__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.conv__fold svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.15s;
+}
+.conv__fold--open svg {
+  transform: rotate(90deg);
+}
+.conv__fold:hover {
+  color: var(--gold-bright);
+}
+.conv__add td {
+  padding-top: 4px;
+}
+
+/* The same worth in ex, c and div. Lit: the denomination the app would use. */
+.price-cell--lit {
   color: var(--text-strong);
   font-weight: 600;
 }
-.conv__typed td {
-  border-bottom: 1px solid var(--line-strong);
+.conv .price-cell--lit {
+  color: var(--text-strong);
+}
+/* A plan row's prices: quiet, small, the same width on every row. */
+.price-cols {
+  display: inline-flex;
+  flex: none;
+}
+.price-cols .price-cell {
+  width: 50px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
