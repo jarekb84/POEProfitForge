@@ -4,6 +4,7 @@ import type { Batch, Item } from "@/domain/entities";
 import { MoneyText } from "@/ui/money";
 import { ListRow } from "@/ui/primitives";
 import { costComposition } from "./analytics";
+import { askingRecord } from "./expectations";
 import { ItemTable } from "./ItemTable";
 import type { ProfitLine } from "./profit";
 import { ScoreDistribution } from "./ScoreDistribution";
@@ -38,6 +39,7 @@ export function GroupRow({
 
 function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; batch?: Batch }) {
   const comp = costComposition(items);
+  const asked = askingRecord(items);
   return (
     <div className="stack">
       <div className="row row--wrap" style={{ gap: 18 }}>
@@ -50,6 +52,15 @@ function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; 
         {line.scrapped > 0 && (
           <span className="subtle" title="Cost of the scrapped items — already inside the loss">
             {line.scrapped} scrapped · lost <MoneyText divine={line.scrappedCost} tone="loss" />
+          </span>
+        )}
+        {asked && (
+          <span
+            className="subtle"
+            title="Each sale against the price first asked for it, averaged over the items that had one"
+          >
+            sold at {Math.round(asked.avgShare * 100)}% of the first asking price on average (
+            {asked.count} item{asked.count === 1 ? "" : "s"}, {asked.near} within 10%)
           </span>
         )}
         {batch && (

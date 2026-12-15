@@ -188,6 +188,9 @@ test("craft → batch → base → plan → result → sale → profit", async (
     page.locator(".tile", { has: page.getByText(label, { exact: true }) });
   await expect(tile("Profit")).toContainText("+11");
   await expect(tile("Cost")).toContainText(/9.*bases 5.*materials 4/);
+  // The sale against the price first asked: 20 of 25 ex is −20%.
+  await page.locator(".lrow__main").first().click();
+  await expect(page.locator("tr.items__row").first()).toContainText("−20%");
 
   // The toolbox is on every page; away from a batch it is the favorites.
   await page.getByRole("button", { name: "Prices", exact: true }).click();

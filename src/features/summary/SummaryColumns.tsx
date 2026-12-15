@@ -26,8 +26,8 @@ export type GroupColumn =
   | "scrapped"
   | "revenue"
   | "cost"
-  | "return"
-  | "profit";
+  | "profit"
+  | "return";
 
 export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
   name: (g) => g.name,
@@ -39,8 +39,8 @@ export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
   scrapped: (g) => g.line.scrapped,
   revenue: (g) => g.line.revenue,
   cost: (g) => g.line.cost,
-  return: (g) => g.line.multiple,
   profit: (g) => g.line.profit,
+  return: (g) => g.line.multiple,
 };
 
 /** Column heads, aligned with `SummaryCells` through the shared `.sumgrid` template. */
@@ -97,6 +97,9 @@ export function SummaryHeader({
           <SortHeader label="Cost" column="cost" {...head} />
         </span>
         <span className="r">
+          <SortHeader label="Profit" column="profit" {...head} />
+        </span>
+        <span className="r">
           <SortHeader
             label="Return"
             column="return"
@@ -104,15 +107,16 @@ export function SummaryHeader({
             {...head}
           />
         </span>
-        <span className="r">
-          <SortHeader label="Profit" column="profit" {...head} />
-        </span>
       </div>
     </div>
   );
 }
 
-/** One group's figures, a value per column — the header carries the words. */
+/**
+ * One group's figures, a value per column — the header carries the words.
+ * Revenue − cost = profit reads left to right: a minus sits between the
+ * first two (unsold stock is cost with no revenue yet), then the return.
+ */
 export function SummaryCells({ label, line }: { label: string; line: ProfitLine }) {
   const st = sellThrough(line) ?? 0;
   const scrapShare = line.items > 0 ? line.scrapped / line.items : 0;
@@ -139,16 +143,16 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
       <span className="r sumgrid__money">
         <MoneyText divine={line.revenue} />
       </span>
-      <span className="r sumgrid__money">
+      <span className="r sumgrid__money sumgrid__minus">
         <MoneyText divine={line.cost} />
-      </span>
-      <span className="r">
-        {line.multiple !== undefined ? `${line.multiple.toFixed(2)}×` : <Dash />}
       </span>
       <span className="r">
         <Pill tone={line.profit >= 0 ? "gain" : "loss"}>
           <MoneyText divine={line.profit} signed tone="none" />
         </Pill>
+      </span>
+      <span className="r">
+        {line.multiple !== undefined ? `${line.multiple.toFixed(2)}×` : <Dash />}
       </span>
     </div>
   );

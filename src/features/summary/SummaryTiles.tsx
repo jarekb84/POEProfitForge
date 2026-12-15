@@ -1,15 +1,19 @@
-// The summary's headline tiles: revenue, cost, profit, unsold stock, losing groups.
+// The summary's headline tiles: revenue, cost, profit, unsold stock, its projection, losing groups.
 import { MoneyText } from "@/ui/money";
+import type { Projection } from "./expectations";
 import type { ProfitLine } from "./profit";
 import { formatDays } from "./SummaryColumns";
 
 /** One league's totals as big figures, each with a line of context under it. */
 export function SummaryTiles({
   total,
+  projection,
   losses,
   groups,
 }: {
   total: ProfitLine;
+  /** The unsold stock at its asking prices; absent until one has a price. */
+  projection: Projection | undefined;
   /** Groups that lost money, of `groups`. */
   losses: number;
   groups: number;
@@ -39,11 +43,7 @@ export function SummaryTiles({
         text={String(total.unsold)}
         sub={
           <>
-            {total.unsold > 0 ? (
-              <>waiting {formatDays(total.avgUnsoldAgeDays)} on average</>
-            ) : (
-              "all sold"
-            )}
+            {total.unsold > 0 ? <>avg {formatDays(total.avgUnsoldAgeDays)} old</> : "all sold"}
             {total.scrapped > 0 && (
               <>
                 {" "}
@@ -54,10 +54,39 @@ export function SummaryTiles({
           </>
         }
       />
+      {projection && <ProjectionTile p={projection} />}
       {losses > 0 && (
         <Tile label="Losing groups" text={String(losses)} tone="loss" sub={`of ${groups}`} />
       )}
     </div>
+  );
+}
+
+/**
+ * The best case for the stock still for sale: what it makes if every priced
+ * item sells at its asking price. Prices slide the longer stock waits, so
+ * this is a ceiling; the hover says so. Asked − sunk = the big figure.
+ */
+function ProjectionTile({ p }: { p: Projection }) {
+  return (
+    <Tile
+      label="Projected"
+      title="Best case: every unsold item with an asking price sells at it. Prices slide the longer stock waits, so read this as a ceiling."
+      divine={p.profit}
+      tone={p.profit >= 0 ? "gain" : "loss"}
+      signed
+      sub={
+        <>
+          <MoneyText divine={p.asking} /> asked − <MoneyText divine={p.pricedCost} /> sunk
+          {p.unpriced > 0 && (
+            <span title="Unsold items with no asking price: left out of the projection">
+              {" "}
+              · {p.unpriced} unpriced (<MoneyText divine={p.unpricedCost} />)
+            </span>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -68,6 +97,7 @@ function Tile({
   sub,
   tone,
   signed,
+  title,
 }: {
   label: string;
   divine?: number;
@@ -75,9 +105,10 @@ function Tile({
   sub?: React.ReactNode;
   tone?: "gain" | "loss";
   signed?: boolean;
+  title?: string;
 }) {
   return (
-    <div className={`tile ${tone ? `tile--${tone}` : ""}`}>
+    <div className={`tile ${tone ? `tile--${tone}` : ""}`} title={title}>
       <div className="tile__label">{label}</div>
       {divine !== undefined ? (
         <MoneyText divine={divine} size="big" tone={tone ?? "none"} signed={signed} />

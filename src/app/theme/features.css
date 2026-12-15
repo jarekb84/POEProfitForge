@@ -236,7 +236,7 @@
 /* Summary rows: a column grid shared by the header and every row, so the
  * figures line up vertically without turning the rows into a spreadsheet. */
 .sumgrid {
-  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 84px 84px 56px 92px;
+  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 84px 84px 92px 56px;
   display: grid;
   grid-template-columns: var(--sum-cols);
   column-gap: 12px;
@@ -261,9 +261,19 @@
 .sumgrid__money {
   color: var(--text-muted);
 }
+/* Revenue − cost: the minus in the gap between the two columns. */
+.sumgrid__minus {
+  position: relative;
+}
+.sumgrid__minus::before {
+  content: "−";
+  position: absolute;
+  left: -9px;
+  color: var(--text-dim);
+}
 @media (max-width: 1180px) {
   .sumgrid {
-    --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 56px 92px;
+    --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 92px 56px;
   }
   .sumgrid__money {
     display: none;

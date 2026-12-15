@@ -1,4 +1,4 @@
-// A summary group's items, one sortable row each: cost, sale, profit, days; a row opens into the dossier.
+// A summary group's items, one sortable row each: cost, asked, sale, profit, return, days; opens into the dossier.
 import { useState } from "react";
 import type { Item } from "@/domain/entities";
 import {
@@ -9,7 +9,9 @@ import {
   itemTotalCost,
 } from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
+import { ratio } from "@/domain/money";
 import { GradePill } from "@/features/grading/GradeView";
+import { firstExpected, saleVsExpected } from "@/features/items/expected";
 import { BasePaid } from "@/features/items/ItemCost";
 import { ItemDossier } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
@@ -27,15 +29,29 @@ function itemDays(it: Item): { days: number | undefined; waiting: boolean } {
   return { days: itemAgeDays(it), waiting: true };
 }
 
-type ItemColumn = "item" | "grade" | "base" | "craft" | "total" | "soldFor" | "profit" | "days";
+type ItemColumn =
+  | "item"
+  | "grade"
+  | "base"
+  | "craft"
+  | "total"
+  | "asked"
+  | "soldFor"
+  | "vsAsked"
+  | "profit"
+  | "return"
+  | "days";
 const ITEM_SORTERS: Sorters<Item, ItemColumn> = {
   item: (it) => displayName(it.result ?? it.base),
   grade: (it) => it.grade?.score,
   base: itemBaseCost,
   craft: itemCraftCost,
   total: itemTotalCost,
+  asked: (it) => firstExpected(it)?.price.divine,
   soldFor: (it) => it.sale?.price.divine,
+  vsAsked: saleVsExpected,
   profit: itemProfit,
+  return: itemReturn,
   days: (it) => itemDays(it).days,
 };
 
@@ -65,10 +81,34 @@ export function ItemTable({ items }: { items: Item[] }) {
             <SortHeader label="Total" column="total" {...head} />
           </th>
           <th className="r">
+            <SortHeader
+              label="Asked"
+              column="asked"
+              title="The first asking price you set (Expect, on the opened item)"
+              {...head}
+            />
+          </th>
+          <th className="r">
             <SortHeader label="Sold for" column="soldFor" {...head} />
           </th>
           <th className="r">
+            <SortHeader
+              label="vs asked"
+              column="vsAsked"
+              title="The sale against the first asking price: −40% sold for 60% of it"
+              {...head}
+            />
+          </th>
+          <th className="r">
             <SortHeader label="Profit" column="profit" {...head} />
+          </th>
+          <th className="r">
+            <SortHeader
+              label="Return"
+              column="return"
+              title="Sale ÷ cost: 2× means every divine spent came back twice"
+              {...head}
+            />
           </th>
           <th className="r">
             <SortHeader
@@ -81,7 +121,7 @@ export function ItemTable({ items }: { items: Item[] }) {
         </tr>
       </thead>
       <VirtualList
-        table={{ columns: 9 }}
+        table={{ columns: COLUMNS }}
         items={sorted}
         getKey={itemKey}
         estimateSize={33}
@@ -98,6 +138,12 @@ export function ItemTable({ items }: { items: Item[] }) {
 }
 
 const itemKey = (it: Item) => it.id;
+const COLUMNS = 12;
+
+/** Sale ÷ cost for a sold item; nothing to say before it sells. */
+function itemReturn(it: Item): number | undefined {
+  return it.sale ? ratio(it.sale.price.divine, itemTotalCost(it)) : undefined;
+}
 
 function ItemTableRow({
   item: it,
@@ -111,6 +157,7 @@ function ItemTableRow({
   const cost = itemTotalCost(it);
   const profit = itemProfit(it);
   const { days, waiting } = itemDays(it);
+  const ret = itemReturn(it);
   return (
     <>
       <tr className={`items__row ${open ? "items__row--open" : ""}`} onClick={onToggle}>
@@ -138,11 +185,17 @@ function ItemTableRow({
           </b>
         </td>
         <td className="r">
+          <Asked item={it} />
+        </td>
+        <td className="r">
           {it.sale ? (
             <MoneyAsPaid money={it.sale.price} />
           ) : (
             <span className="dim">{it.scrapped ? "scrapped" : "unsold"}</span>
           )}
+        </td>
+        <td className="r">
+          <VsAsked item={it} />
         </td>
         <td className="r">
           {profit !== undefined ? (
@@ -157,6 +210,9 @@ function ItemTableRow({
           )}
         </td>
         <td className="r">
+          {ret !== undefined ? `${ret.toFixed(2)}×` : <span className="dim">—</span>}
+        </td>
+        <td className="r">
           {waiting ? (
             <span className="dim" title="Waiting so far">
               {formatDays(days)}
@@ -168,11 +224,42 @@ function ItemTableRow({
       </tr>
       {open && (
         <tr className="items__detail">
-          <td colSpan={9}>
+          <td colSpan={COLUMNS}>
             <ItemDossier item={it} />
           </td>
         </tr>
       )}
     </>
+  );
+}
+
+/** The first asking price; a later reprice shows as a count, the history on hover. */
+function Asked({ item }: { item: Item }) {
+  const history = item.expected ?? [];
+  const first = history[0];
+  if (!first) return <span className="dim">—</span>;
+  return (
+    <span title={history.map((h) => `${h.price.amount} ${h.price.currency}`).join(" → ")}>
+      <MoneyAsPaid money={first.price} />
+      {history.length > 1 && <span className="dim"> ·{history.length - 1}</span>}
+    </span>
+  );
+}
+
+/**
+ * The sale against the first asking price, as a change: "−47%". Lit when it
+ * is far off either way (a quarter under, a tenth over), the case worth
+ * pricing differently next time.
+ */
+function VsAsked({ item }: { item: Item }) {
+  const share = saleVsExpected(item);
+  if (share === undefined) return <span className="dim">—</span>;
+  const pct = Math.round((share - 1) * 100);
+  const tone = share < 0.75 ? "loss" : share > 1.1 ? "gain" : "dim";
+  return (
+    <span className={tone} title={`Sold for ${Math.round(share * 100)}% of the first asking price`}>
+      {pct > 0 ? "+" : pct < 0 ? "−" : "±"}
+      {Math.abs(pct)}%
+    </span>
   );
 }
