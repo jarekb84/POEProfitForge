@@ -118,6 +118,13 @@ export const IconNote = (p: P) => (
   </svg>
 );
 
+/** Three stacked slabs: batches, the runs of a craft. */
+export const IconStack = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" />
+  </svg>
+);
+
 export const IconDownload = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />

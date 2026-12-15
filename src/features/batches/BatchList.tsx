@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { href, navigate } from "@/app/router";
-import type { Batch, Variant } from "@/domain/entities";
+import type { Batch, Craft, Variant } from "@/domain/entities";
 import type { ProfitLine } from "@/features/summary/profit";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
@@ -12,8 +12,8 @@ import { deleteBatch } from "./batch.repo";
 
 /**
  * One row per batch — number, stage, variant, items, cost, profit — the
- * same wherever batches are listed: the craft's Batches tab and inside a
- * variant's card.
+ * same wherever batches are listed: the Batches page, the craft's Batches
+ * tab and inside a variant's card.
  */
 const batchKey = (b: Batch) => b.id;
 
@@ -61,16 +61,19 @@ export function BatchLists({
   );
 }
 
-function BatchList({
+export function BatchList({
   batches,
   variantById,
   byBatch,
   showVariant,
+  craftById,
 }: {
   batches: Batch[];
   variantById: Map<string, Variant>;
   byBatch: Map<string, ProfitLine>;
   showVariant: boolean;
+  /** The craft's name on each row, where batches of several crafts share one list. */
+  craftById?: Map<string, Craft>;
 }) {
   if (batches.length === 0) return null;
   return (
@@ -102,6 +105,7 @@ function BatchList({
               href={href({ view: "batch", batchId: b.id })}
               style={{ color: "inherit" }}
             >
+              {craftById && <span className="subtle">{craftById.get(b.craftId)?.name} · </span>}
               Batch #{b.number}
               {b.label ? ` — ${b.label}` : ""}
             </a>

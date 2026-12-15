@@ -194,5 +194,10 @@ test("craft → batch → base → plan → result → sale → profit", async (
   );
   await page.getByRole("button", { name: "Close prices" }).click();
 
+  // Back to the batch in hand from the rail, whatever its craft.
+  await page.getByRole("link", { name: "Batches" }).click();
+  await page.locator(".lrow", { hasText: "Smoke craft" }).getByText("Batch #1").click();
+  await expect(page.locator("h1", { hasText: "Batch #1" })).toBeVisible();
+
   expect(errors, "no page errors").toEqual([]);
 });
