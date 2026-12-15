@@ -4,6 +4,8 @@ import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { type ParsedItem, type ParsedModifier, scaledValuesText } from "@/domain/item-text/types";
 import { type GradeRules, gradeItem, rollPosition } from "@/features/grading/grade";
 import { useGradingWeights } from "@/features/grading/weights.repo";
+import { IconX } from "@/ui/icons";
+import { ConfirmButton } from "@/ui/inputs";
 import { AffixTag, SlotPill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
 import { diffCatalyst, diffModifiers, onlyQualityChanged } from "./diff";
@@ -22,17 +24,22 @@ import { CreditCells, EmptyCells, RollCell } from "./ModCells";
  *
  * Each section is diffed against the capture before it (or the base), so a
  * base-to-rare paste reads as "+4" lines and a later essence as "−1 +1".
+ * With `onRemove`, each capture takes a hover × (two clicks): a paste that
+ * landed on the wrong item comes out without taking the item with it.
  */
 export function CaptureHistory({
   item,
   rules,
   baseHeader,
+  onRemove,
 }: {
   item: Item;
   /** To grade the base, which has no stored grade, so its wanted lines carry credit too. */
   rules?: GradeRules;
   /** Price cell, purchase date — whatever the caller wants above the base. */
   baseHeader?: ReactNode;
+  /** Takes the capture made at this time out of the history. Absent: read-only. */
+  onRemove?: (capturedAt: string) => void;
 }) {
   const captures: ResultCapture[] = [
     ...(item.resultHistory ?? []),
@@ -90,7 +97,25 @@ export function CaptureHistory({
             key={c.capturedAt}
             keyLabel={String(i + 1)}
             title={`Capture ${i + 1} · ${new Date(c.capturedAt).toLocaleString()}`}
-            header={<span className="dim">{relativeTime(c.capturedAt)}</span>}
+            header={
+              <>
+                <span className="dim">{relativeTime(c.capturedAt)}</span>
+                {onRemove && (
+                  <ConfirmButton
+                    className="btn btn--ghost btn--sm btn--icon btn--danger hist__remove"
+                    title={
+                      i === captures.length - 1
+                        ? "Remove this capture: the one before it becomes the result again"
+                        : "Remove this capture from the history"
+                    }
+                    confirmText="Remove capture?"
+                    onConfirm={() => onRemove(c.capturedAt)}
+                  >
+                    <IconX />
+                  </ConfirmButton>
+                )}
+              </>
+            }
             full={c.parsed}
             grade={c.grade}
           >

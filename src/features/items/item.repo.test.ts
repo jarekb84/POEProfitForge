@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db/schema";
 import type { PriceSnapshot } from "@/domain/entities";
 import type { GradeResult } from "@/domain/grade";
@@ -8,6 +8,7 @@ import {
   addBaseItem,
   applyMaterial,
   captureResult,
+  removeCapture,
   removeOneUnit,
   scrapItem,
   unscrapItem,
@@ -57,6 +58,48 @@ describe("captureResult keeps every earlier capture", () => {
       grade: { score: 1 },
     });
     expect(stored?.base.raw).toBe(BASE.raw); // the base is never touched
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("removing the newest capture puts the one before it back, grade and all", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
+    await captureResult(item.id, FULL, grade(1));
+    const first = (await db.items.get(item.id))?.resultCapturedAt as string;
+    vi.setSystemTime(Date.now() + 60_000); // the second capture a minute later
+    await captureResult(item.id, SWAPPED, grade(2));
+    const second = (await db.items.get(item.id))?.resultCapturedAt as string;
+
+    await removeCapture(item.id, second);
+    let stored = await db.items.get(item.id);
+    expect(stored?.result?.raw).toBe(FULL.raw);
+    expect(stored?.grade?.score).toBe(1);
+    expect(stored?.resultCapturedAt).toBe(first);
+    expect(stored?.resultHistory).toEqual([]);
+
+    await removeCapture(item.id, first);
+    stored = await db.items.get(item.id);
+    expect(stored?.result).toBeUndefined();
+    expect(stored?.grade).toBeUndefined();
+    expect(stored?.status).toBe("base");
+    expect(stored?.base.raw).toBe(BASE.raw);
+  });
+
+  it("removing an earlier capture leaves the result alone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
+    await captureResult(item.id, FULL, grade(1));
+    const first = (await db.items.get(item.id))?.resultCapturedAt as string;
+    vi.setSystemTime(Date.now() + 60_000);
+    await captureResult(item.id, SWAPPED, grade(2));
+    await removeCapture(item.id, first);
+    const stored = await db.items.get(item.id);
+    expect(stored?.result?.raw).toBe(SWAPPED.raw);
+    expect(stored?.resultHistory).toEqual([]);
+    expect(stored?.status).toBe("crafted");
   });
 
   it("scrapping leaves the item's costs and captures in place and is reversible", async () => {

@@ -180,6 +180,37 @@ export async function captureResult(
   });
 }
 
+/**
+ * Takes one capture out of the item's history: a paste that landed on the
+ * wrong item, or a stray one. Removing the newest puts the one before it
+ * back as the result, with the grade it had; removing the only one leaves
+ * the base uncrafted. `capturedAt` names the capture, as the history lists it.
+ */
+export async function removeCapture(itemId: string, capturedAt: string): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item?.result) return;
+    const history = item.resultHistory ?? [];
+    const current = item.resultCapturedAt ?? item.updatedAt;
+    let next: Item;
+    if (capturedAt === current) {
+      const previous = history.at(-1);
+      next = {
+        ...item,
+        result: previous?.parsed,
+        resultCapturedAt: previous?.capturedAt,
+        grade: previous?.grade,
+        resultHistory: history.slice(0, -1),
+      };
+    } else {
+      const kept = history.filter((c) => c.capturedAt !== capturedAt);
+      if (kept.length === history.length) return;
+      next = { ...item, resultHistory: kept };
+    }
+    await db.items.put({ ...next, status: itemStatus(next), updatedAt: now() });
+  });
+}
+
 export async function setGrade(itemId: string, grade: GradeResult | undefined): Promise<void> {
   await db.items.update(itemId, { grade, updatedAt: now() });
 }

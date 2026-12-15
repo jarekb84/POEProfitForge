@@ -15,7 +15,7 @@ import { CaptureHistory } from "./CaptureHistory";
 import { ExpectedPriceField } from "./ExpectedPriceField";
 import { ItemCostLine } from "./ItemCost";
 import { ItemDetail } from "./ItemView";
-import { removeApplication, scrapItem } from "./item.repo";
+import { removeApplication, removeCapture, scrapItem } from "./item.repo";
 import { PriceCell } from "./PriceCell";
 
 /**
@@ -24,7 +24,7 @@ import { PriceCell } from "./PriceCell";
  * the materials applied with their frozen costs, and the sale. The grade is
  * read off the result's lines: build share and credit on every wanted one.
  * Read-only except in `crafting` mode, where the purchase price is editable
- * and a material application can be removed.
+ * and a material application or a capture can be removed.
  */
 export function ItemDossier({
   item,
@@ -98,6 +98,9 @@ export function ItemDossier({
           <CaptureHistory
             item={item}
             rules={craft && rulesFor(craft, variant)}
+            onRemove={
+              mode === "crafting" ? (capturedAt) => removeCapture(item.id, capturedAt) : undefined
+            }
             baseHeader={
               <>
                 {mode === "crafting" && snapshot ? (

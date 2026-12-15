@@ -69,3 +69,11 @@
   text-decoration: line-through;
   opacity: 0.75;
 }
+/* Remove a capture: on hover only, and kept while armed (focused). */
+.hist__remove {
+  opacity: 0;
+}
+.hist__sec:hover .hist__remove,
+.hist__remove:focus {
+  opacity: 1;
+}
