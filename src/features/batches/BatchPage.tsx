@@ -15,11 +15,12 @@ import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, Pill } from "@/ui/primitives";
 import { AcquisitionStage } from "./AcquisitionStage";
-import { BatchTimes, VariantLabel } from "./BatchMeta";
+import { BatchTimes } from "./BatchMeta";
 import { deleteBatch, updateBatch, useBatch } from "./batch.repo";
 import { CraftingStage } from "./CraftingStage";
 import { batchOneOffs } from "./materialSlots";
 import { ProjectedPill } from "./ProjectedPill";
+import { VariantPicker } from "./VariantPicker";
 
 export function BatchPage({ batchId }: { batchId: string }) {
   const batch = useBatch(batchId);
@@ -110,7 +111,7 @@ function Header({
           className="subtle"
         />
         <Pill tone={stageTone}>{batch.stage}</Pill>
-        <VariantLabel name={variant.name} />
+        <VariantPicker batch={batch} craft={craft} variant={variant} />
         {view.selected !== undefined && batch.league !== view.selected && (
           <Pill
             tone="warn"

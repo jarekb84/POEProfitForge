@@ -167,3 +167,25 @@
 .link-pill:focus-within .link-pill__edit {
   opacity: 1;
 }
+/* A pill whose value is a choice: the select reads as the pill's text, a
+ * small chevron saying it opens. */
+.pill__select {
+  appearance: none;
+  border: 0;
+  padding: 0 14px 0 0;
+  background: transparent
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23c9a55a' stroke-width='1.5'/></svg>")
+    no-repeat right center;
+  font-weight: inherit;
+  cursor: pointer;
+  /* As wide as the chosen name, not the longest option. */
+  field-sizing: content;
+}
+.pill__select:focus-visible {
+  outline: 1px solid var(--gold-dim);
+  outline-offset: 2px;
+}
+.pill__select option {
+  background: var(--bg-2);
+  color: var(--text);
+}

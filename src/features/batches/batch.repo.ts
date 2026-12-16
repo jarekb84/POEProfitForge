@@ -2,7 +2,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Batch, BatchStage } from "@/domain/entities";
+import type { Batch, BatchStage, Item } from "@/domain/entities";
+import type { GradeResult } from "@/domain/grade";
 
 /**
  * Starts a batch in `league` — always the selected league; the caller never
@@ -31,6 +32,36 @@ export async function createBatch(
 
 export async function updateBatch(id: string, patch: Partial<Omit<Batch, "id">>): Promise<void> {
   await db.batches.update(id, patch);
+}
+
+/**
+ * Moves a batch, and every item in it, to another variant of its craft: for
+ * a batch started under the wrong one. What was recorded stays as it was
+ * (costs are frozen, materials applied are applied); the row slots and the
+ * toolbox follow the new variant. `regrade` gives an item its grade under
+ * the new variant's wish list, when that list differs; undefined keeps the
+ * grade it has. Returns how many items were re-graded.
+ */
+export async function setBatchVariant(
+  batchId: string,
+  variantId: string,
+  regrade?: (item: Item) => GradeResult | undefined,
+): Promise<number> {
+  return db.transaction("rw", [db.batches, db.items, db.variants], async () => {
+    const batch = await db.batches.get(batchId);
+    const variant = await db.variants.get(variantId);
+    if (!batch || !variant) throw new Error("No such batch or variant.");
+    if (variant.craftId !== batch.craftId) throw new Error("That variant is another craft's.");
+    await db.batches.update(batchId, { variantId });
+    const items = await db.items.where("batchId").equals(batchId).toArray();
+    let regraded = 0;
+    for (const item of items) {
+      const grade = regrade?.(item);
+      if (grade) regraded++;
+      await db.items.update(item.id, grade ? { variantId, grade } : { variantId });
+    }
+    return regraded;
+  });
 }
 
 export async function setBatchStage(id: string, stage: BatchStage): Promise<void> {
