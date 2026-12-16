@@ -168,25 +168,28 @@ describe("projectedProfit", () => {
     },
   ];
 
-  it("adds the unsold stock's asking prices to what the line made so far", () => {
+  it("counts only the priced unsold items: their asking prices less their own cost", () => {
     const line = summarize([
-      item({ baseDiv: 1, craftDiv: 1, soldDiv: 3 }), // +1
-      item({ baseDiv: 1, craftDiv: 1, expected: asking(5) }), // −2 now, asks 5
-      item({ baseDiv: 1, craftDiv: 1 }), // −2, no price: sells for nothing
+      item({ baseDiv: 1, craftDiv: 1, soldDiv: 3 }), // sold: +1 is history
+      item({ baseDiv: 1, craftDiv: 1, expected: asking(5) }), // cost 2, asks 5
+      item({ baseDiv: 2, expected: asking(4) }), // cost 2, asks 4
+      item({ baseDiv: 1, craftDiv: 1 }), // no price: left out
       item({ baseDiv: 1, soldDiv: 2, expected: asking(9) }), // sold: its asking price is history
+      item({ baseDiv: 1, expected: asking(7), scrapped: { at: "2026-09-04T00:00:00Z" } }),
     ]);
-    expect(line.priced).toBe(1);
-    expect(line.asking).toBe(5);
-    expect(line.profit).toBeCloseTo(-2);
+    expect(line.priced).toBe(2);
+    expect(line.asking).toBe(9);
+    expect(line.pricedCost).toBeCloseTo(4);
+    expect(line.unpricedCost).toBeCloseTo(2);
     const range = projectedProfit(line, 0.5);
-    expect(range?.high).toBeCloseTo(3);
-    // Half the asking price, not half the profit: the cost is spent either way.
+    expect(range?.high).toBeCloseTo(5);
+    // Half the asking prices, not half the profit: the cost is spent either way.
     expect(range?.low).toBeCloseTo(0.5);
   });
 
-  it("keeps the low end under the ceiling when the line is losing", () => {
+  it("goes below zero when the asking prices don't cover the items' cost", () => {
     const range = projectedProfit(
-      summarize([item({ baseDiv: 6, expected: asking(2) })]), // −6 now, asks 2
+      summarize([item({ baseDiv: 6, expected: asking(2) })]), // cost 6, asks 2
       0.5,
     );
     expect(range?.high).toBeCloseTo(-4);

@@ -29,9 +29,12 @@ export interface ProfitLine {
   avgDaysToSell: number | undefined;
   /** Average days the unsold items have waited so far — how stale the stock is. */
   avgUnsoldAgeDays: number | undefined;
-  /** Unsold items with an asking price, and those prices' sum. */
+  /** Unsold items with an asking price, those prices' sum, and what those items cost. */
   priced: number;
   asking: number;
+  pricedCost: number;
+  /** What the unsold items without an asking price cost: left out of the projection. */
+  unpricedCost: number;
 }
 
 /** A projection's two ends, in divines. */
@@ -52,12 +55,13 @@ export function projectRange(base: number, asking: number, floor: number): Proje
 }
 
 /**
- * Where the line lands if its priced unsold items sell, between `floor` of
- * their asking prices and all of it. Unpriced items count as selling for
- * nothing. Undefined while none is priced.
+ * What the priced unsold items still make once sold: their asking prices,
+ * from `floor` of them up to all of them, less what those items cost. Sold
+ * items are history and stay out; so do unpriced ones, until they have a
+ * price. Undefined while none is priced.
  */
 export function projectedProfit(line: ProfitLine, floor: number): ProjectedRange | undefined {
-  return line.priced > 0 ? projectRange(line.profit, line.asking, floor) : undefined;
+  return line.priced > 0 ? projectRange(-line.pricedCost, line.asking, floor) : undefined;
 }
 
 /** `now` only ages the unsold stock; every money figure is frozen. */
@@ -78,6 +82,8 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
     avgUnsoldAgeDays: undefined,
     priced: 0,
     asking: 0,
+    pricedCost: 0,
+    unpricedCost: 0,
   };
   let sellDays = 0;
   let unsoldDays = 0;
@@ -103,6 +109,9 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
       if (ask) {
         line.priced++;
         line.asking += ask.price.divine;
+        line.pricedCost += baseCost + craftCost;
+      } else {
+        line.unpricedCost += baseCost + craftCost;
       }
     }
   }

@@ -9,7 +9,6 @@ import { useAllVariants } from "@/features/variants/variant.repo";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useSort } from "@/ui/sort";
 import { useOpenRows, VirtualList } from "@/ui/VirtualList";
-import { projectUnsold } from "./expectations";
 import { GroupRow } from "./GroupRow";
 import { GROUPING_NAME, type Grouping, groupKey, labelFor, weekday } from "./grouping";
 import { ProfitChart } from "./ProfitChart";
@@ -117,7 +116,6 @@ function LeagueSummary({
   groupingTabs?: React.ReactNode;
 }) {
   const total = useMemo(() => summarize(scoped), [scoped]);
-  const projection = useMemo(() => projectUnsold(scoped), [scoped]);
   const rows = useOpenRows();
 
   // Default order: calendar for day and week, batch number, else most profit first.
@@ -153,7 +151,7 @@ function LeagueSummary({
 
   return (
     <>
-      <SummaryTiles total={total} projection={projection} losses={losses} groups={groups.length} />
+      <SummaryTiles total={total} losses={losses} groups={groups.length} />
       <ReviewPanel items={scoped} />
 
       <Panel flourish title="Profit by" right={controls}>

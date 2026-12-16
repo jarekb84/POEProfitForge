@@ -1,13 +1,14 @@
-// A batch's projected profit as a plain pill (a hope, not money): on its row and in its header.
+// A batch's projected profit on its unsold stock, as a plain pill (a hope, not money): on its row and in its header.
 import { type ProfitLine, projectedProfit } from "@/features/summary/profit";
 import { useProjectionFloor } from "@/features/summary/projectionFloor";
 import { MoneyRange } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 
 /**
- * Where the batch lands once its priced stock sells: the profit so far
- * plus the asking prices, from the low end's share of them (Settings →
- * Projections) up to all of them. Unpriced items count as nothing.
+ * What the batch's priced unsold items still make once sold: their asking
+ * prices, from the low end's share of them (Settings → Projections) up to
+ * all of them, less what those items cost. Sold items are already in the
+ * profit; unpriced ones wait for a price.
  */
 export function ProjectedPill({ line }: { line: ProfitLine }) {
   const floor = useProjectionFloor();
@@ -19,8 +20,9 @@ export function ProjectedPill({ line }: { line: ProfitLine }) {
     <Pill
       tone="muted"
       title={[
-        `The profit so far, plus the ${items(line.priced)} with an asking price selling at ${Math.round(floor * 100)}% of it (low) up to all of it (high, a ceiling: prices slide the longer stock waits).`,
-        unpriced > 0 ? `The ${items(unpriced)} without one count as selling for nothing.` : "",
+        `Profit still to make on the ${items(line.priced)} with an asking price, less what they cost: selling at ${Math.round(floor * 100)}% of it (low) up to all of it (high, a ceiling: prices slide the longer stock waits).`,
+        "Sold items are already in the profit.",
+        unpriced > 0 ? `The ${items(unpriced)} without one are left out until priced.` : "",
         "The low end's share is in Settings → Projections.",
       ]
         .filter(Boolean)

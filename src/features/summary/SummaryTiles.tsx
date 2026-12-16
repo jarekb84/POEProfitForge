@@ -1,21 +1,17 @@
 // The summary's headline tiles: revenue, cost, profit, unsold stock, its projection, losing groups.
 import { columnAmountText } from "@/domain/money";
 import { MoneyRange, MoneyText } from "@/ui/money";
-import { type Projection, projectionRange } from "./expectations";
-import type { ProfitLine } from "./profit";
+import { type ProfitLine, projectedProfit } from "./profit";
 import { useProjectionFloor } from "./projectionFloor";
 import { formatDays } from "./SummaryColumns";
 
 /** One league's totals as big figures, each with a line of context under it. */
 export function SummaryTiles({
   total,
-  projection,
   losses,
   groups,
 }: {
   total: ProfitLine;
-  /** The unsold stock at its asking prices; absent until one has a price. */
-  projection: Projection | undefined;
   /** Groups that lost money, of `groups`. */
   losses: number;
   groups: number;
@@ -56,7 +52,7 @@ export function SummaryTiles({
           </>
         }
       />
-      {projection && <ProjectionTile p={projection} />}
+      <ProjectionTile p={total} />
       {losses > 0 && (
         <Tile label="Losing groups" text={String(losses)} tone="loss" sub={`of ${groups}`} />
       )}
@@ -71,13 +67,15 @@ export function SummaryTiles({
  * ceiling. Under it, a small table says where it comes from: asked, sunk,
  * and how many items have no price yet. The hovers spell each one out.
  */
-function ProjectionTile({ p }: { p: Projection }) {
+function ProjectionTile({ p }: { p: ProfitLine }) {
   const floor = useProjectionFloor();
-  const range = projectionRange(p, floor);
+  const range = projectedProfit(p, floor);
+  if (!range) return null;
+  const unpriced = p.unsold - p.priced;
   const pct = Math.round(floor * 100);
   const items = (n: number) => `${n} item${n === 1 ? "" : "s"}`;
   const div = (n: number) => `${columnAmountText(n)} div`;
-  const unpricedTitle = `${items(p.unpriced)} unsold with no asking price yet, which cost ${div(p.unpricedCost)}: left out of the projection until priced`;
+  const unpricedTitle = `${items(unpriced)} unsold with no asking price yet, which cost ${div(p.unpricedCost)}: left out of the projection until priced`;
   return (
     <Tile
       label="Projected"
@@ -85,7 +83,7 @@ function ProjectionTile({ p }: { p: Projection }) {
         `Profit on the unsold stock that has an asking price, once sold: from ${pct}% of the asking prices (low) up to all of them (high). The high end is a ceiling: prices slide the longer stock waits.`,
         `asked: the asking prices of those ${items(p.priced)}, ${div(p.asking)}`,
         `sunk: what they cost, ${div(p.pricedCost)}`,
-        p.unpriced > 0 ? `unpriced: ${unpricedTitle}` : "",
+        unpriced > 0 ? `unpriced: ${unpricedTitle}` : "",
         "The low end's share is in Settings → Projections.",
       ]
         .filter(Boolean)
@@ -106,7 +104,7 @@ function ProjectionTile({ p }: { p: Projection }) {
             <tr>
               <th title={`The asking prices of ${items(p.priced)} unsold`}>asked</th>
               <th title="What those items cost">sunk</th>
-              {p.unpriced > 0 && <th title={unpricedTitle}>unpriced</th>}
+              {unpriced > 0 && <th title={unpricedTitle}>unpriced</th>}
             </tr>
           </thead>
           <tbody>
@@ -117,7 +115,7 @@ function ProjectionTile({ p }: { p: Projection }) {
               <td>
                 <MoneyText divine={p.pricedCost} />
               </td>
-              {p.unpriced > 0 && <td title={unpricedTitle}>{items(p.unpriced)}</td>}
+              {unpriced > 0 && <td title={unpricedTitle}>{items(unpriced)}</td>}
             </tr>
           </tbody>
         </table>
