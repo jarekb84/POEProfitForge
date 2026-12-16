@@ -239,7 +239,7 @@
 /* Summary rows: a column grid shared by the header and every row, so the
  * figures line up vertically without turning the rows into a spreadsheet. */
 .sumgrid {
-  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 84px 84px 92px 56px;
+  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 84px 84px 92px 56px 118px;
   display: grid;
   grid-template-columns: var(--sum-cols);
   column-gap: 12px;
@@ -271,7 +271,7 @@
 }
 @media (max-width: 1180px) {
   .sumgrid {
-    --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 92px 56px;
+    --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 92px 56px 118px;
   }
   .sumgrid__money {
     display: none;

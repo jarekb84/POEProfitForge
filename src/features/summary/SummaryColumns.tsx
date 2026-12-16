@@ -1,5 +1,6 @@
 /** The summary rows' columns: one header over the list, the same grid in every row. */
 import type { Item } from "@/domain/entities";
+import { ProjectedPill } from "@/features/batches/ProjectedPill";
 import { MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 import { type Sorters, SortHeader, type SortState, type SortValue } from "@/ui/sort";
@@ -28,7 +29,8 @@ export type GroupColumn =
   | "revenue"
   | "cost"
   | "profit"
-  | "return";
+  | "return"
+  | "projected";
 
 export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
   name: (g) => g.name,
@@ -42,6 +44,8 @@ export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
   cost: (g) => g.line.cost,
   profit: (g) => g.line.profit,
   return: (g) => g.line.multiple,
+  // By the ceiling, which the low end's setting doesn't move.
+  projected: (g) => (g.line.priced > 0 ? g.line.asking - g.line.pricedCost : undefined),
 };
 
 /** Column heads, aligned with `SummaryCells` through the shared `.sumgrid` template. */
@@ -108,6 +112,14 @@ export function SummaryHeader({
             {...head}
           />
         </span>
+        <span className="r">
+          <SortHeader
+            label="Projected"
+            column="projected"
+            title="Profit still to make on the unsold items with an asking price, less what they cost: from the low end's share of the asking prices up to all of them"
+            {...head}
+          />
+        </span>
       </div>
     </div>
   );
@@ -116,7 +128,8 @@ export function SummaryHeader({
 /**
  * One group's figures, a value per column — the header carries the words.
  * Revenue − cost = profit reads left to right: a minus sits between the
- * first two (unsold stock is cost with no revenue yet), then the return.
+ * first two (unsold stock is cost with no revenue yet), then the return,
+ * then what the unsold stock may still make.
  */
 export function SummaryCells({ label, line }: { label: string; line: ProfitLine }) {
   const st = sellThrough(line) ?? 0;
@@ -157,6 +170,9 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
       </span>
       <span className="r">
         {line.multiple !== undefined ? `${line.multiple.toFixed(2)}×` : null}
+      </span>
+      <span className="r">
+        <ProjectedPill line={line} bare />
       </span>
     </div>
   );

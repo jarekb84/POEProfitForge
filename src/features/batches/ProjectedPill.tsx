@@ -1,4 +1,4 @@
-// A batch's projected profit on its unsold stock, as a plain pill (a hope, not money): on its row and in its header.
+// A group's projected profit on its unsold stock, as a plain pill (a hope, not money): a batch's row and header, a summary column.
 import { type ProfitLine, projectedProfit } from "@/features/summary/profit";
 import { useProjectionFloor } from "@/features/summary/projectionFloor";
 import { MoneyRange } from "@/ui/money";
@@ -9,8 +9,9 @@ import { Pill } from "@/ui/primitives";
  * prices, from the low end's share of them (Settings → Projections) up to
  * all of them, less what those items cost. Sold items are already in the
  * profit; unpriced ones wait for a price.
+ * `bare` drops the word, where a column heading already says it.
  */
-export function ProjectedPill({ line }: { line: ProfitLine }) {
+export function ProjectedPill({ line, bare }: { line: ProfitLine; bare?: boolean }) {
   const floor = useProjectionFloor();
   const range = projectedProfit(line, floor);
   if (!range) return null;
@@ -28,7 +29,8 @@ export function ProjectedPill({ line }: { line: ProfitLine }) {
         .filter(Boolean)
         .join("\n")}
     >
-      <MoneyRange low={range.low} high={range.high} signed /> proj
+      <MoneyRange low={range.low} high={range.high} signed />
+      {!bare && " proj"}
     </Pill>
   );
 }
