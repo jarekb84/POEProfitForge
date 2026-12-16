@@ -76,8 +76,9 @@ export function MoneyText({
 }
 
 /**
- * A projection's two ends, "23.6 – 53.6 div": both in the denomination the
- * larger would take, so one icon serves both. Sums across many moments, so
+ * A projection's two ends, "24 – 54 div": both in the denomination the
+ * larger would take, so one icon serves both, and rounded as a guess
+ * deserves (whole units from 10 up, one decimal below). Sums across many moments, so
  * at the current rates. Signed, only the low end carries its "+"; ends
  * below zero read "−5 to −2", or "−2 to +4" across it. Ends that round
  * alike show once.
@@ -97,10 +98,13 @@ export function MoneyRange({
 }) {
   const rates = useRates();
   const larger = Math.abs(high) >= Math.abs(low) ? high : low;
-  const { currency } = formatDivine(larger, rates);
-  const lo = formatDivine(low, rates, { signed, currency });
-  const hi = formatDivine(high, rates, { signed, currency });
-  const below = lo.negative || hi.negative;
+  const top = formatDivine(larger, rates);
+  const { currency } = top;
+  // A range is a guess: whole units once it reaches 10, else one decimal.
+  const maxDecimals = Math.abs(top.amount) >= 10 ? 0 : 1;
+  const lo = formatDivine(low, rates, { signed, currency, maxDecimals });
+  const hi = formatDivine(high, rates, { signed, currency, maxDecimals });
+  const below = lo.text.startsWith("-") || hi.text.startsWith("-");
   const hiText = signed && !below ? hi.text.replace(/^\+/, "") : hi.text;
   const text = lo.amount === hi.amount ? hi.text : `${lo.text}${below ? " to " : " – "}${hiText}`;
   return (

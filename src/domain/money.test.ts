@@ -107,6 +107,12 @@ describe("formatDivine", () => {
     expect(formatDivine(2, RATES, { signed: true }).text).toBe("+2");
   });
 
+  it("rounds to fewer decimals when asked, and never shows a minus on zero", () => {
+    expect(formatDivine(48.42, RATES, { maxDecimals: 0 }).text).toBe("48");
+    expect(formatDivine(1.35, RATES, { maxDecimals: 1 }).text).toBe("1.4");
+    expect(formatDivine(-0.4, RATES, { currency: DIVINE, maxDecimals: 0 }).text).toBe("0");
+  });
+
   it("honours an explicit small unit or a forced currency", () => {
     expect(formatDivine(0.5, RATES, { smallUnit: EXALTED })).toMatchObject({
       text: "200",

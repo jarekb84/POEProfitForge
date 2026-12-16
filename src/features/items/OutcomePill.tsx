@@ -37,7 +37,7 @@ export function OutcomePill({ item }: { item: Item }) {
       tone="muted"
       title={`Projected sale price (the asking price), not earned yet. Sold at it, this item would make ${div(range.high)}; at ${Math.round(floor * 100)}% of it, ${div(range.low)}.`}
     >
-      projected <MoneyAsPaid money={ask.price} />
+      proj <MoneyAsPaid money={ask.price} />
     </Pill>
   );
 }

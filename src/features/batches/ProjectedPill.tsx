@@ -23,12 +23,12 @@ export function ProjectedPill({ line }: { line: ProfitLine }) {
         `Profit still to make on the ${items(line.priced)} with an asking price, less what they cost: selling at ${Math.round(floor * 100)}% of it (low) up to all of it (high, a ceiling: prices slide the longer stock waits).`,
         "Sold items are already in the profit.",
         unpriced > 0 ? `The ${items(unpriced)} without one are left out until priced.` : "",
-        "The low end's share is in Settings → Projections.",
+        "Projected profit; the low end's share is in Settings → Projections.",
       ]
         .filter(Boolean)
         .join("\n")}
     >
-      <MoneyRange low={range.low} high={range.high} signed /> projected
+      <MoneyRange low={range.low} high={range.high} signed /> proj
     </Pill>
   );
 }

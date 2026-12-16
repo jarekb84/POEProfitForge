@@ -153,6 +153,8 @@ export interface FormatOptions {
   currency?: CurrencyName;
   /** Always sign positive numbers ("+2.1"). */
   signed?: boolean;
+  /** Round to at most this many decimals, for a figure where precision is noise (a range). */
+  maxDecimals?: number;
 }
 
 /**
@@ -198,8 +200,8 @@ export function formatDivine(
   const r = rates ? rateOf(rates, currency) : currency === DIVINE ? 1 : undefined;
   const value = r === undefined ? Number.NaN : abs / r;
 
-  const rounded = roundForDisplay(value, currency);
-  const sign = negative ? "-" : opts.signed && rounded > 0 ? "+" : "";
+  const rounded = roundForDisplay(value, currency, opts.maxDecimals);
+  const sign = negative && rounded > 0 ? "-" : opts.signed && rounded > 0 ? "+" : "";
   return {
     amount: negative ? -rounded : rounded,
     text: `${sign}${numberText(rounded)}`,
@@ -208,15 +210,20 @@ export function formatDivine(
   };
 }
 
-function roundForDisplay(value: number, currency: CurrencyName): number {
+function roundForDisplay(value: number, currency: CurrencyName, maxDecimals = 2): number {
   if (!Number.isFinite(value)) return value;
-  if (currency === DIVINE) {
-    if (value >= 100) return roundTo(value, 0);
-    if (value >= 10) return roundTo(value, 1);
-    return roundTo(value, 2);
-  }
-  // Small denominations: whole units unless tiny.
-  return roundTo(value, value >= 10 ? 0 : 1);
+  const decimals =
+    currency === DIVINE
+      ? value >= 100
+        ? 0
+        : value >= 10
+          ? 1
+          : 2
+      : // Small denominations: whole units unless tiny.
+        value >= 10
+        ? 0
+        : 1;
+  return roundTo(value, Math.min(decimals, maxDecimals));
 }
 
 function roundTo(value: number, decimals: number): number {
