@@ -36,6 +36,7 @@
 | 2026-12-15 | [Sales worth a second look, pastes you can trust, the toolbox at the edge](prds/2026-12-15/sale-speed-review-and-trustworthy-pastes.md) | implemented |
 | 2026-12-15 | [Projections as ranges, one word for the asking price, toolbox quantities](prds/2026-12-15/projected-ranges-and-toolbox-quantities.md) | implemented |
 | 2026-12-15 | [Idea: which currency to buy in](ideas/which-currency-to-buy-in.md) | idea — waiting on the user's spreadsheet |
+| 2026-12-16 | [What the unsold stock may still make, "proj", a batch's variant changed after the fact](prds/2026-12-16/remaining-projection-and-batch-variant.md) | implemented |
 
 ## Living records
 
