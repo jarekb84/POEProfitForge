@@ -8,7 +8,7 @@ import { IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { AffixTag, SlotPill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
-import { diffCatalyst, diffModifiers, onlyQualityChanged } from "./diff";
+import { diffCatalyst, diffModifiers, onlyQualityChanged, rollDirection } from "./diff";
 import { ItemDetail, kindNote, lineSlot } from "./ItemView";
 import { CreditCells, EmptyCells, RollCell } from "./ModCells";
 
@@ -16,7 +16,8 @@ import { CreditCells, EmptyCells, RollCell } from "./ModCells";
  * The item's story, oldest first: the base as bought, then one section per
  * capture showing only what that craft changed — a green + for every
  * modifier it added, a red − for every one it removed, a ~ for a re-rolled
- * value or for catalyst quality landing on it. Every line carries its roll,
+ * value or for catalyst quality landing on it. Both read the same way: the
+ * line as it was, then an arrow to what it became (green up, red down). Every line carries its roll,
  * and every line the grade counted its build share and credit — signed by
  * what the capture did to the score, so "−33 … +21" reads at a glance. The
  * full capture is one click away on the section's key. The end result is
@@ -232,7 +233,7 @@ function DeltaLine({
       </span>
       <RollCell roll={rollPosition(m)} />
       <span className={`mod ${sign === "removed" ? "hist__gone" : ""}`}>
-        {text(m)}
+        {text(was ?? m)}
         {note && <span className="dim">{note}</span>}
         {sign === "changed" && !was && m.increasedPct !== undefined && (
           <span
@@ -243,18 +244,27 @@ function DeltaLine({
             → {m.lines.map((l) => scaledValuesText(l, m.increasedPct as number)).join(" / ")}
           </span>
         )}
-        {was && (
-          <span
-            className="dim"
-            style={{ marginLeft: 6, fontSize: 11 }}
-            title="Roll before this capture"
-          >
-            was {text(was)}
-          </span>
-        )}
+        {was && <RerollArrow before={was} after={m} />}
       </span>
       <CreditCells match={match} delta={delta} />
     </li>
+  );
+}
+
+const DIRECTION_TONE = { 1: "gain", [-1]: "loss", 0: "" } as const;
+
+/** A re-roll after the line as it was: "→ +174", green when it rose, red when it fell. */
+function RerollArrow({ before, after }: { before: ParsedModifier; after: ParsedModifier }) {
+  const values = (x: ParsedModifier) => x.lines.map((l) => scaledValuesText(l, 0)).join(" / ");
+  const text = (x: ParsedModifier) => x.lines.map((l) => l.text).join(" / ");
+  return (
+    <span
+      className={DIRECTION_TONE[rollDirection(before, after)]}
+      style={{ marginLeft: 6 }}
+      title={`Re-rolled: ${text(before)} → ${text(after)}`}
+    >
+      → {values(after)}
+    </span>
   );
 }
 

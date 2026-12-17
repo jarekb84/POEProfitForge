@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseItemText } from "@/domain/item-text/parse";
-import { diffCatalyst, diffModifiers, onlyQualityChanged } from "./diff";
+import { diffCatalyst, diffModifiers, onlyQualityChanged, rollDirection } from "./diff";
 
 const ring = (mods: string) =>
   parseItemText(
@@ -13,6 +13,26 @@ const FIRE =
   '{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }\n+40(36-40)% to Fire Resistance';
 const CRAFTED_MANA =
   '{ Crafted Prefix Modifier "Essences" — Mana }\n6(4-6)% increased maximum Mana';
+
+describe("a re-roll's direction", () => {
+  const changeOf = (before: string, after: string) => {
+    const ch = diffModifiers(ring(before), ring(after)).changed[0];
+    if (!ch) throw new Error("no change");
+    return rollDirection(ch.before, ch.after);
+  };
+  const PHYS = (lo: number, hi: number) =>
+    `{ Prefix Modifier "Glinting" (Tier: 3) — Damage, Physical, Attack }\nAdds ${lo}(9-11) to ${hi}(13-15) Physical Damage to Attacks`;
+
+  it("is up when the roll rose and down when it fell", () => {
+    expect(changeOf(MANA, MANA.replace("+170(", "+174("))).toBe(1);
+    expect(changeOf(MANA, MANA.replace("+170(", "+166("))).toBe(-1);
+  });
+
+  it("is neither when the numbers moved both ways", () => {
+    expect(changeOf(PHYS(10, 14), PHYS(11, 13))).toBe(0);
+    expect(changeOf(PHYS(10, 14), PHYS(11, 15))).toBe(1);
+  });
+});
 
 describe("catalyst quality between captures", () => {
   const plain = ring([MANA, FIRE].join("\n"));

@@ -40,6 +40,25 @@ export function onlyQualityChanged(before: ParsedModifier, after: ParsedModifier
   return raw(before) === raw(after) && before.increasedPct !== after.increasedPct;
 }
 
+/**
+ * Which way a re-roll went: 1 when every number that moved went up, −1
+ * when every one went down, 0 when none moved or they went both ways
+ * ("Adds 10 to 14" re-rolled to "Adds 12 to 13").
+ */
+export function rollDirection(before: ParsedModifier, after: ParsedModifier): -1 | 0 | 1 {
+  let up = false;
+  let down = false;
+  before.lines.forEach((line, i) => {
+    line.values.forEach((v, j) => {
+      const w = after.lines[i]?.values[j];
+      if (w === undefined || w === v) return;
+      if (w > v) up = true;
+      else down = true;
+    });
+  });
+  return up === down ? 0 : up ? 1 : -1;
+}
+
 export type CatalystChange =
   | { kind: "added"; after: NonNullable<ParsedItem["catalyst"]> }
   | { kind: "removed"; before: NonNullable<ParsedItem["catalyst"]> }
