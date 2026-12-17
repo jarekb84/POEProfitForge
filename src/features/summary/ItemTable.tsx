@@ -18,6 +18,7 @@ import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { IconChevron } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
+import { relativeTime } from "@/ui/time";
 import { VirtualList } from "@/ui/VirtualList";
 import { daysToSell, itemAgeDays } from "./profit";
 import { SpeedHint } from "./SpeedHint";
@@ -56,7 +57,17 @@ const ITEM_SORTERS: Sorters<Item, ItemColumn> = {
   days: (it) => itemDays(it).days,
 };
 
-export function ItemTable({ items }: { items: Item[] }) {
+/**
+ * `when`, given, adds a column of how long ago each row's moment was (the
+ * review's: when the sale happened), the newest first until sorted otherwise.
+ */
+export function ItemTable({
+  items,
+  when,
+}: {
+  items: Item[];
+  when?: (it: Item) => string | undefined;
+}) {
   // One row expanded at a time: the table is for scanning, the dossier for one item.
   const [openId, setOpenId] = useState<string>();
   const { sorted, sort, toggle } = useSort(items, ITEM_SORTERS);
@@ -119,16 +130,19 @@ export function ItemTable({ items }: { items: Item[] }) {
               {...head}
             />
           </th>
+          {when && <th className="r">When</th>}
         </tr>
       </thead>
       <VirtualList
-        table={{ columns: COLUMNS }}
+        table={{ columns: COLUMNS + (when ? 1 : 0) }}
         items={sorted}
         getKey={itemKey}
         estimateSize={33}
         renderItem={(it) => (
           <ItemTableRow
             item={it}
+            when={when?.(it)}
+            columns={COLUMNS + (when ? 1 : 0)}
             open={openId === it.id}
             onToggle={() => setOpenId(openId === it.id ? undefined : it.id)}
           />
@@ -148,10 +162,15 @@ function itemReturn(it: Item): number | undefined {
 
 function ItemTableRow({
   item: it,
+  when,
+  columns,
   open,
   onToggle,
 }: {
   item: Item;
+  /** Set when the table has a "When" column; the moment it shows. */
+  when?: string;
+  columns: number;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -221,10 +240,15 @@ function ItemTableRow({
             )}
           </span>
         </td>
+        {columns > COLUMNS && (
+          <td className="r dim" title={when && new Date(when).toLocaleString()}>
+            {when && relativeTime(when)}
+          </td>
+        )}
       </tr>
       {open && (
         <tr className="items__detail">
-          <td colSpan={COLUMNS}>
+          <td colSpan={columns}>
             <ItemDossier item={it} />
           </td>
         </tr>

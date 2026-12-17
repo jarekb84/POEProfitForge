@@ -1,31 +1,46 @@
 /**
  * Sales worth a second look: items that sold far quicker or slower than
- * their craft usually does, and stock that has waited far longer. A quick
+ * their craft usually does, and stock that has waited too long. A quick
  * sale may have been underpriced — a slip (chaos typed for divines) or a
- * combination worth more to some build than it was priced for. A slow one,
- * or stock still waiting, says the asking price is above where the market
- * is. Each craft is its own yardstick, in its own league: some items move
- * slower and are priced right. Pure.
+ * combination worth more to some build than it was priced for. A slow one
+ * says the asking price was above where the market is; stale stock says it
+ * still is, and the daily small cuts aren't reaching it. Each craft is its
+ * own yardstick, in its own league: some items move slower and are priced
+ * right. Every flag carries when it became worth a look, so the review can
+ * put what just happened first. Pure.
  */
 import type { Item } from "@/domain/entities";
 import { itemActive } from "@/domain/item";
-import { daysToSell, itemAgeDays } from "./profit";
+import { daysToSell, itemAgeDays, listedAt } from "./profit";
+
+const DAY_MS = 86_400_000;
 
 /** Sales a craft needs before its median means anything. */
 export const MIN_SALES = 5;
 /** Quick: sold in at most this share of the craft's usual time. (The hover and the review say "a quarter".) */
 const QUICK_SHARE = 0.25;
-/** Slow: sold, or still waiting, after this many times the craft's usual time. */
+/** Slow: sold after this many times the craft's usual time; stale: still waiting after it. */
 const SLOW_MULTIPLE = 3;
+/**
+ * Stale stock's bounds, in days. Never under a day: repricing once or twice
+ * a day is the normal loop, not a sign. Never over three: three days unsold
+ * wants a bigger cut whatever the craft's pace, and it is all a craft
+ * without a usual time has to go on.
+ */
+const STALE_MIN_DAYS = 1;
+const STALE_MAX_DAYS = 3;
 /** Quick, for a craft without enough sales to have a usual time: within the hour. */
 const QUICK_DAYS_ALONE = 1 / 24;
 
+export type SpeedKind = "quick" | "slow" | "stale";
+
 export interface SpeedFlag {
-  kind: "quick" | "slow";
+  /** Quick and slow are sales; stale is stock still waiting. */
+  kind: SpeedKind;
   /** Days from listing to sale; while unsold, days waited so far. */
   days: number;
-  /** Still unsold. */
-  waiting: boolean;
+  /** When it became worth a look: the sale, or the moment the waiting crossed `staleAfterDays`. */
+  at: string;
   /** The craft's median days to sell, when it has `MIN_SALES` sales or more. */
   usual?: number;
   /** Sales behind `usual`. */
@@ -74,6 +89,12 @@ export function saleSpeedFlags(
   return out;
 }
 
+/** How long stock waits before it is stale: three times the usual time, within a day and three. */
+export function staleAfterDays(usual: number | undefined): number {
+  if (usual === undefined) return STALE_MAX_DAYS;
+  return Math.min(STALE_MAX_DAYS, Math.max(STALE_MIN_DAYS, usual * SLOW_MULTIPLE));
+}
+
 function flagOf(
   it: Item,
   usual: number | undefined,
@@ -81,17 +102,29 @@ function flagOf(
   now: number,
 ): SpeedFlag | undefined {
   const sold = daysToSell(it);
-  if (sold !== undefined) {
+  if (it.sale && sold !== undefined) {
+    const at = it.sale.soldAt;
     const quick = usual !== undefined ? sold <= usual * QUICK_SHARE : sold <= QUICK_DAYS_ALONE;
-    if (quick) return { kind: "quick", days: sold, waiting: false, usual, sales };
+    if (quick) return { kind: "quick", days: sold, at, usual, sales };
     if (usual !== undefined && sold >= usual * SLOW_MULTIPLE)
-      return { kind: "slow", days: sold, waiting: false, usual, sales };
+      return { kind: "slow", days: sold, at, usual, sales };
     return undefined;
   }
-  // Still for sale: only a usual time can say it has waited too long.
-  if (usual === undefined || !it.result || !itemActive(it)) return undefined;
+  // Still for sale.
+  if (!it.result || !itemActive(it)) return undefined;
   const waited = itemAgeDays(it, now);
-  return waited >= usual * SLOW_MULTIPLE
-    ? { kind: "slow", days: waited, waiting: true, usual, sales }
-    : undefined;
+  const after = staleAfterDays(usual);
+  if (waited < after) return undefined;
+  const at = new Date(new Date(listedAt(it)).getTime() + after * DAY_MS).toISOString();
+  return { kind: "stale", days: waited, at, usual, sales };
+}
+
+/** The review's recency marks, in hours: what happened while away for a moment, an evening, a day. */
+export const RECENT_HOURS = [1, 12, 24] as const;
+export type Recency = (typeof RECENT_HOURS)[number];
+
+/** The smallest recency mark `at` falls within, or undefined when it is older than a day. */
+export function recencyOf(at: string, now = Date.now()): Recency | undefined {
+  const hours = (now - new Date(at).getTime()) / 3_600_000;
+  return RECENT_HOURS.find((h) => hours <= h);
 }

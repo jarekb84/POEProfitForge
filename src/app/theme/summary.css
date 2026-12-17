@@ -118,3 +118,42 @@
 .table tr.items__detail:hover td {
   background: var(--bg-1);
 }
+
+/* Worth a second look, folded: a mark per kind, lit by how recent its newest is
+ * (gold within twelve hours, amber within the hour) so a new one catches the eye. */
+.review-marks {
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.review-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+.review-mark__ago {
+  color: var(--text-dim);
+}
+.review-mark--12h {
+  color: var(--gold-bright);
+  border-color: var(--gold-dim);
+  background: rgba(201, 165, 90, 0.1);
+}
+.review-mark--1h {
+  color: var(--warn);
+  border-color: rgba(224, 163, 58, 0.55);
+  background: var(--warn-bg);
+  box-shadow: 0 0 10px rgba(224, 163, 58, 0.25);
+}
+.review-mark--12h .review-mark__ago,
+.review-mark--1h .review-mark__ago {
+  color: inherit;
+  opacity: 0.75;
+}

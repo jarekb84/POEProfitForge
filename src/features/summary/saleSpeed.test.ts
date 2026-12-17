@@ -1,9 +1,9 @@
-// Which sales are worth a second look: quick or slow against their own craft's usual time.
+// Which sales are worth a second look: quick or slow against their own craft's usual time; stock gone stale.
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/entities";
 import { DIVINE } from "@/domain/money";
 import { daysToSell, itemAgeDays } from "./profit";
-import { median, saleSpeedFlags } from "./saleSpeed";
+import { median, recencyOf, saleSpeedFlags, staleAfterDays } from "./saleSpeed";
 
 const T0 = Date.UTC(2026, 11, 1);
 const at = (hours: number) => new Date(T0 + hours * 3_600_000).toISOString();
@@ -53,25 +53,47 @@ describe("saleSpeedFlags", () => {
     const quick = item(2);
     const fine = item(4);
     const flags = saleSpeedFlags([...usual(), quick, fine], league);
-    expect(flags.get(quick.id)).toMatchObject({ kind: "quick", waiting: false, sales: 8 });
+    expect(flags.get(quick.id)).toMatchObject({ kind: "quick", at: at(2), sales: 8 });
     expect(flags.get(quick.id)?.usual).toBeCloseTo(9 / 24); // its own sale counts too
     expect(flags.has(fine.id)).toBe(false);
   });
 
-  it("flags sales, and stock still waiting, at three times the usual time as slow", () => {
+  it("flags a sale at three times the usual time as slow", () => {
     const slow = item(31);
+    const flags = saleSpeedFlags([...usual(), slow], league);
+    expect(flags.get(slow.id)).toMatchObject({ kind: "slow", at: at(31) });
+    expect(flags.size).toBe(1);
+  });
+
+  it("calls stock stale at three times the usual time, but never before a day has passed", () => {
+    // Usual 10h: three times is 30h, past the one-day floor.
     const waiting = item(undefined);
     const fresh = item(undefined, { resultCapturedAt: at(25) });
-    const flags = saleSpeedFlags([...usual(), slow, waiting, fresh], league, T0 + 32 * 3_600_000);
-    expect(flags.get(slow.id)).toMatchObject({ kind: "slow", waiting: false });
-    expect(flags.get(waiting.id)).toMatchObject({ kind: "slow", waiting: true });
+    const flags = saleSpeedFlags([...usual(), waiting, fresh], league, T0 + 32 * 3_600_000);
+    expect(flags.get(waiting.id)).toMatchObject({ kind: "stale", at: at(30) });
     expect(flags.get(waiting.id)?.days).toBeCloseTo(32 / 24);
     expect(flags.has(fresh.id)).toBe(false);
+    // A craft that sells in an hour: stock is not stale after three hours, only after a day.
+    const quickCraft = [1, 1, 1, 1, 1].map((h) => item(h, { craftId: "q" }));
+    const sitting = item(undefined, { craftId: "q" });
+    const early = saleSpeedFlags([...quickCraft, sitting], league, T0 + 20 * 3_600_000);
+    expect(early.has(sitting.id)).toBe(false);
+    const late = saleSpeedFlags([...quickCraft, sitting], league, T0 + 25 * 3_600_000);
+    expect(late.get(sitting.id)).toMatchObject({ kind: "stale", at: at(24) });
+  });
+
+  it("calls stock stale after three days at most, with or without a usual time", () => {
+    expect(staleAfterDays(undefined)).toBe(3);
+    expect(staleAfterDays(2)).toBe(3); // not six
+    expect(staleAfterDays(0.5)).toBe(1.5);
+    const alone = item(undefined, { craftId: "new" });
+    const flags = saleSpeedFlags([alone], league, T0 + 73 * 3_600_000);
+    expect(flags.get(alone.id)).toMatchObject({ kind: "stale", at: at(72) });
   });
 
   it("without enough sales for a usual time, only flags a sale within the hour", () => {
     const quick = item(0.5);
-    const flags = saleSpeedFlags([quick, item(3), item(40), item(undefined)], league, T0 + 1e9);
+    const flags = saleSpeedFlags([quick, item(3), item(40)], league, T0 + 1e9);
     expect([...flags.keys()]).toEqual([quick.id]);
     expect(flags.get(quick.id)?.usual).toBeUndefined();
   });
@@ -93,6 +115,16 @@ describe("saleSpeedFlags", () => {
     const base = item(undefined, { result: undefined });
     const flags = saleSpeedFlags([...usual(), scrapped, base], league, T0 + 1e9);
     expect(flags.has(scrapped.id) || flags.has(base.id)).toBe(false);
+  });
+});
+
+describe("recencyOf", () => {
+  it("places a moment in the smallest of the last hour, twelve hours and day", () => {
+    const now = T0 + 48 * 3_600_000;
+    expect(recencyOf(at(47.5), now)).toBe(1);
+    expect(recencyOf(at(40), now)).toBe(12);
+    expect(recencyOf(at(25), now)).toBe(24);
+    expect(recencyOf(at(23), now)).toBeUndefined();
   });
 });
 

@@ -88,3 +88,6 @@
 .speed-hint--slow {
   color: var(--text-muted);
 }
+.speed-hint--stale {
+  color: var(--warn);
+}
