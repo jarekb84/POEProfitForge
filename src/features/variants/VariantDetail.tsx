@@ -1,4 +1,4 @@
-// A variant opened: what it crafts for and from, its priced material plans, cost and odds, batches, notes.
+// A variant opened: what it crafts for and from, its priced material plans, cost and odds, batches and their time, notes.
 import type { Batch, Craft, Variant } from "@/domain/entities";
 import { BatchLists } from "@/features/batches/BatchList";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/features/builds/bound";
 import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
 import type { ProfitLine } from "@/features/summary/profit";
+import { VariantTiming } from "@/features/timing/VariantTiming";
 import { InlineText, NotesField } from "@/ui/inputs";
 import { VariantPlans } from "./PlanEditor";
 import type { ProjectedCost } from "./projectedCost";
@@ -126,6 +127,7 @@ export function VariantDetail({
             showVariant={false}
             foldClosed
           />
+          <VariantTiming batches={batches} />
         </div>
       )}
 

@@ -1,4 +1,4 @@
-// The summary: one league's tiles, what's worth a second look, profit grouped by day, batch, craft, variant or week, and restocking.
+// The summary: one league's tiles, what's worth a second look, profit grouped by day, batch, craft, variant or week, time spent, and restocking.
 import { Fragment, useMemo, useState } from "react";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
 import { useCrafts } from "@/features/crafts/craft.repo";
@@ -6,6 +6,7 @@ import { itemsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { RestockPanel } from "@/features/restock/RestockPanel";
+import { TimingPanel } from "@/features/timing/TimingPanel";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useSort } from "@/ui/sort";
@@ -150,6 +151,12 @@ function LeagueSummary({
     return rows;
   }, [scoped, grouping, craftById, variantById, batchById]);
 
+  // The batches behind these items: the timing panel's, under the same craft filter.
+  const batches = useMemo(() => {
+    const ids = new Set(scoped.map((i) => i.batchId));
+    return [...ids].flatMap((id) => batchById.get(id) ?? []);
+  }, [scoped, batchById]);
+
   const losses = groups.filter((g) => g.line.profit < 0).length;
   const { sorted, sort, toggle } = useSort(groups, GROUP_SORTERS);
 
@@ -195,6 +202,12 @@ function LeagueSummary({
           )}
         />
       </Panel>
+      <TimingPanel
+        batches={batches}
+        crafts={craftById}
+        variants={variantById}
+        batchById={batchById}
+      />
       <RestockPanel
         league={league}
         items={scoped}

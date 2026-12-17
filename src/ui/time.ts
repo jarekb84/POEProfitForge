@@ -46,3 +46,12 @@ export function shortDate(iso: string | undefined): string {
   if (!iso) return "";
   return SHORT_DATE.format(new Date(iso));
 }
+
+/** "45s", "12m", "1h 05m": time spent working, to the minute once it is one. */
+export function clockText(ms: number): string {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.round(ms / 60_000);
+  if (m < 60) return `${m}m`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+}
