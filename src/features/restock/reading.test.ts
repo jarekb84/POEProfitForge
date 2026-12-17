@@ -10,6 +10,7 @@ const daily = (rates: number[]) =>
 const use: MaterialUse = {
   currency: "Greater Exalted Orb",
   qty: { 1: 40, 3: 60, 7: 100 },
+  total: 300,
   spent: 1,
   batch: 40,
   day: 25,

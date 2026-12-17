@@ -1,4 +1,4 @@
-// The summary's restock list: what crafting used over the last day, three days and week, its prices' trend, how many to keep.
+// The summary's restock list: what crafting used over the last day, three days, week and ever, its prices' trend, how many to keep; sortable.
 import { useMemo, useState } from "react";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
 import {
@@ -15,6 +15,7 @@ import { IconChevron } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
 import { CurrencyIcon, Panel, Pill, Tabs } from "@/ui/primitives";
 import { Sparkline } from "@/ui/Sparkline";
+import { type Sorters, SortHeader, type SortState, sortRows, useSort } from "@/ui/sort";
 import { relativeTime } from "@/ui/time";
 import { VirtualList } from "@/ui/VirtualList";
 import { keepOnHand, type PriceReading, patternOf, readPrice } from "./reading";
@@ -33,7 +34,11 @@ const GROUPINGS: Array<{ id: UseGrouping; label: string }> = [
   { id: "variant", label: "By variant" },
   { id: "batch", label: "By batch" },
 ];
-const COLUMNS = 7;
+const COLUMNS = 8;
+
+type Column = "material" | "day" | "three" | "week" | "all" | "price" | "trend" | "keep";
+/** The list opens on what the last three days used: what the next session will want. */
+const BY_THREE_DAYS: SortState<Column> = { key: "three", dir: -1 };
 
 /**
  * Going into a session with everything the batch needs, without sitting on
@@ -71,7 +76,28 @@ export function RestockPanel({
     }
     return out;
   }, [histories]);
+  const sorters = useMemo<Sorters<MaterialUse, Column>>(
+    () => ({
+      material: (u) => u.currency,
+      day: (u) => u.qty[1],
+      three: (u) => u.qty[3],
+      week: (u) => u.qty[7],
+      all: (u) => u.total,
+      price: (u) => (rates ? rateOf(rates, u.currency) : undefined),
+      trend: (u) => readings.get(u.currency)?.trend.week,
+      keep: (u) =>
+        keepOnHand(u, histories.get(u.currency) ? readings.get(u.currency) : undefined).qty,
+    }),
+    [rates, readings, histories],
+  );
+  // One sort for every group: the rows inside each are ordered by it.
+  const { sort, toggle } = useSort(everything, sorters, BY_THREE_DAYS);
+  const sortedGroups = useMemo(
+    () => groups.map((g) => ({ ...g, uses: sortRows(g.uses, sorters, sort) })),
+    [groups, sorters, sort],
+  );
   if (everything.length === 0) return null;
+  const head = { sort, onSort: toggle };
   const dips = [...readings.values()].filter((r) => r.signal === "dip").length;
 
   return (
@@ -105,28 +131,60 @@ export function RestockPanel({
           <table className="table table--compact restock">
             <thead>
               <tr>
-                <th>Material</th>
-                <th className="r" title="Units used in the last 24 hours">
-                  Day
+                <th>
+                  <SortHeader label="Material" column="material" {...head} />
                 </th>
-                <th className="r" title="Units used in the last 72 hours">
-                  3 days
+                <th className="r">
+                  <SortHeader
+                    label="Day"
+                    column="day"
+                    title="Units used in the last 24 hours"
+                    {...head}
+                  />
                 </th>
-                <th className="r" title="Units used in the last 7 days">
-                  Week
+                <th className="r">
+                  <SortHeader
+                    label="3 days"
+                    column="three"
+                    title="Units used in the last 72 hours"
+                    {...head}
+                  />
                 </th>
-                <th className="r">Price</th>
-                <th title="poe.ninja's price over the last week, and its change over a day, a week and a month">
-                  Trend
+                <th className="r">
+                  <SortHeader
+                    label="Week"
+                    column="week"
+                    title="Units used in the last 7 days"
+                    {...head}
+                  />
                 </th>
-                <th className="r" title="How many to have on hand before the next session">
-                  Keep
+                <th className="r">
+                  <SortHeader label="All" column="all" title="Units used ever" {...head} />
+                </th>
+                <th className="r">
+                  <SortHeader label="Price" column="price" {...head} />
+                </th>
+                <th>
+                  <SortHeader
+                    label="Trend"
+                    column="trend"
+                    title="poe.ninja's price over the last week, and its change over a day, a week and a month; sorts by the week's change"
+                    {...head}
+                  />
+                </th>
+                <th className="r">
+                  <SortHeader
+                    label="Keep"
+                    column="keep"
+                    title="How many to have on hand before the next session"
+                    {...head}
+                  />
                 </th>
               </tr>
             </thead>
             <VirtualList
               table={{ columns: COLUMNS }}
-              items={groups}
+              items={sortedGroups}
               getKey={groupKey}
               estimateSize={33 * 4}
               renderItem={(g) => (
@@ -210,6 +268,7 @@ function RestockRow({
           {u.qty[w]}
         </td>
       ))}
+      <td className="r dim">{u.total}</td>
       <td className="r">
         <MoneyText divine={price} rates={rates} />
       </td>

@@ -2,7 +2,8 @@
  * What materials recent crafting used, over the last day, three days and
  * week, across everything or per craft, variant or batch: what to have on
  * hand before the next session. Counted from each application's own time,
- * rolling back from now. Pure.
+ * rolling back from now; the all-time count rides along as background. Only
+ * what the week used is listed. Pure.
  */
 import type { Item } from "@/domain/entities";
 import type { CurrencyName } from "@/domain/money";
@@ -20,7 +21,9 @@ export interface MaterialUse {
   currency: CurrencyName;
   /** Units applied within each window. */
   qty: Record<UseWindow, number>;
-  /** What the week's units cost when used, in divines: the list's order. */
+  /** Units applied ever, in this group. */
+  total: number;
+  /** What the week's units cost when used, in divines. */
   spent: number;
   /** The most one batch used this week: enough for the next batch. */
   batch: number;
@@ -34,7 +37,7 @@ export interface MaterialUse {
 export interface UseGroup {
   /** "all", or the craft, variant or batch id. */
   key: string;
-  /** Most spent first. */
+  /** Most used over three days first, then over the week, then most spent. */
   uses: MaterialUse[];
   /** The group's most recent application: groups in use now come first. */
   lastAt: string;
@@ -42,6 +45,7 @@ export interface UseGroup {
 
 interface Tally {
   qty: Record<UseWindow, number>;
+  total: number;
   spent: number;
   byBatch: Map<string, number>;
   dayKeys: Set<string>;
@@ -72,7 +76,7 @@ export function materialUse(
   for (const it of items) {
     for (const a of it.applications) {
       const t = new Date(a.appliedAt).getTime();
-      if (t < since || t > now || a.qty <= 0) continue;
+      if (t > now || a.qty <= 0) continue;
       const key = keyOf(grouping, it);
       let byCurrency = groups.get(key);
       if (!byCurrency) {
@@ -83,13 +87,16 @@ export function materialUse(
       if (!tally) {
         tally = {
           qty: { 1: 0, 3: 0, 7: 0 },
+          total: 0,
           spent: 0,
           byBatch: new Map(),
           dayKeys: new Set(),
-          lastAt: a.appliedAt,
+          lastAt: "",
         };
         byCurrency.set(a.currency, tally);
       }
+      tally.total += a.qty;
+      if (t < since) continue;
       for (const w of USE_WINDOWS) if (t >= now - w * DAY_MS) tally.qty[w] += a.qty;
       tally.spent += a.qty * a.divineEach;
       tally.byBatch.set(it.batchId, (tally.byBatch.get(it.batchId) ?? 0) + a.qty);
@@ -99,18 +106,24 @@ export function materialUse(
   }
   const out: UseGroup[] = [];
   for (const [key, byCurrency] of groups) {
-    const uses = [...byCurrency].map(
-      ([currency, t]): MaterialUse => ({
-        currency,
-        qty: t.qty,
-        spent: t.spent,
-        batch: Math.max(...t.byBatch.values()),
-        day: t.qty[LONGEST] / t.dayKeys.size,
-        days: t.dayKeys.size,
-        lastAt: t.lastAt,
-      }),
+    const uses = [...byCurrency]
+      .filter(([, t]) => t.qty[LONGEST] > 0)
+      .map(
+        ([currency, t]): MaterialUse => ({
+          currency,
+          qty: t.qty,
+          total: t.total,
+          spent: t.spent,
+          batch: Math.max(...t.byBatch.values()),
+          day: t.qty[LONGEST] / t.dayKeys.size,
+          days: t.dayKeys.size,
+          lastAt: t.lastAt,
+        }),
+      );
+    if (uses.length === 0) continue;
+    uses.sort(
+      (a, b) => b.qty[3] - a.qty[3] || b.qty[LONGEST] - a.qty[LONGEST] || b.spent - a.spent,
     );
-    uses.sort((a, b) => b.spent - a.spent);
     // ISO times: the latest sorts last.
     const lastAt =
       uses

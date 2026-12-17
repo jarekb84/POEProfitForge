@@ -43,6 +43,8 @@ describe("materialUse", () => {
     ];
     const [all] = materialUse(items, "all", NOW);
     expect(all?.uses[0]?.qty).toEqual({ 1: 2, 3: 5, 7: 9 });
+    // Ever: the old 9 counts, but only toward the all-time figure.
+    expect(all?.uses[0]?.total).toBe(18);
   });
 
   it("knows the biggest batch and a crafting day's worth", () => {
@@ -58,17 +60,20 @@ describe("materialUse", () => {
     expect(use?.day).toBe(32.5);
   });
 
-  it("splits by craft, most recently active first, and lists the most spent first", () => {
+  it("splits by craft, most recently active first, the most used over three days first", () => {
     const items = [
-      item("b1", [apply(GREATER, 10, 50, 0.002), apply(REGAL, 1, 50, 0.05)], "rings"),
+      // Regal: 1 in three days but 6 in the week; greater: 2 in three days.
+      item("b1", [apply(GREATER, 2, 50), apply(REGAL, 1, 50), apply(REGAL, 5, 120)], "rings"),
       item("b2", [apply(GREATER, 10, 1)], "staves"),
     ];
     const groups = materialUse(items, "craft", NOW);
     expect(groups.map((g) => g.key)).toEqual(["staves", "rings"]);
-    expect(groups[1]?.uses.map((u) => u.currency)).toEqual([REGAL, GREATER]);
+    expect(groups[1]?.uses.map((u) => u.currency)).toEqual([GREATER, REGAL]);
   });
 
-  it("leaves out groups with nothing this week", () => {
+  it("leaves out groups, and materials, with nothing this week", () => {
     expect(materialUse([item("old", [apply(GREATER, 5, 400)])], "batch", NOW)).toEqual([]);
+    const mixed = item("b", [apply(GREATER, 1, 2), apply(REGAL, 3, 400)]);
+    expect(materialUse([mixed], "all", NOW)[0]?.uses.map((u) => u.currency)).toEqual([GREATER]);
   });
 });

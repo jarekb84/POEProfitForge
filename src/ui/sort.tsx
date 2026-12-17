@@ -42,8 +42,13 @@ export function sortRows<T, K extends string>(
  * natural direction — numbers highest first, text A→Z — the second reverses
  * it, the third returns to the default order.
  */
-export function useSort<T, K extends string>(rows: readonly T[], by: Sorters<T, K>) {
-  const [sort, setSort] = useState<SortState<K>>();
+export function useSort<T, K extends string>(
+  rows: readonly T[],
+  by: Sorters<T, K>,
+  /** The column it opens sorted by, when the default order is one of them. */
+  initial?: SortState<K>,
+) {
+  const [sort, setSort] = useState<SortState<K> | undefined>(initial);
   const sorted = useMemo(() => sortRows(rows, by, sort), [rows, by, sort]);
   const toggle = (key: K) => {
     const first = naturalDir(rows, by[key]);
