@@ -130,30 +130,42 @@ export function easierRatios(
   return { cheaper: near(cheaper), dearer: near(dearer) };
 }
 
-/** The spot rates: how many exalts and chaos one divine buys. */
+/**
+ * The spot rates, three independent markets: exalts and chaos per divine,
+ * and exalts per chaos. The third is traded on its own and drifts from what
+ * the other two imply (7.38 against 205 ÷ 27 = 7.59), so it is never derived.
+ */
 export interface Spot {
   exPerDiv: number;
   chaosPerDiv: number;
+  exPerChaos: number;
 }
 
-function perDivine(currency: CurrencyName, spot: Spot): number | undefined {
-  if (currency === DIVINE) return 1;
-  if (currency === EXALTED) return spot.exPerDiv;
-  if (currency === CHAOS) return spot.chaosPerDiv;
+/** How many of `to` one `from` buys, on the pair between them. */
+function rate(from: CurrencyName, to: CurrencyName, spot: Spot): number | undefined {
+  if (from === to) return 1;
+  const pairs: Array<[CurrencyName, CurrencyName, number]> = [
+    [DIVINE, EXALTED, spot.exPerDiv],
+    [DIVINE, CHAOS, spot.chaosPerDiv],
+    [CHAOS, EXALTED, spot.exPerChaos],
+  ];
+  for (const [a, b, r] of pairs) {
+    if (!(r > 0)) continue;
+    if (from === a && to === b) return r;
+    if (from === b && to === a) return 1 / r;
+  }
   return undefined;
 }
 
-/** `amount` of `from` read in `to`, through the spot rates: 2.25 c at 30 c/div is 0.075 div. */
+/** `amount` of `from` read in `to`, on their own pair: 2.25 c at 30 c/div is 0.075 div. */
 export function convert(
   amount: number,
   from: CurrencyName,
   to: CurrencyName,
   spot: Spot,
 ): number | undefined {
-  const f = perDivine(from, spot);
-  const t = perDivine(to, spot);
-  if (!f || !t || !(f > 0) || !(t > 0)) return undefined;
-  return (amount / f) * t;
+  const r = rate(from, to, spot);
+  return r === undefined ? undefined : amount * r;
 }
 
 /**

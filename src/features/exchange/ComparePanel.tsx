@@ -1,11 +1,11 @@
 // Which currency to buy an item in: one column per payer, the order as typed, what one costs, the cheapest in one unit.
-import { CHAOS, type CurrencyName, currencyAbbrev, DIVINE, EXALTED } from "@/domain/money";
+import { type CurrencyName, currencyAbbrev } from "@/domain/money";
 import { ratioText, significantText } from "@/features/prices/readings";
 import { CurrencyIcon, Pill, Tabs } from "@/ui/primitives";
 import { Sparkline } from "@/ui/Sparkline";
 import type { PayColumn } from "./columns";
 import { type ExchangeState, PAYERS } from "./exchangeState";
-import { compareCosts, type Lot, type Spot } from "./ratio";
+import { compareCosts, convert, type Lot, type Spot } from "./ratio";
 
 /**
  * The user's spreadsheet, made to read itself. Rows top to bottom: the
@@ -219,11 +219,15 @@ function Cell({
 
 /** The sum behind a normalized cost, for its hover: the step the user kept getting lost in. */
 function explain(c: PayColumn, inUnit: number, unit: CurrencyName, spot: Spot): string {
-  const each = `One costs ${significantText(c.each ?? 0)} ${currencyAbbrev(c.payer)}`;
-  if (c.payer === unit) return `${each}.`;
-  const per = (x: CurrencyName) =>
-    x === EXALTED ? spot.exPerDiv : x === CHAOS ? spot.chaosPerDiv : 1;
-  return `${each}. 1 div = ${ratioText(per(c.payer))} ${currencyAbbrev(c.payer)}${
-    unit === DIVINE ? "" : ` = ${ratioText(per(unit))} ${currencyAbbrev(unit)}`
-  }, so it is ${significantText(inUnit)} ${currencyAbbrev(unit)}.`;
+  const p = currencyAbbrev(c.payer);
+  const u = currencyAbbrev(unit);
+  const each = significantText(c.each ?? 0);
+  const head = `One costs ${each} ${p}`;
+  const r = convert(1, c.payer, unit, spot);
+  if (c.payer === unit || r === undefined) return `${head}.`;
+  const sum =
+    r >= 1
+      ? `1 ${p} = ${ratioText(r)} ${u}, so ${each} × ${ratioText(r)}`
+      : `1 ${u} = ${ratioText(1 / r)} ${p}, so ${each} ÷ ${ratioText(1 / r)}`;
+  return `${head}. ${sum} = ${significantText(inUnit)} ${u}.`;
 }

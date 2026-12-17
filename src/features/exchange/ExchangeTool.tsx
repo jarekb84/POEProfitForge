@@ -1,6 +1,6 @@
 // The currency exchange tool, whole: rates, what to buy and in which currency, the buy order. On its page and in the toolbox's drawer.
 import { useEffect } from "react";
-import { anchorsOf, type CurrencyName, DIVINE } from "@/domain/money";
+import { type CurrencyName, DIVINE } from "@/domain/money";
 import { CurrencySearch } from "@/features/prices/CurrencySearch";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { CurrencyIcon, Panel } from "@/ui/primitives";
@@ -15,8 +15,9 @@ import {
 } from "./exchangeState";
 import { OrderPanel } from "./OrderPanel";
 import { RatesPanel } from "./RatesPanel";
-import { amountOf, compareCosts, type Lot, type Spot } from "./ratio";
+import { compareCosts, type Lot } from "./ratio";
 import { usePairHistory } from "./usePairHistory";
+import { useSpot } from "./useSpot";
 
 /**
  * Top to bottom, the order the decision is made in: what a divine buys now,
@@ -26,10 +27,7 @@ import { usePairHistory } from "./usePairHistory";
 export function ExchangeTool({ league, pick }: { league: string; pick?: CurrencyName }) {
   const [state, update] = useExchangeState(league);
   const snapshot = useLatestSnapshot(league);
-  const market = anchorsOf(snapshot?.rates);
-  const exPerDiv = amountOf(state.exPerDiv) ?? market.exPerDiv;
-  const chaosPerDiv = amountOf(state.chaosPerDiv) ?? market.chaosPerDiv;
-  const spot: Spot | undefined = exPerDiv && chaosPerDiv ? { exPerDiv, chaosPerDiv } : undefined;
+  const { market, spot, history } = useSpot(league, state, snapshot?.rates);
   const change = (next: Partial<ExchangeState>) => update((s) => ({ ...s, ...next }));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a new pick switches the item
@@ -65,7 +63,7 @@ export function ExchangeTool({ league, pick }: { league: string; pick?: Currency
 
   return (
     <div className="stack xtool">
-      <RatesPanel league={league} state={state} market={market} spot={spot} onChange={change} />
+      <RatesPanel state={state} market={market} history={history} onChange={change} />
       <Panel
         title="Buying"
         right={

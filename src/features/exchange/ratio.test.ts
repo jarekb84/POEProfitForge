@@ -36,7 +36,7 @@ describe("typed amounts", () => {
 
 // The user's sheet: 1 div = 201 ex = 30 c; Greater Exalted Orb at
 // 1 for 17 ex, 1 for 2.25 c, 14 for 1 div.
-const spot = { exPerDiv: 201, chaosPerDiv: 30 };
+const spot = { exPerDiv: 201, chaosPerDiv: 30, exPerChaos: 6.7 };
 
 describe("what one costs, and in which currency it is cheapest", () => {
   it("reads each order's cost of one in its own currency", () => {
@@ -49,6 +49,7 @@ describe("what one costs, and in which currency it is cheapest", () => {
     expect(convert(17, EXALTED, DIVINE, spot)).toBeCloseTo(0.0846, 4);
     expect(convert(2.25, CHAOS, DIVINE, spot)).toBeCloseTo(0.075, 4);
     expect(convert(2.25, CHAOS, EXALTED, spot)).toBeCloseTo(15.075, 4);
+    expect(convert(15.075, EXALTED, CHAOS, spot)).toBeCloseTo(2.25, 4);
     expect(convert(1, DIVINE, CHAOS, spot)).toBe(30);
     expect(convert(1, "Orb of Alchemy", DIVINE, spot)).toBeUndefined();
   });
@@ -68,6 +69,14 @@ describe("what one costs, and in which currency it is cheapest", () => {
       expect(c.has("Orb of Alchemy")).toBe(false);
     }
     expect(compareCosts(costs, CHAOS, spot).get(EXALTED)?.inUnit).toBeCloseTo(2.537, 3);
+  });
+
+  it("reads exalts against chaos on their own market, not through divines", () => {
+    // 1 div = 205 ex = 27 c would imply 7.59 ex a chaos; the pair trades at 7.38.
+    const own = { exPerDiv: 205, chaosPerDiv: 27, exPerChaos: 7.38 };
+    expect(convert(1, CHAOS, EXALTED, own)).toBe(7.38);
+    expect(convert(7.38, EXALTED, CHAOS, own)).toBeCloseTo(1, 9);
+    expect(convert(1, DIVINE, EXALTED, own)).toBe(205);
   });
 
   it("leaves a column without an order out of the race", () => {

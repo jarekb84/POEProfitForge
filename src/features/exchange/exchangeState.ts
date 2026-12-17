@@ -16,6 +16,8 @@ export interface ExchangeState {
   /** Typed spot rates (in-game, now); empty reads the price snapshot's. */
   exPerDiv: string;
   chaosPerDiv: string;
+  /** Exalts per chaos: its own market, never worked out from the two above. */
+  exPerChaos: string;
   /** When a spot rate was last typed: such a figure goes stale within hours. */
   spotAt?: string;
   /** What's being bought. */
@@ -36,6 +38,7 @@ const RECENT = 8;
 const EMPTY: ExchangeState = {
   exPerDiv: "",
   chaosPerDiv: "",
+  exPerChaos: "",
   recent: [],
   orders: {},
   unit: DIVINE,
@@ -63,6 +66,7 @@ export function saneExchange(raw: unknown): ExchangeState {
   return {
     exPerDiv: text(r.exPerDiv),
     chaosPerDiv: text(r.chaosPerDiv),
+    exPerChaos: text(r.exPerChaos),
     spotAt: name(r.spotAt),
     item: name(r.item),
     recent: (Array.isArray(r.recent) ? r.recent : [])
