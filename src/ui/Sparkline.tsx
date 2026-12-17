@@ -1,39 +1,46 @@
-// A small trend line beside a figure: one series, the latest point marked, each day's value on hover.
+// A small trend line beside a figure: the last week, the latest point marked, each day's value on hover, the day's and week's change.
+import { lastWeek, trendOf } from "./trend";
 
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 /**
- * Days oldest first. The line sits in the quiet ink, the latest reading in
- * the accent, and the change over the span follows as plain text with an
- * arrow (rising is good news for some pairs and bad for others, so it is not
- * coloured). A single day draws nothing.
+ * Days oldest first; draws the last seven. The line sits in the quiet ink,
+ * the latest reading in the accent. After it, the change over the last day
+ * and the last week ("1d ↑2% · 7d ↓14%"; fewer days early in a league), as
+ * plain text with arrows: rising is good news for some pairs and bad for
+ * others, so it is not coloured. `stacked` puts the changes under the line,
+ * for a narrow table cell. A single day draws nothing.
  */
 export function Sparkline({
-  points,
+  points: all,
   format,
-  width = 64,
-  height = 18,
+  width = 56,
+  height = 16,
+  stacked,
 }: {
   points: Array<{ at: string; rate: number }>;
   format: (n: number) => string;
   width?: number;
   height?: number;
+  stacked?: boolean;
 }) {
+  const points = lastWeek(all);
   if (points.length < 2) return null;
   const rates = points.map((p) => p.rate);
+  const trend = trendOf(all.map((p) => p.rate));
   const min = Math.min(...rates);
   const max = Math.max(...rates);
   const span = max - min || 1;
   const pad = 2.5;
   const x = (i: number) => pad + (i / (points.length - 1)) * (width - 2 * pad);
   const y = (v: number) => pad + ((max - v) / span) * (height - 2 * pad);
-  const first = rates[0] ?? 0;
   const last = rates[rates.length - 1] ?? 0;
-  const change = first > 0 ? last / first - 1 : 0;
   const band = (width - 2 * pad) / (points.length - 1);
-  const label = `${DAY.format(new Date(points[0]?.at ?? ""))} to today: ${format(first)} → ${format(last)}`;
+  const label = `poe.ninja, one reading a day (today's still forming): ${points
+    .map((p) => `${DAY.format(new Date(p.at))} ${format(p.rate)}`)
+    .join(", ")}`;
   return (
-    <span className="spark" title={label}>
+    <span className={`spark ${stacked ? "spark--stacked" : ""}`} title={label}>
       <svg width={width} height={height} role="img" aria-label={label}>
         <polyline
           className="spark__line"
@@ -54,9 +61,20 @@ export function Sparkline({
         ))}
       </svg>
       <span className="spark__delta">
-        {change >= 0 ? "↑" : "↓"}
-        {Math.abs(Math.round(change * 100))}%
+        <Change label="1d" value={trend.day} />
+        {trend.span >= 2 && <Change label={`${trend.span}d`} value={trend.week} />}
       </span>
+    </span>
+  );
+}
+
+function Change({ label, value }: { label: string; value: number | undefined }) {
+  if (value === undefined) return null;
+  return (
+    <span>
+      <span className="spark__span">{label}</span>
+      {value >= 0 ? "↑" : "↓"}
+      {Math.abs(Math.round(value * 100))}%
     </span>
   );
 }

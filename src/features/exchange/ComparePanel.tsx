@@ -70,7 +70,7 @@ export function ComparePanel({
               ) : (
                 <span className="row" style={{ gap: 6 }}>
                   <span className="dim">{significantText(c.marketEach)}</span>
-                  {c.pair && <Sparkline points={c.pair.history} format={significantText} />}
+                  {c.pair && <Sparkline points={c.pair.history} format={significantText} stacked />}
                 </span>
               )}
             </Cell>

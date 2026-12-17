@@ -34,6 +34,21 @@
 .spark__now {
   fill: var(--gold-bright);
 }
+.spark__delta {
+  display: inline-flex;
+  gap: 8px;
+}
+.spark__span {
+  margin-right: 2px;
+  color: var(--text-dim);
+}
+/* In a narrow cell: the changes under the line, so nothing spills out. */
+.spark--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: 10.5px;
+}
 
 .xtool > .panel {
   margin-bottom: 0;
