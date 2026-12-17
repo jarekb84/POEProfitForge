@@ -10,8 +10,8 @@ recurring review ([maintenance.md](maintenance.md) logs when it last ran).
 
 | Layer | How |
 |---|---|
-| Network | The app fetches only its own origin's `/proxy/*` (`features/prices/poeNinja.ts`). Nothing is sent but a league name and an overview type. The one other request is Google Fonts (Cinzel, Inter) from `index.html`; it carries no data. No analytics. |
-| The Worker | `worker/src/index.ts` serves the built app and proxies `GET` only, to `https://poe.ninja` only, on an allowlist of exact paths (the economy overview and the league list). Anything else is a 404. No secrets, no state, no cookies. |
+| Network | The app fetches only its own origin's `/proxy/*` (`features/prices/poeNinja.ts`). Nothing is sent but a league name, an overview type and, for a currency's history, its poe.ninja details id (`poeNinjaHistory.ts`). The one other request is Google Fonts (Cinzel, Inter) from `index.html`; it carries no data. No analytics. |
+| The Worker | `worker/src/index.ts` serves the built app and proxies `GET` only, to `https://poe.ninja` only, on an allowlist of exact paths (the economy overview, a currency's details, and the league list). Anything else is a 404. No secrets, no state, no cookies. |
 | Storage | IndexedDB (Dexie) in the user's browser. Backups are files the user downloads; importing one validates and migrates it (`db/backup.ts`) before writing. |
 | Untrusted input | Pasted item text, imported backups and poe.ninja responses. Item text is parsed by our own reader into plain records and never rejected (`warnings` instead). All of it is rendered by React, which escapes it. |
 | Links | Saved links render through one anchor, `features/league/LeagueLink.tsx`: only `http(s)` URLs get an `href`, always `target="_blank" rel="noreferrer"`. The league rewrite (`league/links.ts`) touches one path segment of four exact URL shapes (trade search and exchange, poe.ninja builds and economy). |

@@ -1,7 +1,7 @@
 ---
 title: Which currency to buy in — the same material, priced per unit across chaos, exalts and divines
 created: 2026-12-15 10:45 CST
-status: idea — waiting on the user's spreadsheet
+status: superseded by docs/prds/2026-12-16/currency-exchange.md
 builds-on: docs/prds/2026-12-15/toolbox-everywhere-expected-prices.md
 ---
 

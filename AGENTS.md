@@ -88,6 +88,7 @@ reject a paste; accept it with `warnings`.
 | What can roll on a base (mod pools, family tier counts) | `src/knowledge/modpool.ts` | Vendored RePoE poe2 export (`src/knowledge/vendor/repoe`, pinned). Re-pull with `npm run vendor:repoe`. Loaded in the background at startup (`knowledge/ready.ts`) — grading needs it to place an implicit against the base's affix ladder. |
 | The price toolbox (every page) | `src/features/prices/PriceToolbox.tsx` (+ `toolboxPage.ts`, `conversion.ts`) | Rendered once by the app shell. A page adds its own sections with `useToolboxPage`, never a second toolbox. Favorites, folds and name display are settings rows. Three-currency cells are `PriceColumns.tsx`, numbers `columnAmountText`. |
 | Market prices | `src/features/prices/source.ts` (+ `poeNinja.ts`) | Same-origin `/proxy/*`: the app's own Cloudflare Worker (`worker/`, `wrangler.toml`) deployed, Vite's dev proxy locally. Swap sources here only. |
+| The currency exchange's arithmetic | `src/features/exchange/ratio.ts` (+ `columns.ts`) | Orders as the game says them ("want W, have H"), read exactly; what one costs, in any unit through the spot rates; the whole-number lot an order fills in. The tool (`ExchangeTool.tsx`) is one component, on its page and in the toolbox's drawer. Spot rates typed there never write a snapshot. |
 | Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
 | Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
 | Which wish list grades an item | `src/features/grading/rules.ts` (`rulesFor`, writes via `wishlist.repo.ts`) | The variant's build's own list when it has one, else the craft's. Never read `craft.desiredMods` to grade. |
@@ -128,7 +129,8 @@ the lists stay virtual while a paste still reaches the bottom row.
 `e2e/tiers.e2e.ts` covers searches under a build, the one-pass listed/price entry, and a
 search saved in an old league opening in the selected one;
 `e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, and a variant
-from a base search; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip. Shared
+from a base search; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
+`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.
