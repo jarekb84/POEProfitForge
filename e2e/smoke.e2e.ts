@@ -172,13 +172,16 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await expect(page.locator(".lrow")).toHaveCount(1);
 
   // Sale: type the amount in the exalt cell, Enter. Revenue freezes now.
-  // First the asking price, on the opened item: 25, "e" for exalts, Enter.
+  // First the asking price, on the opened item: one cell per currency;
+  // 25 typed in the divine cell, "e" moves it to the exalt cell, Enter.
   await page.goto("/#/inventory");
   await page.locator(".lrow__main").first().click();
-  const asking = page.locator(".expect input");
-  await asking.fill("25");
-  await asking.press("e");
-  await asking.press("Enter");
+  const asking = (c: string) => page.locator(`.expect [data-projected-cell='${c}']`);
+  await asking("Divine Orb").fill("25");
+  await asking("Divine Orb").press("e");
+  await expect(asking("Exalted Orb")).toBeFocused();
+  await expect(asking("Exalted Orb")).toHaveValue("25");
+  await page.keyboard.press("Enter");
   // The asking price sits on the row, beside the cells the sale is typed in.
   await expect(page.locator(".lrow__main").first()).toContainText(/proj\s*25/);
   const sale = page.locator("[data-sale-cell='Exalted Orb']").first();

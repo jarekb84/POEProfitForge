@@ -44,7 +44,9 @@ export function CraftingStage({
   const guarded = useGuarded();
   // One expanded row at a time; a fresh paste opens its own.
   const [openId, setOpenId] = useState<string>();
-  const [focusPriceId, setFocusPriceId] = useState<string>();
+  // Where the cursor goes when a row opens: a new base's price, the next row's projection.
+  const [focusOn, setFocusOn] = useState<{ id: string; field: "price" | "projected" }>();
+  const clearFocus = useCallback(() => setFocusOn(undefined), []);
   // Sold and scrapped rows step aside: the resting list is what is still being worked on.
   const [filter, setFilter] = useState<ItemFilter>("active");
   const counts = useMemo(
@@ -83,6 +85,15 @@ export function CraftingStage({
     setReveal(id);
   }, []);
 
+  // Priced one (Enter or Tab): open the next row that can take a projection, cursor in it.
+  const priceNext = (id: string) => {
+    const at = shownItems.findIndex((i) => i.id === id);
+    const next = shownItems.slice(at + 1).find((i) => itemActive(i) && i.result);
+    if (!next) return;
+    setFocusOn({ id: next.id, field: "projected" });
+    showRow(next.id);
+  };
+
   const readOnly = batch.stage === "done";
   // A purchase, not a result: record it as a fresh base. Its price is edited
   // in the row that opens, same cell as the acquisition stage.
@@ -97,7 +108,7 @@ export function CraftingStage({
         snapshot: purchaseSnapshot,
       });
       setFilter("active");
-      setFocusPriceId(item.id);
+      setFocusOn({ id: item.id, field: "price" });
       showRow(item.id);
     },
     [batch.id, variant.id, craft.id, purchaseSnapshot, showRow],
@@ -292,8 +303,9 @@ export function CraftingStage({
               open={openId === it.id}
               onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
               readOnly={readOnly}
-              focusPrice={focusPriceId === it.id}
-              onPriceFocused={() => setFocusPriceId(undefined)}
+              focus={focusOn?.id === it.id ? focusOn.field : undefined}
+              onFocused={clearFocus}
+              onPriced={() => priceNext(it.id)}
             />
           )}
         />

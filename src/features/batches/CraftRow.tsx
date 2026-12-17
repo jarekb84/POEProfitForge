@@ -27,8 +27,9 @@ export function CraftRow({
   open,
   onToggle,
   readOnly,
-  focusPrice,
-  onPriceFocused,
+  focus,
+  onFocused,
+  onPriced,
 }: {
   item: Item;
   variant: Variant;
@@ -44,9 +45,11 @@ export function CraftRow({
   onToggle: () => void;
   /** Closed batch: no material buttons, no removal, no pasting. */
   readOnly: boolean;
-  /** A base just added mid-craft: land the cursor in its purchase price. */
-  focusPrice: boolean;
-  onPriceFocused: () => void;
+  /** Land the cursor in a field: a base just added (price), the next row to price (projected). */
+  focus: "price" | "projected" | undefined;
+  onFocused: () => void;
+  /** Its projected price was entered with Enter or Tab. */
+  onPriced: () => void;
 }) {
   const toast = useToast();
   const guarded = useGuarded();
@@ -68,8 +71,9 @@ export function CraftRow({
           item={item}
           snapshot={purchaseSnapshot}
           readOnly={readOnly}
-          focusPrice={focusPrice}
-          onPriceFocused={onPriceFocused}
+          focus={focus}
+          onFocused={onFocused}
+          onPriced={onPriced}
         />
       }
       id={`item-${item.id}`}
@@ -135,22 +139,25 @@ function CraftRowDetail({
   item,
   snapshot,
   readOnly,
-  focusPrice,
-  onPriceFocused,
+  focus,
+  onFocused,
+  onPriced,
 }: {
   item: Item;
   snapshot: PriceSnapshot | undefined;
   readOnly: boolean;
-  focusPrice: boolean;
-  onPriceFocused: () => void;
+  focus: "price" | "projected" | undefined;
+  onFocused: () => void;
+  onPriced: () => void;
 }) {
   return (
     <ItemDossier
       item={item}
       mode={readOnly ? "readonly" : "crafting"}
       snapshot={snapshot}
-      focusPrice={focusPrice}
-      onPriceFocused={onPriceFocused}
+      focus={focus}
+      onFocused={onFocused}
+      onPriced={onPriced}
       actions={
         !readOnly &&
         !item.sale && (

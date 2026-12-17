@@ -31,8 +31,9 @@ export function ItemDossier({
   mode = "readonly",
   snapshot,
   actions,
-  focusPrice = false,
-  onPriceFocused = noop,
+  focus,
+  onFocused = noop,
+  onPriced,
 }: {
   item: Item;
   mode?: "readonly" | "crafting";
@@ -40,9 +41,14 @@ export function ItemDossier({
   snapshot?: PriceSnapshot;
   /** Extra controls for the header row (remove item, undo sale, open batch…). */
   actions?: ReactNode;
-  /** Crafting mode: put the cursor in the purchase price (a base just added mid-craft). */
-  focusPrice?: boolean;
-  onPriceFocused?: () => void;
+  /**
+   * Put the cursor in a field: the purchase price (crafting mode, a base
+   * just added mid-craft) or the projected price (a row opened to be priced).
+   */
+  focus?: "price" | "projected";
+  onFocused?: () => void;
+  /** Enter or Tab in the projected price: done with this one, on to the next. */
+  onPriced?: () => void;
 }) {
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
   const profit = itemProfit(item);
@@ -81,7 +87,14 @@ export function ItemDossier({
           )}
         </span>
         <span className="row" style={{ gap: 14 }}>
-          {!item.scrapped && (item.result || item.sale) && <ExpectedPriceField item={item} />}
+          {!item.scrapped && (item.result || item.sale) && (
+            <ExpectedPriceField
+              item={item}
+              onDone={onPriced}
+              autoFocus={focus === "projected"}
+              onFocused={onFocused}
+            />
+          )}
           {actions && <span className="row">{actions}</span>}
         </span>
       </div>
@@ -107,8 +120,8 @@ export function ItemDossier({
                   <PriceCell
                     item={item}
                     snapshot={snapshot}
-                    autoFocus={focusPrice}
-                    onFocused={onPriceFocused}
+                    autoFocus={focus === "price"}
+                    onFocused={onFocused}
                   />
                 ) : item.basePrice ? (
                   <MoneyAsPaid money={item.basePrice} />

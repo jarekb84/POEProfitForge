@@ -1,51 +1,93 @@
 // "Projected": what an item should sell for (its asking price), typed where the item opens; each change kept as a reprice.
-import { type FocusEvent, useState } from "react";
+import { type FocusEvent, useEffect, useState } from "react";
 import type { ExpectedPrice, Item } from "@/domain/entities";
-import { DIVINE, type Money } from "@/domain/money";
+import { DIVINE } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
-import { MoneyInput } from "@/ui/money";
+import { AmountCells, amountOf, type CellAmount, NO_AMOUNT } from "@/ui/AmountCells";
 import { shortDate } from "@/ui/time";
 import { useGuarded } from "@/ui/toast";
 import { currentExpected } from "./expected";
 import { setExpectedPrice } from "./item.repo";
 
 /**
- * The asking price, typed and left: it commits on Enter, when focus leaves
- * the field, or when the currency changes. Each change after the first is a
- * reprice, kept with its date (a quick fix of the last one replaces it);
- * emptying the field takes the latest back. Frozen against the newest
- * snapshot of the item's league, like a sale, so it compares with the sale
- * in divines. The hover lists the history.
+ * The asking price, typed and left: one small cell per currency (the orb
+ * beside it says which), so moving between divines and chaos is a click or
+ * a letter, never a picker. It commits on Enter, on Tab, or when focus
+ * leaves the cells; Enter and Tab also hand over to `onDone` (the crafting
+ * stage opens the next row). Each change after the first is a reprice,
+ * kept with its date (a quick fix of the last one replaces it); emptying
+ * the cells takes the latest back. Frozen against the newest snapshot of
+ * the item's league, like a sale, so it compares with the sale in divines.
+ * The hover lists the history.
  */
-export function ExpectedPriceField({ item }: { item: Item }) {
+export function ExpectedPriceField({
+  item,
+  onDone,
+  autoFocus = false,
+  onFocused,
+}: {
+  item: Item;
+  /** Enter or Tab: the price is set, move on. Absent: Tab moves focus as usual. */
+  onDone?: () => void;
+  /** Put the cursor in the cells: the row was opened to be priced. */
+  autoFocus?: boolean;
+  /** The cursor is in: drop the request, so a later re-render doesn't take focus back. */
+  onFocused?: () => void;
+}) {
   const current = currentExpected(item);
   // A new entry, or one taken back, starts the field over from it.
-  return <Field key={current?.at ?? "none"} item={item} current={current} />;
+  return (
+    <Field
+      key={current?.at ?? "none"}
+      item={item}
+      current={current}
+      onDone={onDone}
+      autoFocus={autoFocus}
+      onFocused={onFocused}
+    />
+  );
 }
 
-function Field({ item, current }: { item: Item; current: ExpectedPrice | undefined }) {
+function Field({
+  item,
+  current,
+  onDone,
+  autoFocus,
+  onFocused,
+}: {
+  item: Item;
+  current: ExpectedPrice | undefined;
+  onDone?: () => void;
+  autoFocus: boolean;
+  onFocused?: () => void;
+}) {
   const league = useAllBatches()?.find((b) => b.id === item.batchId)?.league;
   const snapshot = useLatestSnapshot(league);
   const guarded = useGuarded();
-  const [draft, setDraft] = useState<Money>(
-    current ? { amount: current.price.amount, currency: current.price.currency } : blank,
+  const [draft, setDraft] = useState<CellAmount>(
+    current ? { text: String(current.price.amount), currency: current.price.currency } : NO_AMOUNT,
   );
 
-  const commit = (m: Money) => {
+  const commit = () => {
     if (!snapshot) return;
+    const m = amountOf(draft);
     const same =
-      current && m.amount === current.price.amount && m.currency === current.price.currency;
-    if (same || (m.amount <= 0 && !current)) return;
-    void guarded(() => setExpectedPrice(item.id, m.amount > 0 ? m : undefined, snapshot));
+      current && m && m.amount === current.price.amount && m.currency === current.price.currency;
+    if (same || (!m && !current)) return;
+    void guarded(() => setExpectedPrice(item.id, m, snapshot));
   };
+  // The cells' own effect has focused by now (a child's effects run first).
+  useEffect(() => {
+    if (autoFocus) onFocused?.();
+  }, [autoFocus, onFocused]);
   const leave = (e: FocusEvent<HTMLSpanElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit(draft);
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit();
   };
 
   const history = item.expected ?? [];
   const title = [
-    "What you think it will sell for: the asking price. Enter or leave the field to keep it; empty it to take the latest back.",
+    "What you think it will sell for: the asking price. Enter, Tab or leaving keeps it; empty it to take the latest back.",
     ...history.map(
       (h, i) =>
         `${i === 0 ? "Asked" : "Then"} ${h.price.amount} ${h.price.currency}, ${shortDate(h.at)}`,
@@ -55,15 +97,21 @@ function Field({ item, current }: { item: Item; current: ExpectedPrice | undefin
   return (
     <span className="row expect" style={{ gap: 6 }} title={title} onBlur={leave}>
       <span className="label">Projected</span>
-      <MoneyInput
-        size="sm"
+      <AmountCells
         value={draft}
-        onChange={(m) => {
-          setDraft(m);
-          if (m.currency !== draft.currency && m.amount > 0) commit(m);
+        onChange={setDraft}
+        onKeyDown={(e) => {
+          const tab = e.key === "Tab" && !e.shiftKey && onDone;
+          if (e.key !== "Enter" && !tab) return;
+          e.preventDefault();
+          commit();
+          onDone?.();
         }}
-        onSubmit={() => commit(draft)}
-        placeholder="—"
+        focus={autoFocus ? (draft.currency ?? DIVINE) : undefined}
+        icons
+        width={46}
+        attr="projected"
+        title={(c) => `Projected, in ${c}`}
       />
       {history.length > 1 && (
         <span className="dim" title={title}>
@@ -73,5 +121,3 @@ function Field({ item, current }: { item: Item; current: ExpectedPrice | undefin
     </span>
   );
 }
-
-const blank: Money = { amount: 0, currency: DIVINE };
