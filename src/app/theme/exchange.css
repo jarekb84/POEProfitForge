@@ -1,0 +1,169 @@
+/* ---------------------------------------------------------------------------
+ * The currency exchange tool: its rates rows, the compare table, the buy
+ * order's whole-number grid, the sparkline, and the drawer it opens in from
+ * the price toolbox.
+ * ------------------------------------------------------------------------- */
+
+/* Toolbox rows open the exchange; its button sits left of the favorite one. */
+.conv__row--buy {
+  cursor: pointer;
+}
+.conv__act--buy {
+  right: 24px;
+}
+
+.spark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.spark svg {
+  display: block;
+  overflow: visible;
+}
+.spark__line {
+  fill: none;
+  stroke: var(--gold-dim);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.spark__now {
+  fill: var(--gold-bright);
+}
+
+.xtool > .panel {
+  margin-bottom: 0;
+}
+
+.xrates {
+  display: grid;
+  grid-template-columns: max-content max-content max-content 1fr;
+  align-items: center;
+  gap: 6px 8px;
+}
+.xrates__row {
+  display: contents;
+}
+.xrates__lhs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+}
+.xrates__derived {
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 96px;
+  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+.xrates__market {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.xcompare th,
+.xcompare td {
+  vertical-align: middle;
+}
+.xcompare__label {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.xcompare__label .tabs {
+  margin: 0;
+}
+.xcompare__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.xcompare__head:hover {
+  color: var(--gold-bright);
+}
+/* The column the buy order is worked out for. */
+.xcompare .xcompare--chosen {
+  background: var(--gold-faint);
+}
+.xcompare thead .xcompare--chosen .xcompare__head {
+  color: var(--gold-bright);
+}
+
+.xorder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.xorder p {
+  margin: 0;
+}
+.xorder__best {
+  padding: 3px 10px;
+  border: 1px solid var(--gain);
+  border-radius: 999px;
+  background: var(--gain-bg);
+  font-variant-numeric: tabular-nums;
+}
+/* The spreadsheet's green cells, and only those: items → what they cost. */
+.xorder__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 4px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.xorder__cell {
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--bg-3);
+  text-align: right;
+}
+.xorder__cell--near {
+  background: var(--gain-bg);
+  outline: 1px solid var(--gain);
+}
+.xorder__easier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.xorder__easier > .dim {
+  width: 56px;
+}
+
+/* Over the page's right side, under the toolbox's height: the page stays in view. */
+.xdrawer {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(640px, calc(100vw - var(--rail-w) - 48px));
+  overflow-y: auto;
+  z-index: 40;
+  margin: 0;
+  padding: 14px 16px;
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.xdrawer .panel {
+  padding: 12px 14px;
+  box-shadow: none;
+}

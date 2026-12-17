@@ -34,6 +34,18 @@ export function ratioText(n: number): string {
   return n.toFixed(2).replace(/\.?0+$/, "");
 }
 
+const SIGNIFICANT = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
+
+/**
+ * A cost to compare against others, to three significant digits: "0.0714",
+ * "0.075", "2.25", "15.1", "221". Two decimals would read 0.071 and 0.075
+ * both as 0.07, the very difference being looked for.
+ */
+export function significantText(n: number): string {
+  if (!Number.isFinite(n)) return "?";
+  return n >= 1000 ? String(Math.round(n)) : SIGNIFICANT.format(n);
+}
+
 /** An amount as paid and its divines; a sum of several payments names no one snapshot. */
 export type PaidMoney = Money & { divine: number; snapshotId?: string };
 

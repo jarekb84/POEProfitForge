@@ -2,7 +2,7 @@
 import { type CSSProperties, Fragment, useState } from "react";
 import { type CurrencyName, type Rates, rateOf } from "@/domain/money";
 import { HoverTip } from "@/ui/HoverTip";
-import { IconChevron, IconPlus, IconX } from "@/ui/icons";
+import { IconChevron, IconExchange, IconPlus, IconX } from "@/ui/icons";
 import { CurrencyIcon } from "@/ui/primitives";
 import { CurrencySearch } from "./CurrencySearch";
 import { COLUMNS, type ConversionSection, FAVORITES } from "./conversion";
@@ -41,6 +41,7 @@ export function ConversionTable({
   onFavorite,
   folded,
   onFold,
+  onBuy,
 }: {
   sections: ConversionSection[];
   rates: Rates | undefined;
@@ -52,6 +53,8 @@ export function ConversionTable({
   /** Section titles folded away; absent when nothing folds (a page with no sections of its own). */
   folded: string[] | undefined;
   onFold: (title: string) => void;
+  /** A row clicked: buy that material on the exchange (absent where that isn't offered). */
+  onBuy?: (currency: CurrencyName) => void;
 }) {
   const [all, setAll] = useState<number>();
   const [own, setOwn] = useState<ReadonlyMap<CurrencyName, number>>(new Map());
@@ -115,7 +118,14 @@ export function ConversionTable({
               </tr>
               {!isFolded &&
                 s.currencies.map((c) => (
-                  <tr key={c} className="conv__row">
+                  <tr
+                    key={c}
+                    className={`conv__row ${onBuy ? "conv__row--buy" : ""}`}
+                    onClick={(e) => {
+                      // Its own controls (quantity, favorite) keep their clicks.
+                      if (!(e.target as Element).closest("button, input, a")) onBuy?.(c);
+                    }}
+                  >
                     <td>
                       <div className="conv__name">
                         <HoverTip label={c} className="conv__icon">
@@ -131,6 +141,17 @@ export function ConversionTable({
                           />
                         )}
                         {display.names && <span className="conv__label">{c}</span>}
+                        {onBuy && (
+                          <button
+                            type="button"
+                            className="btn btn--ghost btn--sm btn--icon conv__act conv__act--buy"
+                            title="Buy on the exchange: which currency, what ratio"
+                            aria-label={`Buy ${c} on the exchange`}
+                            onClick={() => onBuy(c)}
+                          >
+                            <IconExchange />
+                          </button>
+                        )}
                         <FavoriteToggle
                           currency={c}
                           inFavorites={isFavorites}

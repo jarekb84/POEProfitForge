@@ -1,6 +1,7 @@
 // The right-hand price toolbox, on every page: anchors, the page's materials, favorites. Folds away.
 import { useMemo, useState } from "react";
 import type { CurrencyName } from "@/domain/money";
+import { ExchangeDrawer } from "@/features/exchange/ExchangeDrawer";
 import { SETTING_KEYS, setSetting, useLeague, useSetting } from "@/features/settings/settings.repo";
 import { IconX } from "@/ui/icons";
 import { CurrencyIcon } from "@/ui/primitives";
@@ -51,10 +52,12 @@ export function PriceToolbox({ page }: { page: string }) {
       </button>
     );
   }
-  return <OpenToolbox onClose={() => setOpen(false)} />;
+  return <OpenToolbox onClose={() => setOpen(false)} exchange={page !== "exchange"} />;
 }
 
-function OpenToolbox({ onClose }: { onClose: () => void }) {
+/** `exchange`: a row opens the exchange drawer (not on the exchange page, which is the tool). */
+function OpenToolbox({ onClose, exchange }: { onClose: () => void; exchange: boolean }) {
+  const [buying, setBuying] = useState<CurrencyName>();
   const page = useCurrentToolboxPage();
   const selected = useLeague();
   const pinned = useSnapshot(page?.snapshotId);
@@ -104,6 +107,7 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
         // Alone on a page, the favorites are the list: nothing to fold.
         folded={ownSections ? folded : undefined}
         onFold={fold}
+        onBuy={exchange ? setBuying : undefined}
       />
       <div className="kbd-hint mt">
         {snapshot
@@ -111,6 +115,7 @@ function OpenToolbox({ onClose }: { onClose: () => void }) {
           : "No prices yet"}
       </div>
       <DisplaySettings display={display} />
+      {buying && <ExchangeDrawer item={buying} onClose={() => setBuying(undefined)} />}
     </aside>
   );
 }

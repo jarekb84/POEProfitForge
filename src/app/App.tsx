@@ -4,6 +4,7 @@ import { BatchesPage } from "@/features/batches/BatchesPage";
 import { BatchPage } from "@/features/batches/BatchPage";
 import { CraftPage } from "@/features/crafts/CraftPage";
 import { CraftsPage } from "@/features/crafts/CraftsPage";
+import { ExchangePage } from "@/features/exchange/ExchangePage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
 import { refreshLeagueCatalogue } from "@/features/league/catalogue.repo";
 import { LeagueLensControl } from "@/features/league/LeagueLens";
@@ -13,7 +14,15 @@ import { SettingsPage } from "@/features/settings/SettingsPage";
 import { getSetting, SETTING_KEYS, setSetting, useLeague } from "@/features/settings/settings.repo";
 import { SummaryPage } from "@/features/summary/SummaryPage";
 import { ensureKnowledge, ensureModPool } from "@/knowledge/ready";
-import { IconAnvil, IconChart, IconChest, IconGear, IconStack, LogoMark } from "@/ui/icons";
+import {
+  IconAnvil,
+  IconChart,
+  IconChest,
+  IconExchange,
+  IconGear,
+  IconStack,
+  LogoMark,
+} from "@/ui/icons";
 import { ToastProvider } from "@/ui/toast";
 import { href, type Route, useRoute } from "./router";
 import "./theme.css";
@@ -52,6 +61,8 @@ function Page({ route }: { route: Route }) {
       return <InventoryPage />;
     case "summary":
       return <SummaryPage craftId={route.craftId} />;
+    case "exchange":
+      return <ExchangePage />;
     case "settings":
       return <SettingsPage />;
   }
@@ -83,6 +94,12 @@ function Rail({ route }: { route: Route }) {
       match: ["inventory"],
     },
     { route: { view: "summary" }, label: "Summary", icon: <IconChart />, match: ["summary"] },
+    {
+      route: { view: "exchange" },
+      label: "Currency exchange",
+      icon: <IconExchange />,
+      match: ["exchange"],
+    },
   ];
   return (
     <nav className="rail" aria-label="Main">

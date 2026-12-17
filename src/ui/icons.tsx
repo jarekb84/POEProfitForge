@@ -35,6 +35,14 @@ export const IconChart = (p: P) => (
   </svg>
 );
 
+/** Two arrows passing: trading one currency for another. */
+export const IconExchange = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 8h14M14 4l4 4-4 4" />
+    <path d="M20 16H6M10 12l-4 4 4 4" />
+  </svg>
+);
+
 export const IconGear = (p: P) => (
   <svg {...base(p)}>
     <circle cx="12" cy="12" r="3" />
