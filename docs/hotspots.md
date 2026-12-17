@@ -21,14 +21,19 @@ size (`-- --last 80 --top 20` to widen it).
 | `app/theme/features.css` (244) | "One short block per screen or control." The toolbox went to `theme/toolbox.css`, the summary to `theme/summary.css` (2026-12-17). | 400 lines, or a screen with three or more blocks in it. | That screen in its own `theme/` sibling (variants, notes next), imported in cascade order by `theme.css`. |
 | `ui/primitives.tsx` (306, 10 commits) | Small shared components. Date helpers moved to `ui/time.ts`. | A new primitive over ~50 lines. | That primitive in its own file in `ui/`. |
 | `features/items/ItemView.tsx` (319, 10 commits), `ItemDossier.tsx` (211, 13) | How an item reads at rest and in full. The asking price ("Projected") is its own component (`ExpectedPriceField.tsx`) in the dossier's header. | A third view of an item, or the dossier gains a section. | One component per section of the dossier; shared tier/affix formatting in one module. |
-| `features/variants/VariantCard.tsx` (200, 14 commits), `VariantDetail.tsx` | The card and the opened variant; small, but each round edits them. Cost and odds are one component (`VariantCost.tsx`), plans another. | It gains another editable block. | One component per block, the card only laying them out. |
-| `features/summary/SummaryPage.tsx` (208), `grouping.ts` (86) | The page lays out; grouping and labels are pure in `grouping.ts`; the tiles are `SummaryTiles.tsx`, a group's items `ItemTable.tsx` (289), expectations pure in `expectations.ts`, the sale-speed review `ReviewPanel.tsx` (184) over the pure `saleSpeed.ts`. The restock list is its own feature (`features/restock/`), placed by the page. | A new grouping, or a new panel. | A grouping is a row in `grouping.ts`; a panel is a component beside the page. |
-| `features/batches/CraftingStage.tsx` (303, 9 of the last 60 commits, second in the ranking) | Filters, bulk apply, the paste box and its four states (idle, armed result, armed new base, unmatched), the rows. The craft-time panel moved to `CraftTimePrices.tsx`. | Another paste-box state or another bulk action. | The paste box and its messages in `BatchPasteBox.tsx` beside `useResultPaste`; the stage only lays out. |
+| `features/variants/VariantCard.tsx` (229, 15 commits), `VariantDetail.tsx` | The card and the opened variant; small, but each round edits them. Cost and odds are one component (`VariantCost.tsx`), plans another. | It gains another editable block. | One component per block, the card only laying them out. |
+| `features/summary/SummaryPage.tsx` (222), `grouping.ts` (86) | The page lays out; grouping and labels are pure in `grouping.ts`; the tiles are `SummaryTiles.tsx`, a group's items `ItemTable.tsx` (289), expectations pure in `expectations.ts`, the review `ReviewPanel.tsx` (163) over the pure `reviewLists.ts`, `saleSpeed.ts` and `items/priceCheck.ts`. The restock list (`features/restock/`) and time spent (`features/timing/`) are their own features, placed by the page. | A new grouping, or a new panel. | A grouping is a row in `grouping.ts`; a panel is a component beside the page. |
+| `features/batches/CraftingStage.tsx` (315, 7 of the last 60 commits, second in the ranking) | Filters, bulk apply, the paste box and its four states (idle, armed result, armed new base, unmatched), the rows. The craft-time panel moved to `CraftTimePrices.tsx`. | Another paste-box state or another bulk action. | The paste box and its messages in `BatchPasteBox.tsx` beside `useResultPaste`; the stage only lays out. |
 | `ui/money.tsx` (322) | Every money renderer (`MoneyText`, `MoneyAsPaid`), the currency picker and `MoneyInput`. | 400 lines, or another renderer. | The picker and `MoneyInput` in `ui/moneyInput.tsx`; `money.tsx` keeps the renderers. |
 | `db/schema.ts`, `db/backup.ts` | One `version(n)` block and one migration step per schema change, by design. | Never on its own; it's the seam. | Nothing. |
 
 ## History
 
+- **2026-12-17, pricing pass and time spent.** No sign appeared. The sale's
+  three amount cells became `ui/AmountCells.tsx` before the projected price
+  took the same shape (groundwork commit). `CraftingStage.tsx` grew 12 lines
+  for "price the next row" (no paste state, no bulk action); the summary's
+  new panel is a component beside the page, as its row says.
 - **2026-12-17.** `features.css` had reached 360 lines and its sign (the
   next summary block) arrived with the restock list: the summary's rows,
   sell-through and item tables moved to `theme/summary.css` first.

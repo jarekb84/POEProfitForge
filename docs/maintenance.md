@@ -22,11 +22,19 @@ the revisit date.
 | What | Why | Revisit |
 |---|---|---|
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
-| Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. A third and fourth time the same day: each the first run after files changed on disk (once `npm run lint:fix`, once only `npm version` writing package.json); each rerun passed. The trigger looks like "first run after any change", not the tests. If it recurs, look at Vitest's runner resolution, not at the tests. | 2027-01-06 |
+| Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. A third and fourth time the same day: each the first run after files changed on disk (once `npm run lint:fix`, once only `npm version` writing package.json); each rerun passed. The trigger looks like "first run after any change", not the tests. If it recurs, look at Vitest's runner resolution, not at the tests. 2026-12-17: reproducible — a new test file fails for about a minute after it is written (History). | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
 | Vitest, TanStack Virtual, @types/react, Wrangler newer releases; Biome, Vite, knip, Playwright releases past the ones taken | Newer than ours, all under 30 days old. | 2026-12-22 |
 
 ## History
+
+- **2026-12-17, pricing pass and time spent.** No check due. The Vitest
+  load failure ("reading 'config'" at `describe`) now reproduces on
+  demand: a newly written test file fails, alone or in the whole suite,
+  for roughly the first minute after it is written (three or four runs in
+  a row), then passes with nothing changed. Four new test files did it
+  every time. The Waiting row's lead: something keyed on a file's recent
+  mtime, not the edits as such.
 
 - **2026-12-17, restock and recent second looks.** No check due. The
   Vitest load failure came back once more, the first run after new files

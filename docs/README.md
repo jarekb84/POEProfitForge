@@ -40,6 +40,7 @@
 | 2026-12-16 | [The currency exchange: which currency to buy in, what order to put up](prds/2026-12-16/currency-exchange.md) | implemented |
 | 2026-12-17 | [The currency exchange after a day's use: the game's ratio, the batch, a buy order read at a glance](prds/2026-12-17/currency-exchange-revisions.md) | implemented |
 | 2026-12-17 | [Restocking from what crafting used, and "worth a second look" by recency](prds/2026-12-17/restock-and-recent-second-looks.md) | implemented |
+| 2026-12-17 | [A faster pricing pass, a price check, time spent per phase, the variant you're working in](prds/2026-12-17/pricing-flow-price-check-and-time-spent.md) | implemented |
 
 ## Living records
 
