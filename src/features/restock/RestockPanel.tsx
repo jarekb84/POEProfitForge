@@ -10,7 +10,6 @@ import {
 } from "@/domain/money";
 import { ExchangeDrawer } from "@/features/exchange/ExchangeDrawer";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
-import { SETTING_KEYS, setSetting, useSetting } from "@/features/settings/settings.repo";
 import { labelFor } from "@/features/summary/grouping";
 import { IconChevron } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
@@ -38,8 +37,8 @@ const COLUMNS = 7;
 
 /**
  * Going into a session with everything the batch needs, without sitting on
- * a week of something whose price is sliding. Folded by default (the fold
- * is remembered) and low on the page: a planning view, not a resting one.
+ * a week of something whose price is sliding. Folded on every visit, and
+ * low on the page: a planning view, not a resting one.
  * Prices are fetched only while it is open. `items` is one league's.
  */
 export function RestockPanel({
@@ -55,7 +54,8 @@ export function RestockPanel({
   variants: Map<string, Variant>;
   batches: Map<string, Batch>;
 }) {
-  const open = useSetting<boolean>(SETTING_KEYS.summaryRestock, false);
+  // Folded on every visit: open last time is no reason to be open now.
+  const [open, setOpen] = useState(false);
   const [grouping, setGrouping] = useState<UseGrouping>("all");
   const [buying, setBuying] = useState<CurrencyName>();
   const groups = useMemo(() => materialUse(items, grouping), [items, grouping]);
@@ -81,7 +81,7 @@ export function RestockPanel({
           type="button"
           className="panel-toggle"
           aria-expanded={open}
-          onClick={() => void setSetting(SETTING_KEYS.summaryRestock, !open)}
+          onClick={() => setOpen(!open)}
         >
           <IconChevron /> Restock
         </button>

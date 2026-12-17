@@ -18,10 +18,6 @@ export const SETTING_KEYS = {
   toolboxFavorites: "toolboxFavorites",
   /** Titles of the toolbox sections folded away (while a page adds its own). */
   toolboxFolded: "toolboxFolded",
-  /** The summary's "Worth a second look" open (`features/summary/ReviewPanel.tsx`). */
-  summaryReview: "summaryReview",
-  /** The summary's restock list open (`features/restock/RestockPanel.tsx`). */
-  summaryRestock: "summaryRestock",
   /** The toolbox's display: names shown or not and their size, the converter row. */
   toolboxDisplay: "toolboxDisplay",
   /** The low end of projected ranges, a percent of the asking price (`features/summary/projectionFloor.ts`). */

@@ -1,7 +1,6 @@
 // "Worth a second look": sales far quicker or slower than their craft's usual and stale stock, what just happened first.
 import { useMemo, useState } from "react";
 import type { Item } from "@/domain/entities";
-import { SETTING_KEYS, setSetting, useSetting } from "@/features/settings/settings.repo";
 import { IconChevron } from "@/ui/icons";
 import { Panel, Tabs } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
@@ -34,7 +33,7 @@ interface KindList {
 /**
  * A reflection on pricing, not on profit. Quick sales may have been priced
  * too low; slow ones were priced above the market, and stale stock still
- * is. Folded to one line until opened (the fold is remembered), where each
+ * is. Folded to one line on every visit, where each
  * kind is a mark that lights up when something happened lately: gold
  * within twelve hours, amber within the hour. Open, it shows the last day;
  * older ones are a click away. Absent when nothing stands out. `items` is
@@ -42,7 +41,8 @@ interface KindList {
  */
 export function ReviewPanel({ items }: { items: Item[] }) {
   const flags = useSaleSpeed();
-  const open = useSetting<boolean>(SETTING_KEYS.summaryReview, false);
+  // Folded on every visit: open last time is no reason to be open now.
+  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<SpeedKind>();
   const [older, setOlder] = useState(false);
   const lists = useMemo(() => listsOf(items, flags), [items, flags]);
@@ -61,7 +61,7 @@ export function ReviewPanel({ items }: { items: Item[] }) {
           type="button"
           className="panel-toggle"
           aria-expanded={open}
-          onClick={() => void setSetting(SETTING_KEYS.summaryReview, !open)}
+          onClick={() => setOpen(!open)}
         >
           <IconChevron /> Worth a second look
         </button>
