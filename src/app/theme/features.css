@@ -113,29 +113,6 @@
   overflow: hidden;
 }
 
-/* Summary item table: rows expand into the item dossier. */
-.items__row {
-  cursor: pointer;
-}
-.items__row .lrow__chev {
-  width: 16px;
-  height: 16px;
-}
-.items__row--open td {
-  background: rgba(201, 165, 90, 0.05);
-}
-.items__row--open .lrow__chev {
-  transform: rotate(90deg);
-  color: var(--gold);
-}
-.items__detail > td {
-  padding: 10px 12px 14px 30px;
-  background: var(--bg-1);
-}
-.table tr.items__detail:hover td {
-  background: var(--bg-1);
-}
-
 .explain__missed td {
   padding-top: 2px;
   padding-bottom: 2px;
@@ -234,99 +211,6 @@
   font-size: 12px;
   letter-spacing: 0;
   color: var(--text-dim);
-}
-
-/* Summary rows: a column grid shared by the header and every row, so the
- * figures line up vertically without turning the rows into a spreadsheet. */
-.sumgrid {
-  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 84px 84px 92px 56px 118px;
-  display: grid;
-  grid-template-columns: var(--sum-cols);
-  column-gap: 12px;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.sumgrid > .r {
-  text-align: right;
-}
-.sumgrid__label {
-  /* Long craft · variant names wrap to a second line rather than vanish. */
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.sumgrid__money {
-  color: var(--text-muted);
-}
-/* Revenue − cost: a quiet minus in front of the cost, never part of its figure. */
-.sumgrid__minus {
-  margin-right: 5px;
-  color: var(--text-dim);
-}
-@media (max-width: 1180px) {
-  .sumgrid {
-    --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 92px 56px 118px;
-  }
-  .sumgrid__money {
-    display: none;
-  }
-}
-.sumhead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 11px;
-  margin-bottom: 4px;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--bg-2);
-  border-bottom: 1px solid var(--line-strong);
-}
-.sumhead__chev {
-  width: 18px;
-  flex: none;
-}
-.sumhead .sumgrid {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-/* Sell-through: the one figure besides profit worth a glance, so it gets a
- * quiet meter — sold from the left, scrapped from the right, unsold between. */
-.sellbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.sellbar__track {
-  display: flex;
-  width: 44px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-  overflow: hidden;
-}
-.sellbar__sold {
-  background: var(--gold-dim);
-}
-.sellbar__scrapped {
-  margin-left: auto;
-  background: var(--loss);
-  opacity: 0.45;
-}
-.sellbar__pct {
-  min-width: 34px;
-  color: var(--text-strong);
 }
 
 /* What a hit is: the words next to every hit chance. */

@@ -22,6 +22,7 @@
 @import "./theme/materials.css";
 @import "./theme/toolbox.css";
 @import "./theme/features.css";
+@import "./theme/summary.css";
 @import "./theme/history.css";
 @import "./theme/grading.css";
 @import "./theme/charts.css";

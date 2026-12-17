@@ -18,7 +18,7 @@ size (`-- --last 80 --top 20` to widen it).
 | `features/grading/grade.ts` (361) | The pure grader: candidates, matching, class counts, fingerprint. Tests are already split by concern (`grade.slots`, `grade.implicit`). | A new kind of line to credit (desecrated, essence), or 400 lines. | Candidate building (`candidatesOf` and the slot/implicit rules) in its own module beside it; `grade.ts` keeps matching and the result. |
 | `domain/item-text/parse.ts` (368) | One pass over the paste's sections; one function per section kind. | A new section kind, or the next game patch changes the text format. | One reader per section kind beside it; `parse.ts` keeps splitting and dispatch. |
 | `features/builds/TierRow.tsx` (363) | A search's row at rest, its count/price entry, and the editor row. | The next column or another editable field. | The editor row (`TierEditor`) in its own file. |
-| `app/theme/features.css` (357, close) | "One short block per screen or control." The toolbox and plan prices went to `theme/toolbox.css` instead. | 400 lines, or the next summary or variants block. | Split by screen into `theme/` siblings (summary, variants, notes), imported in cascade order by `theme.css`. |
+| `app/theme/features.css` (244) | "One short block per screen or control." The toolbox went to `theme/toolbox.css`, the summary to `theme/summary.css` (2026-12-17). | 400 lines, or a screen with three or more blocks in it. | That screen in its own `theme/` sibling (variants, notes next), imported in cascade order by `theme.css`. |
 | `ui/primitives.tsx` (306, 10 commits) | Small shared components. Date helpers moved to `ui/time.ts`. | A new primitive over ~50 lines. | That primitive in its own file in `ui/`. |
 | `features/items/ItemView.tsx` (319, 10 commits), `ItemDossier.tsx` (211, 13) | How an item reads at rest and in full. The asking price ("Projected") is its own component (`ExpectedPriceField.tsx`) in the dossier's header. | A third view of an item, or the dossier gains a section. | One component per section of the dossier; shared tier/affix formatting in one module. |
 | `features/variants/VariantCard.tsx` (200, 14 commits), `VariantDetail.tsx` | The card and the opened variant; small, but each round edits them. Cost and odds are one component (`VariantCost.tsx`), plans another. | It gains another editable block. | One component per block, the card only laying them out. |
@@ -29,6 +29,9 @@ size (`-- --last 80 --top 20` to widen it).
 
 ## History
 
+- **2026-12-17.** `features.css` had reached 360 lines and its sign (the
+  next summary block) arrived with the restock list: the summary's rows,
+  sell-through and item tables moved to `theme/summary.css` first.
 - **2026-12-15.** Before this round's summary work, the headline tiles left
   `SummaryPage.tsx` for `SummaryTiles.tsx` and a group's item table left
   `GroupRow.tsx` for `ItemTable.tsx` (the page and the row were each about to
