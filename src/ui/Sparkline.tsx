@@ -9,7 +9,8 @@ const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
  * and the last week ("1d ↑2% · 7d ↓14%"; fewer days early in a league), as
  * plain text with arrows: rising is good news for some pairs and bad for
  * others, so it is not coloured. `stacked` puts the changes under the line,
- * for a narrow table cell. A single day draws nothing.
+ * for a narrow table cell; `month` adds the change over the last month
+ * once there is more than a week of it. A single day draws nothing.
  */
 export function Sparkline({
   points: all,
@@ -17,12 +18,14 @@ export function Sparkline({
   width = 56,
   height = 16,
   stacked,
+  month,
 }: {
   points: Array<{ at: string; rate: number }>;
   format: (n: number) => string;
   width?: number;
   height?: number;
   stacked?: boolean;
+  month?: boolean;
 }) {
   const points = lastWeek(all);
   if (points.length < 2) return null;
@@ -63,6 +66,9 @@ export function Sparkline({
       <span className="spark__delta">
         <Change label="1d" value={trend.day} />
         {trend.span >= 2 && <Change label={`${trend.span}d`} value={trend.week} />}
+        {month && trend.monthSpan > 0 && (
+          <Change label={`${trend.monthSpan}d`} value={trend.month} />
+        )}
       </span>
     </span>
   );
