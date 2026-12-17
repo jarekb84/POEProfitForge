@@ -6,6 +6,7 @@ import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { undoSale, unscrapItem } from "@/features/items/item.repo";
+import { OutcomePill } from "@/features/items/OutcomePill";
 import { listedAt } from "@/features/summary/profit";
 import { SpeedHint } from "@/features/summary/SpeedHint";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -119,12 +120,16 @@ export function InventoryRow({
             )}
           </>
         ) : (
-          <span
-            className="lrow__meta"
-            title="Listed: since its first asking price, else its capture"
-          >
-            {relativeTime(listedAt(item))}
-          </span>
+          <>
+            {/* What it was hoped to fetch, beside the cells a sale is typed into. */}
+            <OutcomePill item={item} />
+            <span
+              className="lrow__meta"
+              title="Listed: since its first asking price, else its capture"
+            >
+              {relativeTime(listedAt(item))}
+            </span>
+          </>
         )}
         <SpeedHint item={item} />
       </ListRow>
