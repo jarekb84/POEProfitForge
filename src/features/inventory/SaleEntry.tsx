@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+// The sale cells on an unsold row: one amount in exalts, chaos or divines, then Sold.
+import { useState } from "react";
 import type { Item, PriceSnapshot } from "@/domain/entities";
-import {
-  CHAOS,
-  type CurrencyName,
-  currencyAbbrev,
-  DIVINE,
-  EXALTED,
-  type Money,
-} from "@/domain/money";
 import { recordSale } from "@/features/items/item.repo";
+import {
+  AMOUNT_COLUMNS,
+  AmountCells,
+  amountOf,
+  type CellAmount,
+  NO_AMOUNT,
+} from "@/ui/AmountCells";
 import { CurrencyIcon } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 
-/** The sale columns, in this order. One amount in one of them is the sale. */
-const SALE_COLUMNS: CurrencyName[] = [EXALTED, CHAOS, DIVINE];
+/** The sale columns: the shared amount cells, in their order. One amount in one of them is the sale. */
+const SALE_COLUMNS = AMOUNT_COLUMNS;
 const SALE_CELL_WIDTH = 64;
 
 /** Orb icons over the three amount columns; sits above the unsold list. */
@@ -56,16 +56,8 @@ export function SaleEntry({
 }) {
   const toast = useToast();
   const guarded = useGuarded();
-  const [text, setText] = useState("");
-  const [currency, setCurrency] = useState<CurrencyName>();
-  const firstRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (autoFocus) firstRef.current?.focus();
-  }, [autoFocus]);
-
-  const amount = Number.parseFloat(text);
-  const money: Money | undefined =
-    currency && Number.isFinite(amount) && amount > 0 ? { amount, currency } : undefined;
+  const [value, setValue] = useState<CellAmount>(NO_AMOUNT);
+  const money = amountOf(value);
 
   const submit = () => {
     if (!money) return;
@@ -78,33 +70,21 @@ export function SaleEntry({
 
   return (
     <span className="row" style={{ gap: 4 }}>
-      {SALE_COLUMNS.map((c, i) => (
-        <input
-          key={c}
-          ref={i === 0 ? firstRef : undefined}
-          data-sale-cell={c}
-          className="input input--sm input--num"
-          style={{ width: SALE_CELL_WIDTH }}
-          inputMode="decimal"
-          placeholder={currencyAbbrev(c)}
-          title={`Sold for … ${c}`}
-          value={currency === c ? text : ""}
-          disabled={currency !== undefined && currency !== c}
-          onChange={(e) => {
-            setText(e.target.value);
-            setCurrency(e.target.value ? c : undefined);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              submit();
-            } else if (e.key === "Escape") {
-              setText("");
-              setCurrency(undefined);
-            }
-          }}
-        />
-      ))}
+      <AmountCells
+        value={value}
+        onChange={setValue}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void submit();
+          }
+        }}
+        focus={autoFocus ? SALE_COLUMNS[0] : undefined}
+        lock
+        width={SALE_CELL_WIDTH}
+        attr="sale"
+        title={(c) => `Sold for … ${c}`}
+      />
       <button
         type="button"
         className="btn btn--sm btn--primary"
