@@ -32,6 +32,10 @@
 .toast--error {
   border-color: var(--loss);
 }
+.toast--warn {
+  border-color: var(--warn);
+  background: linear-gradient(var(--warn-bg), var(--warn-bg)), var(--bg-2);
+}
 
 .popover {
   position: absolute;

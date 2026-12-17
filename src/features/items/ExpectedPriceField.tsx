@@ -9,6 +9,7 @@ import { shortDate } from "@/ui/time";
 import { useGuarded } from "@/ui/toast";
 import { currentExpected } from "./expected";
 import { setExpectedPrice } from "./item.repo";
+import { usePriceCheck } from "./usePriceCheck";
 
 /**
  * The asking price, typed and left: one small cell per currency (the orb
@@ -19,7 +20,8 @@ import { setExpectedPrice } from "./item.repo";
  * kept with its date (a quick fix of the last one replaces it); emptying
  * the cells takes the latest back. Frozen against the newest snapshot of
  * the item's league, like a sale, so it compares with the sale in divines.
- * The hover lists the history.
+ * A price that looks like chaos typed for divines says so in a toast. The
+ * hover lists the history.
  */
 export function ExpectedPriceField({
   item,
@@ -65,6 +67,7 @@ function Field({
   const league = useAllBatches()?.find((b) => b.id === item.batchId)?.league;
   const snapshot = useLatestSnapshot(league);
   const guarded = useGuarded();
+  const check = usePriceCheck();
   const [draft, setDraft] = useState<CellAmount>(
     current ? { text: String(current.price.amount), currency: current.price.currency } : NO_AMOUNT,
   );
@@ -76,6 +79,7 @@ function Field({
       current && m && m.amount === current.price.amount && m.currency === current.price.currency;
     if (same || (!m && !current)) return;
     void guarded(() => setExpectedPrice(item.id, m, snapshot));
+    if (m) check(item, m, snapshot.rates);
   };
   // The cells' own effect has focused by now (a child's effects run first).
   useEffect(() => {

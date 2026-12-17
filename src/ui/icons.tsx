@@ -187,3 +187,11 @@ export const IconHourglass = (p: P) => (
     <path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" />
   </svg>
 );
+
+/** A price tag: the price itself looks wrong (chaos typed for divines). */
+export const IconTag = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 3h8l10 10-8 8L3 11z" />
+    <circle cx="7.5" cy="7.5" r="1.5" />
+  </svg>
+);

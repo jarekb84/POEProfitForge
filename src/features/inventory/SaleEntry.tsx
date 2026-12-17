@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Item, PriceSnapshot } from "@/domain/entities";
 import { recordSale } from "@/features/items/item.repo";
+import { usePriceCheck } from "@/features/items/usePriceCheck";
 import {
   AMOUNT_COLUMNS,
   AmountCells,
@@ -56,6 +57,7 @@ export function SaleEntry({
 }) {
   const toast = useToast();
   const guarded = useGuarded();
+  const check = usePriceCheck();
   const [value, setValue] = useState<CellAmount>(NO_AMOUNT);
   const money = amountOf(value);
 
@@ -64,6 +66,7 @@ export function SaleEntry({
     if (!snapshot) return toast.error("No price snapshot — refresh prices first.");
     return guarded(async () => {
       await recordSale(item.id, money, snapshot);
+      check(item, money, snapshot.rates, true);
       onSold();
     }, "Sold.");
   };
