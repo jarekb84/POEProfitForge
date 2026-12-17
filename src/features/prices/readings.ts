@@ -35,15 +35,18 @@ export function ratioText(n: number): string {
 }
 
 const SIGNIFICANT = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
+const SMALL = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
 
 /**
- * A cost to compare against others, to three significant digits: "0.0714",
- * "0.075", "2.25", "15.1", "221". Two decimals would read 0.071 and 0.075
- * both as 0.07, the very difference being looked for.
+ * A cost to compare against others: three significant digits from one up
+ * ("2.25", "15.1", "221"), two below it ("0.071", "0.0096", "0.26"). Fixed
+ * decimals would read 0.071 and 0.075 both as 0.07, the very difference
+ * being looked for; more digits than this is noise.
  */
 export function significantText(n: number): string {
   if (!Number.isFinite(n)) return "?";
-  return n >= 1000 ? String(Math.round(n)) : SIGNIFICANT.format(n);
+  if (n >= 1000) return String(Math.round(n));
+  return (n >= 1 ? SIGNIFICANT : SMALL).format(n);
 }
 
 /** An amount as paid and its divines; a sum of several payments names no one snapshot. */

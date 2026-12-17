@@ -112,17 +112,16 @@ export function ExchangeTool({ league, pick }: { league: string; pick?: Currency
         )}
       </Panel>
       {item && (
-        <Panel title="Buy order">
-          <OrderPanel
-            item={item}
-            column={columns.find((c) => c.payer === chosen)}
-            target={state.target}
-            onTarget={(target) => change({ target })}
-            onUse={(lot: Lot) =>
-              chosen && setOrder(chosen, { want: String(lot.items), have: String(lot.pay) })
-            }
-          />
-        </Panel>
+        <OrderPanel
+          item={item}
+          columns={columns}
+          chosen={chosen}
+          cheapest={cheapest}
+          onPayWith={(payWith) => change({ payWith })}
+          onUse={(lot: Lot) =>
+            chosen && setOrder(chosen, { want: String(lot.items), have: String(lot.pay) })
+          }
+        />
       )}
     </div>
   );

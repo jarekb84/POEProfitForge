@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
+import { CHAOS, EXALTED } from "@/domain/money";
 import { saneExchange, withItem } from "./exchangeState";
 
 describe("the exchange's stored state", () => {
@@ -13,7 +13,7 @@ describe("the exchange's stored state", () => {
       { orders: [1], recent: "no", unit: "Mirror" },
     ]) {
       const s = saneExchange(raw);
-      expect(s.unit).toBe(DIVINE);
+      expect(s.unit).toBe(EXALTED);
       expect(s.recent).toEqual([]);
       expect(s.orders).toEqual({});
       expect(s.exPerDiv).toBe("");

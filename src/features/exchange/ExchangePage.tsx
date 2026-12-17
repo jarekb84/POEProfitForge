@@ -11,7 +11,7 @@ import { ExchangeTool } from "./ExchangeTool";
 export function ExchangePage() {
   const league = useLeague();
   return (
-    <>
+    <div className="xtool--page">
       <div className="row row--between mb" style={{ marginBottom: 18 }}>
         <span className="row" style={{ gap: 10 }}>
           <h1 className="heading heading--xl">Currency exchange</h1>
@@ -28,6 +28,6 @@ export function ExchangePage() {
       ) : (
         <Empty title="No league yet">Pick one in Settings: rates are per league.</Empty>
       )}
-    </>
+    </div>
   );
 }

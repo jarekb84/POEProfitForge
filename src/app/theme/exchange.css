@@ -97,6 +97,16 @@
 .xcompare__label .tabs {
   margin: 0;
 }
+/* The unit toggle sits under its label, so the label column stays narrow. */
+.xcompare__unit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.xcompare__unit .tab {
+  padding: 2px 8px;
+}
 .xcompare__head {
   display: inline-flex;
   align-items: center;
@@ -112,59 +122,213 @@
 .xcompare__head:hover {
   color: var(--gold-bright);
 }
-/* The column the buy order is worked out for. */
-.xcompare .xcompare--chosen {
-  background: var(--gold-faint);
+/* The column the buy order is worked out for: a gold rule over its head and a label. */
+.xcompare .xcompare__th--chosen {
+  box-shadow: inset 0 2px 0 var(--gold);
 }
-.xcompare thead .xcompare--chosen .xcompare__head {
+.xcompare__th--chosen .xcompare__head {
   color: var(--gold-bright);
+}
+.xcompare__mark {
+  display: block;
+  padding-left: 4px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+/* The market's figure over its line: a narrow cell, so three columns fit the drawer. */
+.xcompare__market {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.xcompare__ratio {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .xorder {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 .xorder p {
   margin: 0;
 }
-.xorder__best {
-  padding: 3px 10px;
-  border: 1px solid var(--gain);
-  border-radius: 999px;
-  background: var(--gain-bg);
+.xorder__label,
+.xorder__heading {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.xorder__heading {
+  margin-bottom: 6px;
+}
+.xorder__amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-variant-numeric: tabular-nums;
 }
-/* The spreadsheet's green cells, and only those: items → what they cost. */
+
+/* Pay with: icon buttons, the chosen one underlined, a dot on the cheapest. */
+.xorder__pay {
+  display: inline-flex;
+  gap: 2px;
+}
+.xorder__payer {
+  position: relative;
+  padding: 3px 5px 4px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.xorder__payer:hover:not(:disabled),
+.xorder__payer--on {
+  opacity: 1;
+}
+.xorder__payer--on {
+  border-bottom-color: var(--gold);
+}
+.xorder__payer:disabled {
+  cursor: default;
+  opacity: 0.25;
+}
+.xorder__cheapest {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gain);
+}
+
+/* The game's order box: want · ratio · have. */
+.xorder__box {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.xorder__side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  font-size: 18px;
+  color: var(--text-strong);
+}
+.xorder__side--have {
+  align-items: flex-end;
+}
+.xorder__mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.xorder__ratio {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+.xorder__hint {
+  margin-top: 6px !important;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+/* The ladder: nearby ratios like the exchange's order book, dearest on top. */
+.xladder {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.xladder__row {
+  display: grid;
+  grid-template-columns: 74px 150px minmax(48px, 1fr) 28px 52px 62px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--bg-3);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+button.xladder__row:hover {
+  border-color: var(--gold-dim);
+  background: var(--bg-4);
+}
+.xladder__row--yours {
+  cursor: default;
+  background: none;
+  border-color: var(--line-strong);
+}
+.xladder__ratio {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+.xladder__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-1);
+  overflow: hidden;
+}
+.xladder__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold-dim);
+}
+.xladder__batch,
+.xladder__diff {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Every whole order: items for payment, both with icons. */
 .xorder__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 4px;
   font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
 }
 .xorder__cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: var(--radius);
   background: var(--bg-3);
-  text-align: right;
 }
-.xorder__cell--near {
-  background: var(--gain-bg);
-  outline: 1px solid var(--gain);
+
+/* The page: as dense as the drawer, not stretched across a wide screen. */
+.xtool--page {
+  max-width: 900px;
 }
-.xorder__easier {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.xorder__easier > .dim {
-  width: 56px;
+.xtool .xcompare {
+  width: auto;
 }
 
 /* Over the page's right side, under the toolbox's height: the page stays in view. */
 .xdrawer {
+  overflow-x: hidden;
   position: fixed;
   top: 12px;
   right: 12px;

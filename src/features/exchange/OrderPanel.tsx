@@ -1,168 +1,240 @@
-// The buy order for one paying currency: the whole-number orders near the quantity wanted, and nearby ratios that fill easier.
-import { type CurrencyName, currencyAbbrev } from "@/domain/money";
+// The buy order in one paying currency, three ways: the game's order box, a ladder of nearby ratios like its order book, every whole order.
+import type { CurrencyName } from "@/domain/money";
 import { significantText } from "@/features/prices/readings";
-import { CurrencyIcon } from "@/ui/primitives";
+import { CurrencyIcon, Panel, Pill } from "@/ui/primitives";
 import type { PayColumn } from "./columns";
-import { type EasierRatio, easierRatios, type Lot, ordersAround, wholeOrders } from "./ratio";
+import { type EasierRatio, easierRatios, gameRatio, type Lot, wholeOrders } from "./ratio";
 
-/** Past this many lots the list stops: the closest pair above already answers. */
-const MAX_LISTED = 60;
+/** Whole orders listed: four rows in the drawer. */
+const LISTED = 16;
 
 /**
- * Nobody sells a quarter of an orb, so an order fills a whole lot at a time
- * (at 1 for 2.25 that is 4 for 9) and must be a whole number of lots, or
- * the last part never fills. This says the lot, the two orders either side
- * of the quantity wanted, every order that fills (the spreadsheet's green
- * cells, and only those), and, when the lot is coarse, the nearby ratios
- * that fill a few at a time: a touch cheaper, or a touch dearer and sooner.
+ * Nobody sells part of an orb, so sellers fill an order a whole batch at a
+ * time (at 1 : 2.10 that is 10 for 21 c): a seller needs 10 to fill it
+ * once. The same order is shown three ways, each one the game already
+ * uses: its order box (want · ratio · have), a ladder of nearby ratios with
+ * smaller batches sorted like its order book (dearest on top, yours marked),
+ * and every order that fills to the last orb. A number never appears
+ * without its icon, so want and have can't be swapped.
  */
 export function OrderPanel({
   item,
-  column,
-  target,
-  onTarget,
+  columns,
+  chosen,
+  cheapest,
+  onPayWith,
   onUse,
 }: {
   item: CurrencyName;
-  column: PayColumn | undefined;
-  target: string;
-  onTarget: (v: string) => void;
-  /** Put a ratio into the column's order boxes. */
+  columns: PayColumn[];
+  chosen: CurrencyName | undefined;
+  cheapest: CurrencyName | undefined;
+  onPayWith: (payer: CurrencyName) => void;
+  /** Put a ratio into the chosen column's order boxes. */
   onUse: (lot: Lot) => void;
 }) {
+  const column = columns.find((c) => c.payer === chosen);
   const lot = column?.lot;
-  const wanted = Number.parseInt(target, 10);
-  const goal = Number.isFinite(wanted) && wanted > 0 ? wanted : undefined;
   const payer = column?.payer;
-  const c = payer ? currencyAbbrev(payer) : "";
   return (
-    <div className="xorder">
-      <div className="row row--wrap" style={{ gap: 8 }}>
-        <span>How many do you want?</span>
-        <input
-          className="input input--sm input--num"
-          style={{ width: 64 }}
-          inputMode="numeric"
-          aria-label="How many to buy"
-          placeholder="100"
-          value={target}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onTarget(e.target.value)}
-        />
-        <CurrencyIcon currency={item} size={18} />
-        {payer && (
-          <span className="dim">
-            paying in <CurrencyIcon currency={payer} size={18} />
+    <Panel
+      title="Buy order"
+      right={
+        <span className="row" style={{ gap: 6 }}>
+          <span className="xorder__label">Pay with</span>
+          <span className="xorder__pay" role="group" aria-label="Pay with">
+            {columns.map((c) => (
+              <button
+                key={c.payer}
+                type="button"
+                className={`xorder__payer ${c.payer === chosen ? "xorder__payer--on" : ""}`}
+                aria-pressed={c.payer === chosen}
+                disabled={!c.lot}
+                title={`Work out the order paying in ${c.payer}${
+                  c.each !== undefined ? ` · ${significantText(c.each)} each` : ""
+                }${c.payer === cheapest ? " · cheapest" : ""}`}
+                onClick={() => onPayWith(c.payer)}
+              >
+                <CurrencyIcon currency={c.payer} size={20} title="" />
+                {c.payer === cheapest && <span className="xorder__cheapest" aria-hidden />}
+              </button>
+            ))}
           </span>
-        )}
-      </div>
+        </span>
+      }
+    >
       {!lot || !payer || !column ? (
-        <p className="dim">Type an order above, or pick a column with a market price.</p>
+        <p className="dim">Type an order above, or pick a currency with a price.</p>
       ) : (
-        <>
-          <p className="xorder__lot">
-            {lot.items === 1 ? (
-              <>
-                Any whole number fills: each one is {lot.pay} {c}.
-              </>
-            ) : (
-              <>
-                Sellers fill it <strong>{lot.items}</strong> at a time, for{" "}
-                <strong>
-                  {lot.pay} {c}
-                </strong>{" "}
-                each time. Order a whole number of those.
-              </>
-            )}
-          </p>
-          <OrderChoices lot={lot} goal={goal ?? 100} c={c} />
-          {lot.items > 1 && <EasierRatios each={column.each ?? 0} lot={lot} c={c} onUse={onUse} />}
-        </>
+        <div className="xorder">
+          <OrderBox item={item} payer={payer} lot={lot} />
+          {lot.items > 1 && (
+            <Ladder item={item} payer={payer} lot={lot} each={column.each ?? 0} onUse={onUse} />
+          )}
+          <WholeOrders item={item} payer={payer} lot={lot} />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/** The game's own order box: what to type on each side, the ratio it prints between them. */
+function OrderBox({ item, payer, lot }: { item: CurrencyName; payer: CurrencyName; lot: Lot }) {
+  return (
+    <div>
+      <div className="xorder__box">
+        <span className="xorder__side" title="As the exchange's boxes take it">
+          <span className="xorder__label">I want</span>
+          <Amount n={lot.items} currency={item} size={22} />
+        </span>
+        <span className="xorder__mid">
+          <span
+            className="xorder__ratio"
+            title="How the exchange shows this order. Compare it with Competing Trades."
+          >
+            {gameRatio(lot)}
+          </span>
+          {lot.items === 1 ? (
+            <Pill tone="gain" title="Any seller can fill it, one at a time">
+              batch 1 · any seller fills
+            </Pill>
+          ) : (
+            <Pill
+              title={`Sellers fill your order a batch at a time: each fill needs a seller holding ${lot.items} ${item}. Smaller batch, more sellers can fill.`}
+            >
+              batch {lot.items}
+            </Pill>
+          )}
+        </span>
+        <span className="xorder__side xorder__side--have" title="As the exchange's boxes take it">
+          <span className="xorder__label">I have</span>
+          <Amount n={lot.pay} currency={payer} size={22} />
+        </span>
+      </div>
+      {lot.items > 1 && (
+        <p className="xorder__hint">
+          A seller needs {lot.items} <CurrencyIcon currency={item} size={14} /> to fill it once.
+          Closer to 1 fills sooner.
+        </p>
       )}
     </div>
   );
 }
 
-function OrderChoices({ lot, goal, c }: { lot: Lot; goal: number; c: string }) {
-  const around = ordersAround(lot, goal);
-  const all = lot.items === 1 ? [] : wholeOrders(lot, Math.max(goal * 1.5, lot.items * 8));
-  const listed = all.slice(0, MAX_LISTED);
-  const closest = new Set(around.map((o) => o.items));
-  return (
-    <>
-      <div className="row row--wrap" style={{ gap: 8 }}>
-        <span className="dim">Closest to {goal}:</span>
-        {around.map((o) => (
-          <span key={o.items} className="xorder__best">
-            want <strong>{o.items}</strong> · have{" "}
-            <strong>
-              {o.pay} {c}
-            </strong>
-          </span>
-        ))}
-      </div>
-      {listed.length > 0 && (
-        <div className="xorder__grid" role="list" aria-label="Every order that fills in whole orbs">
-          {listed.map((o) => (
-            <span
-              key={o.items}
-              role="listitem"
-              className={`xorder__cell ${closest.has(o.items) ? "xorder__cell--near" : ""}`}
-            >
-              {o.items} <span className="dim">→</span> {o.pay}
-            </span>
-          ))}
-          {all.length > listed.length && <span className="dim">…</span>}
-        </div>
-      )}
-    </>
-  );
-}
-
-function EasierRatios({
-  each,
+/**
+ * Nearby ratios with smaller batches, sorted like the exchange's order book:
+ * dearest on top. Above yours pays a little more and sits higher among buy
+ * orders (sooner); below pays less and waits longer (cheaper). The bar is
+ * the batch against yours: shorter, more sellers can fill. A row is the
+ * button that takes that ratio.
+ */
+function Ladder({
+  item,
+  payer,
   lot,
-  c,
+  each,
   onUse,
 }: {
-  each: number;
+  item: CurrencyName;
+  payer: CurrencyName;
   lot: Lot;
-  c: string;
+  each: number;
   onUse: (lot: Lot) => void;
 }) {
   const { cheaper, dearer } = easierRatios(each, lot);
   if (cheaper.length === 0 && dearer.length === 0) return null;
-  const list = (title: string, hint: string, ratios: EasierRatio[]) =>
-    ratios.length > 0 && (
-      <div className="xorder__easier">
-        <span className="dim" title={hint}>
-          {title}
-        </span>
-        {ratios.map((r) => (
-          <button
-            key={r.items}
-            type="button"
-            className="btn btn--ghost btn--sm"
-            title={`Use ${r.items} for ${r.pay} ${c}: ${significantText(r.pay / r.items)} ${c} each, fills ${r.items} at a time`}
-            onClick={() => onUse(r)}
-          >
-            {r.items} for {r.pay}
-            <span className="dim">
-              {" "}
-              {r.diff > 0 ? "+" : "−"}
-              {Math.abs(r.diff * 100).toFixed(1)}%
-            </span>
-          </button>
+  const rows: Array<EasierRatio & { kind: "sooner" | "yours" | "cheaper" }> = [
+    ...dearer.map((r) => ({ ...r, kind: "sooner" as const })),
+    { ...lot, diff: 0, kind: "yours" as const },
+    ...[...cheaper].reverse().map((r) => ({ ...r, kind: "cheaper" as const })),
+  ];
+  return (
+    <div>
+      <div
+        className="row row--between xorder__heading"
+        title="Ratios near yours with smaller batches. Higher pays more and sits higher among buy orders; lower pays less and waits longer."
+      >
+        <span>Fill more — pick a ratio</span>
+        <span className="dim">click to use</span>
+      </div>
+      <div className="xladder">
+        {rows.map((r) => {
+          const yours = r.kind === "yours";
+          const body = (
+            <>
+              <span className="xladder__ratio">{gameRatio(r)}</span>
+              <span className="xladder__order">
+                <Amount n={r.items} currency={item} /> for <Amount n={r.pay} currency={payer} />
+              </span>
+              <span className="xladder__bar" aria-hidden>
+                <span style={{ width: `${Math.min(100, (r.items / lot.items) * 100)}%` }} />
+              </span>
+              <span className="xladder__batch">{r.items}</span>
+              <span className="xladder__diff">
+                {yours ? "" : `${r.diff > 0 ? "+" : "−"}${Math.abs(r.diff * 100).toFixed(1)}%`}
+              </span>
+              {yours ? (
+                <Pill tone="muted">yours</Pill>
+              ) : r.kind === "sooner" ? (
+                <Pill tone="gold" title="Pays a little more, fills sooner">
+                  sooner
+                </Pill>
+              ) : (
+                <Pill tone="gain" title="Pays a little less, fills slower">
+                  cheaper
+                </Pill>
+              )}
+            </>
+          );
+          return yours ? (
+            <div key="yours" className="xladder__row xladder__row--yours">
+              {body}
+            </div>
+          ) : (
+            <button
+              key={`${r.items}:${r.pay}`}
+              type="button"
+              className="xladder__row"
+              title={`Use ${r.items} for ${r.pay}: ${significantText(r.pay / r.items)} each, batch ${r.items}`}
+              onClick={() => onUse(r)}
+            >
+              {body}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Every order at the ratio that fills to the last orb: a whole number of batches. */
+function WholeOrders({ item, payer, lot }: { item: CurrencyName; payer: CurrencyName; lot: Lot }) {
+  const orders = wholeOrders(lot, lot.items * LISTED);
+  return (
+    <div>
+      <div
+        className="xorder__heading"
+        title="Every order at this ratio that fills to the last orb: a whole number of batches"
+      >
+        Whole orders at {gameRatio(lot)}
+      </div>
+      <div className="xorder__grid" role="list" aria-label="Every order that fills in whole orbs">
+        {orders.map((o) => (
+          <span key={o.items} role="listitem" className="xorder__cell">
+            <Amount n={o.items} currency={item} /> <span className="dim">for</span>{" "}
+            <Amount n={o.pay} currency={payer} />
+          </span>
         ))}
       </div>
-    );
-  return (
-    <div className="stack" style={{ gap: 4 }}>
-      <span className="subtle">
-        Ratios near yours that fill in smaller lots (more sellers can hit them):
-      </span>
-      {list("Cheaper", "Pays a little less: sits lower among buy orders", cheaper)}
-      {list("Sooner", "Pays a little more: sits higher, fills sooner", dearer)}
     </div>
+  );
+}
+
+function Amount({ n, currency, size = 16 }: { n: number; currency: CurrencyName; size?: number }) {
+  return (
+    <span className="xorder__amount">
+      {n}
+      <CurrencyIcon currency={currency} size={size} />
+    </span>
   );
 }

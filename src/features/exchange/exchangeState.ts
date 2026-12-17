@@ -26,12 +26,10 @@ export interface ExchangeState {
   recent: CurrencyName[];
   /** Per item, per payer: the order as typed. */
   orders: Record<CurrencyName, Record<CurrencyName, OrderText>>;
-  /** The unit the costs are compared in. */
+  /** The unit the costs are compared in: exalts until another is picked. */
   unit: CurrencyName;
   /** The column the buy order is worked out for; the cheapest when unset. */
   payWith?: CurrencyName;
-  /** How many the user means to buy. */
-  target: string;
 }
 
 const RECENT = 8;
@@ -41,8 +39,7 @@ const EMPTY: ExchangeState = {
   exPerChaos: "",
   recent: [],
   orders: {},
-  unit: DIVINE,
-  target: "",
+  unit: EXALTED,
 };
 
 const text = (v: unknown, max = 16) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -73,9 +70,8 @@ export function saneExchange(raw: unknown): ExchangeState {
       .flatMap((c) => name(c) ?? [])
       .slice(0, RECENT),
     orders,
-    unit: payer(r.unit) ?? DIVINE,
+    unit: payer(r.unit) ?? EXALTED,
     payWith: payer(r.payWith),
-    target: text(r.target),
   };
 }
 

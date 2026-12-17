@@ -32,25 +32,31 @@ test("a toolbox row opens the exchange: cheapest currency, whole-lot orders", as
   await drawer.getByLabel("Have, paying in Chaos Orb").fill("2.25");
   await drawer.getByLabel("Want, paying in Divine Orb").fill("14");
 
-  // 17/201 = 0.0846, 2.25/30 = 0.075, 1/14 = 0.0714 div: divine is cheapest.
-  await expect(drawer.locator("strong.gain")).toHaveText("0.0714 div");
+  // In exalts (the default unit): 17 ex; 2.25 c × 6.7 = 15.1 ex; 201/14 = 14.4 ex.
+  await expect(drawer.locator("strong.gain")).toHaveText("14.4 ex");
   await expect(drawer.getByText("+18%")).toBeVisible(); // 17 ex
   await expect(drawer.getByText("+5%")).toBeVisible(); // 2.25 c
   await expect(drawer.getByText("cheapest")).toBeVisible();
+  // The ratio as the game prints it, divine's included.
+  await expect(drawer.locator(".xcompare__ratio").last()).toHaveText("14 : 1");
 
-  // Work the order out in chaos: 1 for 2.25 fills 4 for 9.
-  await drawer.getByRole("button", { name: "Chaos" }).click();
-  await drawer.getByLabel("How many to buy").fill("50");
-  await expect(drawer.getByText("want 48 · have 108 c")).toBeVisible();
-  await expect(drawer.getByText("want 52 · have 117 c")).toBeVisible();
+  // Work the order out in chaos: 1 for 2.25 is a batch of 4 for 9.
+  await drawer
+    .getByRole("group", { name: "Pay with" })
+    .getByTitle(/paying in Chaos Orb/)
+    .click();
+  await expect(drawer.getByText("▼ order")).toHaveCount(1);
+  await expect(drawer.locator(".xorder__ratio")).toHaveText("1 : 2.25");
+  await expect(drawer.getByText("batch 4", { exact: true })).toBeVisible();
+  await expect(drawer.getByRole("listitem").filter({ hasText: /^48\s*for\s*108$/ })).toBeVisible();
 
-  // A coarse ratio (1.57: 100 at a time) offers nearby ones; one click takes it.
+  // A coarse ratio (1.57: a batch of 100) offers nearby ones; one click takes it.
   await drawer.getByLabel("Have, paying in Chaos Orb").fill("1.57");
-  await expect(drawer.getByText("Sellers fill it 100 at a time")).toBeVisible();
-  await drawer.getByRole("button", { name: /^7 for 11/ }).click();
+  await expect(drawer.getByText("batch 100", { exact: true })).toBeVisible();
+  await drawer.getByTitle(/^Use 7 for 11/).click();
   await expect(drawer.getByLabel("Have, paying in Chaos Orb")).toHaveValue("11");
   await expect(drawer.getByLabel("Want, paying in Chaos Orb")).toHaveValue("7");
-  await expect(drawer.getByText("Sellers fill it 7 at a time")).toBeVisible();
+  await expect(drawer.getByText("batch 7", { exact: true })).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();

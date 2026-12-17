@@ -1,18 +1,19 @@
-// Which currency to buy an item in: one column per payer, the order as typed, what one costs, the cheapest in one unit.
+// Which currency to buy an item in: one column per payer, the order as typed and as the game prints it, what one costs, the cheapest.
 import { type CurrencyName, currencyAbbrev } from "@/domain/money";
 import { ratioText, significantText } from "@/features/prices/readings";
 import { CurrencyIcon, Pill, Tabs } from "@/ui/primitives";
 import { Sparkline } from "@/ui/Sparkline";
 import type { PayColumn } from "./columns";
 import { type ExchangeState, PAYERS } from "./exchangeState";
-import { compareCosts, convert, type Lot, type Spot } from "./ratio";
+import { compareCosts, convert, gameRatio, type Spot } from "./ratio";
 
 /**
  * The user's spreadsheet, made to read itself. Rows top to bottom: the
  * market's price, "I want / I have" as typed in-game (the market's in grey
- * until typed), what one costs in that currency, that cost in one unit for
- * all three (the cheapest marked), and the lot the order fills in. A column
- * header picks the currency the buy order below is worked out for.
+ * until typed), the ratio as the exchange prints it (to match by eye), what
+ * one costs in that currency, every column's cost in one unit (the
+ * cheapest marked), and the batch a seller needs to fill it once. A column
+ * header picks the currency the buy order below is for; "▼ order" marks it.
  */
 export function ComparePanel({
   item,
@@ -40,40 +41,56 @@ export function ComparePanel({
       )
     : undefined;
   const unit = currencyAbbrev(state.unit);
+  const dimUnlessTyped = (c: PayColumn) => (c.typed ? undefined : "dim");
   return (
     <table className="table table--compact xcompare">
       <thead>
         <tr>
           <th />
           {columns.map((c) => (
-            <th key={c.payer} className={c.payer === chosen ? "xcompare--chosen" : undefined}>
+            <th key={c.payer} className={c.payer === chosen ? "xcompare__th--chosen" : undefined}>
               <button
                 type="button"
                 className="xcompare__head"
                 aria-pressed={c.payer === chosen}
-                title={`Work out the buy order paying in ${c.payer}`}
+                title={`Work out the buy order below paying in ${c.payer}`}
                 onClick={() => onChange({ payWith: c.payer })}
               >
                 <CurrencyIcon currency={c.payer} size={20} title="" />
                 {c.payer.replace(" Orb", "")}
               </button>
+              {c.payer === chosen && (
+                <span
+                  className="xcompare__mark"
+                  title="The buy order below is worked out for this column"
+                >
+                  ▼ order
+                </span>
+              )}
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
-        <Row label="Market" title="poe.ninja's price for one, in each currency, and its last days">
+        <Row label="Market" title="poe.ninja's price for one in each currency, and its last week">
           {columns.map((c) => (
-            <Cell key={c.payer} column={c} chosen={chosen}>
+            <td key={c.payer}>
               {c.marketEach === undefined ? (
                 <span className="dim">?</span>
               ) : (
-                <span className="row" style={{ gap: 6 }}>
+                <span className="xcompare__market">
                   <span className="dim">{significantText(c.marketEach)}</span>
-                  {c.pair && <Sparkline points={c.pair.history} format={significantText} stacked />}
+                  {c.pair && (
+                    <Sparkline
+                      points={c.pair.history}
+                      format={significantText}
+                      width={44}
+                      stacked
+                    />
+                  )}
                 </span>
               )}
-            </Cell>
+            </td>
           ))}
         </Row>
         {(["want", "have"] as const).map((side) => (
@@ -82,16 +99,16 @@ export function ComparePanel({
             label={side === "want" ? "I want" : "I have"}
             title={
               side === "want"
-                ? "How many of the item the order asks for, as the exchange's boxes take it"
+                ? "How many of the item the order asks for, as the exchange's box takes it"
                 : "How much of the currency the order puts up"
             }
           >
             {columns.map((c) => (
-              <Cell key={c.payer} column={c} chosen={chosen}>
+              <td key={c.payer}>
                 <span className="row" style={{ gap: 4 }}>
                   <input
                     className="input input--sm input--num"
-                    style={{ width: 64 }}
+                    style={{ width: 56 }}
                     inputMode="decimal"
                     aria-label={`${side === "want" ? "Want" : "Have"}, paying in ${c.payer}`}
                     placeholder={c.placeholder?.[side] ?? ""}
@@ -101,29 +118,40 @@ export function ComparePanel({
                   />
                   <CurrencyIcon currency={side === "want" ? item : c.payer} size={18} />
                 </span>
-              </Cell>
+              </td>
             ))}
           </Row>
         ))}
+        <Row label="In game" title="The order's ratio as the exchange prints it between the boxes">
+          {columns.map((c) => (
+            <td key={c.payer} className="xcompare__ratio">
+              {c.lot ? <span className={dimUnlessTyped(c)}>{gameRatio(c.lot)}</span> : "?"}
+            </td>
+          ))}
+        </Row>
         <Row label="One costs" title="I have ÷ I want: one of the item, in that column's currency">
           {columns.map((c) => (
-            <Cell key={c.payer} column={c} chosen={chosen}>
+            <td key={c.payer}>
               {c.each === undefined ? (
                 <span className="dim">?</span>
               ) : (
-                <span className={c.typed ? undefined : "dim"}>
+                <span className={dimUnlessTyped(c)}>
                   {significantText(c.each)} {currencyAbbrev(c.payer)}
                 </span>
               )}
-            </Cell>
+            </td>
           ))}
         </Row>
         <tr>
-          <th className="xcompare__label">
-            <span className="row" style={{ gap: 6 }}>
-              In
+          <th className="xcompare__label" title="Every column's cost of one, read in one currency">
+            <span className="xcompare__unit">
+              Relative price in
               <Tabs
-                tabs={PAYERS.map((p) => ({ id: p, label: currencyAbbrev(p) }))}
+                tabs={PAYERS.map((p) => ({
+                  id: p,
+                  label: <CurrencyIcon currency={p} size={16} title="" />,
+                  title: `Compare in ${p}`,
+                }))}
                 value={state.unit}
                 onChange={(u) => onChange({ unit: u })}
               />
@@ -132,7 +160,7 @@ export function ComparePanel({
           {columns.map((c) => {
             const r = compared?.get(c.payer);
             return (
-              <Cell key={c.payer} column={c} chosen={chosen}>
+              <td key={c.payer}>
                 {r === undefined || c.each === undefined || !spot ? (
                   <span className="dim">?</span>
                 ) : (
@@ -151,40 +179,31 @@ export function ComparePanel({
                     )}
                   </span>
                 )}
-              </Cell>
+              </td>
             );
           })}
         </tr>
         <Row
-          label="Fills"
-          title="The smallest whole trade at this ratio: an order fills a lot at a time"
+          label="Batch"
+          title="How many a seller must have to fill the order once: fewer, more sellers can"
         >
           {columns.map((c) => (
-            <Cell key={c.payer} column={c} chosen={chosen}>
+            <td key={c.payer}>
               {c.lot ? (
-                <span
-                  className={coarse(c.lot) ? "loss" : "dim"}
-                  title={
-                    coarse(c.lot)
-                      ? "Neither side of a lot is small: few sellers can fill it. See the ratios near it below."
-                      : undefined
-                  }
-                >
-                  {c.lot.items} for {c.lot.pay} {currencyAbbrev(c.payer)}
+                <span className="row" style={{ gap: 4 }}>
+                  <span className={dimUnlessTyped(c)}>{c.lot.items}</span>
+                  <CurrencyIcon currency={item} size={16} />
                 </span>
               ) : (
                 <span className="dim">?</span>
               )}
-            </Cell>
+            </td>
           ))}
         </Row>
       </tbody>
     </table>
   );
 }
-
-/** A lot neither side of which is small (100 for 193): few sellers can fill it. */
-const coarse = (lot: Lot) => Math.min(lot.items, lot.pay) >= 20;
 
 function Row({
   label,
@@ -205,19 +224,7 @@ function Row({
   );
 }
 
-function Cell({
-  column,
-  chosen,
-  children,
-}: {
-  column: PayColumn;
-  chosen: CurrencyName | undefined;
-  children: React.ReactNode;
-}) {
-  return <td className={column.payer === chosen ? "xcompare--chosen" : undefined}>{children}</td>;
-}
-
-/** The sum behind a normalized cost, for its hover: the step the user kept getting lost in. */
+/** The sum behind a relative price, for its hover: the step the user kept getting lost in. */
 function explain(c: PayColumn, inUnit: number, unit: CurrencyName, spot: Spot): string {
   const p = currencyAbbrev(c.payer);
   const u = currencyAbbrev(unit);

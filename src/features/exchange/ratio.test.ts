@@ -5,10 +5,10 @@ import {
   convert,
   costEach,
   easierRatios,
+  gameRatio,
   lotOf,
   type Order,
   orderFor,
-  ordersAround,
   parseAmount,
   wholeOrders,
 } from "./ratio";
@@ -110,15 +110,6 @@ describe("orders that fill in whole orbs", () => {
     expect(all.at(-1)).toEqual({ items: 200, pay: 450 });
     expect(all).toContainEqual({ items: 48, pay: 108 });
   });
-
-  it("offers the orders either side of a wanted quantity", () => {
-    expect(ordersAround({ items: 4, pay: 9 }, 50)).toEqual([
-      { items: 48, pay: 108 },
-      { items: 52, pay: 117 },
-    ]);
-    expect(ordersAround({ items: 4, pay: 9 }, 48)).toEqual([{ items: 48, pay: 108 }]);
-    expect(ordersAround({ items: 14, pay: 1 }, 10)).toEqual([{ items: 14, pay: 1 }]);
-  });
 });
 
 describe("easier ratios nearby", () => {
@@ -147,6 +138,17 @@ describe("easier ratios nearby", () => {
 
   it("has nothing to offer when the lot is already one", () => {
     expect(easierRatios(17, { items: 1, pay: 17 })).toEqual({ cheaper: [], dearer: [] });
+  });
+});
+
+describe("the ratio as the exchange prints it", () => {
+  it("puts 1 on the item side when paying more than one each, else on the payment", () => {
+    expect(gameRatio({ items: 7, pay: 8 })).toBe("1 : 1.14");
+    expect(gameRatio({ items: 10, pay: 21 })).toBe("1 : 2.10");
+    expect(gameRatio({ items: 39, pay: 10 })).toBe("3.90 : 1");
+    expect(gameRatio({ items: 30, pay: 1 })).toBe("30 : 1");
+    expect(gameRatio({ items: 1, pay: 2 })).toBe("1 : 2");
+    expect(gameRatio({ items: 1, pay: 1 })).toBe("1 : 1");
   });
 });
 

@@ -283,7 +283,7 @@ export function Tabs<T extends string>({
   value,
   onChange,
 }: {
-  tabs: Array<{ id: T; label: string; count?: number }>;
+  tabs: Array<{ id: T; label: ReactNode; title?: string; count?: number }>;
   value: T;
   onChange: (t: T) => void;
 }) {
@@ -294,6 +294,8 @@ export function Tabs<T extends string>({
           key={t.id}
           type="button"
           className={`tab ${t.id === value ? "tab--active" : ""}`}
+          title={t.title}
+          aria-pressed={t.id === value}
           onClick={() => onChange(t.id)}
         >
           {t.label}

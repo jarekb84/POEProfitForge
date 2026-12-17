@@ -48,6 +48,22 @@ export function costEach(o: Order): number {
   return o.have.n / o.have.d / (o.want.n / o.want.d);
 }
 
+/**
+ * The order's ratio as the exchange prints it, so the two can be matched by
+ * eye: the item side is 1 when the payment is the bigger number ("1 : 2.10",
+ * 2.10 c each), the payment side when the item is ("3.90 : 1", 3.9 for a
+ * chaos). Two decimals, none when whole ("1 : 2", "30 : 1").
+ */
+export function gameRatio(lot: { items: number; pay: number }): string {
+  const fmt = (n: number) => {
+    const r = Math.round(n * 100) / 100;
+    return Number.isInteger(r) ? String(r) : r.toFixed(2);
+  };
+  return lot.pay >= lot.items
+    ? `1 : ${fmt(lot.pay / lot.items)}`
+    : `${fmt(lot.items / lot.pay)} : 1`;
+}
+
 /** Whole numbers on both sides, as small as they go: `items` for `pay`. */
 export interface Lot {
   items: number;
@@ -69,14 +85,6 @@ export function wholeOrders(lot: Lot, upTo: number): Lot[] {
   const out: Lot[] = [];
   for (let k = 1; k * lot.items <= upTo; k++) out.push({ items: k * lot.items, pay: k * lot.pay });
   return out;
-}
-
-/** The whole-lot orders either side of a wanted quantity; one when it is a whole number of lots. */
-export function ordersAround(lot: Lot, target: number): Lot[] {
-  const below = Math.floor(target / lot.items);
-  const above = Math.ceil(target / lot.items);
-  const ks = [...new Set([below, above])].filter((k) => k > 0);
-  return ks.map((k) => ({ items: k * lot.items, pay: k * lot.pay }));
 }
 
 /** A ratio near the one asked that fills in smaller lots. */
