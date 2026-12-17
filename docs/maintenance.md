@@ -28,6 +28,15 @@ the revisit date.
 
 ## History
 
+- **2026-12-17, the exchange's revisions.** No check due. The Vitest
+  load failure recurred once more (every file at once, the first
+  `npm run check` after a burst of edits; the re-run passed). Separately:
+  two dev servers (`npm run smoke`'s on 5175 and another) share Vite's
+  dependency cache in `node_modules/.vite`, and stopping one mid-optimize
+  left mismatched React bundles ("reading 'useReducer'" on a blank page).
+  `--force` on the next start cleared it. Stop an `npx vite` by its node
+  child; ending `npx` alone leaves it listening.
+
 - **2026-12-15, feedback round 7.**
   - Dependencies: no advisories; six baked dev-tool releases taken, among
     them Playwright 1.65.1 (`npx playwright install chromium` once).

@@ -38,6 +38,7 @@
 | 2026-12-15 | [Idea: which currency to buy in](ideas/which-currency-to-buy-in.md) | superseded by the currency exchange (2026-12-16) |
 | 2026-12-16 | [What the unsold stock may still make, "proj", a batch's variant changed after the fact](prds/2026-12-16/remaining-projection-and-batch-variant.md) | implemented |
 | 2026-12-16 | [The currency exchange: which currency to buy in, what order to put up](prds/2026-12-16/currency-exchange.md) | implemented |
+| 2026-12-17 | [The currency exchange after a day's use: the game's ratio, the batch, a buy order read at a glance](prds/2026-12-17/currency-exchange-revisions.md) | implemented |
 
 ## Living records
 
