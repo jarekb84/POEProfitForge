@@ -130,7 +130,7 @@ the lists stay virtual while a paste still reaches the bottom row.
 search saved in an old league opening in the selected one;
 `e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, and a variant
 from a base search; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
-`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). Shared
+`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/summary.e2e.ts` the summary's review marks by recency and the restock list over a mocked price history. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.

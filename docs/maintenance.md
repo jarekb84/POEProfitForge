@@ -28,6 +28,11 @@ the revisit date.
 
 ## History
 
+- **2026-12-17, restock and recent second looks.** No check due. The
+  Vitest load failure came back once more, the first run after new files
+  (every file at `describe`; the re-run passed). Hotspots: `features.css`
+  was split before the summary's new blocks (hotspots.md History).
+
 - **2026-12-17, the exchange's revisions.** No check due. The Vitest
   load failure recurred once more (every file at once, the first
   `npm run check` after a burst of edits; the re-run passed). Separately:
