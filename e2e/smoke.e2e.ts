@@ -179,6 +179,8 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await asking.fill("25");
   await asking.press("e");
   await asking.press("Enter");
+  // The asking price sits on the row, beside the cells the sale is typed in.
+  await expect(page.locator(".lrow__main").first()).toContainText(/proj\s*25/);
   const sale = page.locator("[data-sale-cell='Exalted Orb']").first();
   await sale.fill("20");
   await sale.press("Enter");
