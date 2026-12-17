@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Batch, Craft, Variant } from "@/domain/entities";
 import { baseLinksFor, buildOf } from "@/features/builds/bound";
 import { useVariantBase } from "@/features/builds/useVariantBase";
@@ -22,6 +22,7 @@ export function VariantCard({
   batches,
   byBatch,
   initiallyOpen = false,
+  working = false,
   grip,
 }: {
   craft: Craft;
@@ -31,13 +32,30 @@ export function VariantCard({
   /** This variant's batches in the viewed league, for the count and the list on request. */
   batches: Batch[];
   byBatch: Map<string, ProfitLine>;
-  /** Open on arrival — the variant a link from another tab pointed at. */
+  /** Open on arrival, and in view — the variant a link from another tab pointed at. */
   initiallyOpen?: boolean;
+  /** Holds the newest open batch: opens once it is known, and is marked. */
+  working?: boolean;
   /** The drag handle, when the list it sits in can be reordered. */
   grip?: Parameters<typeof DragGrip>[0];
 }) {
   const batchCount = batches.length;
-  const [open, setOpen] = useState(initiallyOpen || variant.standard.length === 0);
+  // A fresh variant (no plan, no batches yet) opens so its plan gets defined.
+  const [open, setOpen] = useState(
+    initiallyOpen || (variant.standard.length === 0 && batchCount === 0),
+  );
+  // The batches may arrive after the card: open the working one when they do, once.
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!working || seeded.current) return;
+    seeded.current = true;
+    setOpen(true);
+  }, [working]);
+  const openBatches = batches.filter((b) => b.stage !== "done");
+  const newestOpen = openBatches.reduce<Batch | undefined>(
+    (n, b) => (!n || b.createdAt > n.createdAt ? b : n),
+    undefined,
+  );
   const [addingNotes, setAddingNotes] = useState(false);
   const rates = useRates();
   const build = buildOf(craft, variant.buildId);
@@ -128,6 +146,17 @@ export function VariantCard({
         <Island className="row" style={{ gap: 4 }}>
           <BaseLinkButtons {...links} />
         </Island>
+      )}
+      {working && newestOpen ? (
+        <Pill tone="gold" size="xs" title="Your newest open batch is in this variant">
+          batch {newestOpen.number} open
+        </Pill>
+      ) : (
+        openBatches.length > 0 && (
+          <Pill tone="muted" size="xs" title="Batches still open in this variant">
+            {openBatches.length} open
+          </Pill>
+        )
       )}
       <span className="lrow__meta">
         {batchCount} batch{batchCount === 1 ? "" : "es"}

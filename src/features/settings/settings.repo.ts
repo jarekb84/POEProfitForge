@@ -22,6 +22,8 @@ export const SETTING_KEYS = {
   toolboxDisplay: "toolboxDisplay",
   /** The low end of projected ranges, a percent of the asking price (`features/summary/projectionFloor.ts`). */
   projectionFloor: "projectionFloor",
+  /** The Variants tab lists the most-used variants first (`features/variants/VariantsTab.tsx`). */
+  variantsByBatches: "variantsByBatches",
   /** The currency exchange page's inputs, per league (`features/exchange/exchangeState.ts`). */
   exchange: "exchange",
 } as const;

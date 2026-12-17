@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Batch, Craft, Variant } from "@/domain/entities";
 import { type BuildSection, buildSections } from "@/features/builds/buildSections";
+import { SETTING_KEYS, setSetting, useSetting } from "@/features/settings/settings.repo";
 import type { ProfitLine } from "@/features/summary/profit";
 import { moveEntry, useDragOrder } from "@/ui/dragOrder";
 import { IconChevron } from "@/ui/icons";
 import { Empty, Panel } from "@/ui/primitives";
+import { byBatchCount, workingVariantId } from "./activity";
 import { AddVariantButton, VariantCard } from "./VariantCard";
 import { createVariant, reorderVariants } from "./variant.repo";
 
@@ -25,29 +27,38 @@ const sectionKey = (s: BuildSection<Variant>) => s.build?.id ?? "every";
 
 /**
  * With builds, variants sit under a heading per build ("Every build" for the
- * unbound ones), in the Builds tab's order; only the first group, and the
- * one holding a linked variant, start open. Without builds it's one list.
- * Rows reorder by their grip within a group; the order is the one every
- * other tab lists variants in.
+ * unbound ones), in the Builds tab's order; only the first group, the one
+ * holding a linked variant and the one being worked on start open. Without
+ * builds it's one list. The variant being worked on (the newest open
+ * batch's) opens and is marked. Rows reorder by their grip within a group;
+ * the order is the one every other tab lists variants in. A toggle lists
+ * them most batches first instead (remembered), without grips.
  */
 export function VariantsTab(props: Props) {
   const { craft, variants, focus } = props;
-  const sections = buildSections(variants ?? [], craft.builds).filter((s) => s.rows.length > 0);
+  const batches = props.batches.filter((b) => b.craftId === craft.id);
+  const working = workingVariantId(batches);
+  const byBatches = useSetting<boolean>(SETTING_KEYS.variantsByBatches, false);
+  const sections = buildSections(variants ?? [], craft.builds)
+    .filter((s) => s.rows.length > 0)
+    .map((s) => (byBatches ? { ...s, rows: byBatchCount(s.rows, batches) } : s));
   const grouped = sections.some((s) => s.build);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   // The first group and a linked variant's group open once they're known; toggles stay the user's.
   const firstKey = sections[0] && sectionKey(sections[0]);
   const focused = sections.find((s) => s.rows.some((v) => v.id === focus));
   const focusKey = focused && sectionKey(focused);
+  const workingSection = sections.find((s) => s.rows.some((v) => v.id === working));
+  const workingKey = workingSection && sectionKey(workingSection);
   const seeded = useRef(new Set<string>());
   useEffect(() => {
-    const fresh = [firstKey, focusKey].filter(
+    const fresh = [firstKey, focusKey, workingKey].filter(
       (k): k is string => k !== undefined && !seeded.current.has(k),
     );
     if (fresh.length === 0) return;
     for (const k of fresh) seeded.current.add(k);
     setOpen((o) => new Set([...o, ...fresh]));
-  }, [firstKey, focusKey]);
+  }, [firstKey, focusKey, workingKey]);
 
   // Display order is the stored order: a group's move renumbers the whole list as shown.
   const move = (key: string, from: number, to: number) =>
@@ -58,7 +69,27 @@ export function VariantsTab(props: Props) {
     );
 
   return (
-    <Panel flourish title="Variants">
+    <Panel
+      flourish
+      title="Variants"
+      right={
+        (variants?.length ?? 0) > 1 && (
+          <button
+            type="button"
+            className={`btn btn--sm ${byBatches ? "" : "btn--ghost"}`}
+            aria-pressed={byBatches}
+            title={
+              byBatches
+                ? "Listed by batches, most first. Click for your own order (drag to change it)."
+                : "In your own order. Click to list the variants with the most batches first."
+            }
+            onClick={() => void setSetting(SETTING_KEYS.variantsByBatches, !byBatches)}
+          >
+            Most batches first
+          </button>
+        )
+      }
+    >
       <div className="stack">
         {sections.map((s) => {
           const key = sectionKey(s);
@@ -66,6 +97,9 @@ export function VariantsTab(props: Props) {
             <VariantList
               key={key}
               {...props}
+              batches={batches}
+              working={working}
+              sorted={byBatches}
               rows={s.rows}
               onMove={(from, to) => move(key, from, to)}
             />
@@ -114,9 +148,18 @@ function VariantList({
   batches,
   byBatch,
   focus,
+  working,
+  sorted,
   onStartBatch,
   onMove,
-}: Props & { rows: Variant[]; onMove: (from: number, to: number) => void }) {
+}: Props & {
+  rows: Variant[];
+  /** The variant of the newest open batch. */
+  working: string | undefined;
+  /** Listed by batches: no reordering by hand. */
+  sorted: boolean;
+  onMove: (from: number, to: number) => void;
+}) {
   const drag = useDragOrder(onMove);
   return (
     <div className="stack">
@@ -126,10 +169,11 @@ function VariantList({
             craft={craft}
             variant={v}
             initiallyOpen={v.id === focus}
+            working={v.id === working}
             onStartBatch={onStartBatch && (() => onStartBatch(v))}
             batches={batches.filter((b) => b.variantId === v.id)}
             byBatch={byBatch}
-            grip={rows.length > 1 ? drag.grip(i) : undefined}
+            grip={rows.length > 1 && !sorted ? drag.grip(i) : undefined}
           />
         </div>
       ))}
