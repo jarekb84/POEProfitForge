@@ -157,3 +157,23 @@
   color: inherit;
   opacity: 0.75;
 }
+
+/* Restock: a dense table; a row opens the exchange, like a toolbox row. */
+.restock td,
+.restock th {
+  font-variant-numeric: tabular-nums;
+}
+.restock__row {
+  cursor: pointer;
+}
+.restock__group td {
+  padding-top: 12px;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--line-strong);
+}
+.table tr.restock__group:hover td {
+  background: transparent;
+}

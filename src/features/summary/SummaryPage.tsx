@@ -1,10 +1,11 @@
-// The summary: one league's tiles, what's worth a second look, and profit grouped by day, batch, craft, variant or week.
+// The summary: one league's tiles, what's worth a second look, profit grouped by day, batch, craft, variant or week, and restocking.
 import { Fragment, useMemo, useState } from "react";
 import type { Batch, Craft, Item, Variant } from "@/domain/entities";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { itemsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
+import { RestockPanel } from "@/features/restock/RestockPanel";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useSort } from "@/ui/sort";
@@ -82,6 +83,7 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
         <Fragment key={league}>
           {all && <LeagueHeading league={league} />}
           <LeagueSummary
+            league={league}
             items={list}
             grouping={grouping}
             craftById={craftById}
@@ -98,6 +100,7 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
 
 /** One league's tiles, chart and grouped rows. Never receives items from two leagues. */
 function LeagueSummary({
+  league,
   items: scoped,
   grouping,
   craftById,
@@ -106,6 +109,7 @@ function LeagueSummary({
   controls,
   groupingTabs,
 }: {
+  league: string;
   items: Item[];
   grouping: Grouping;
   craftById: Map<string, Craft>;
@@ -191,6 +195,13 @@ function LeagueSummary({
           )}
         />
       </Panel>
+      <RestockPanel
+        league={league}
+        items={scoped}
+        crafts={craftById}
+        variants={variantById}
+        batches={batchById}
+      />
     </>
   );
 }

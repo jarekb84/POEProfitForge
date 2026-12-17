@@ -5,19 +5,45 @@ import type { Page } from "@playwright/test";
  * Ctrl+V. Not a test file (only `*.e2e.ts` are).
  */
 
-/** Stand in for poe.ninja behind the Vite proxy: one league ("Standard"), fixed rates in divines. */
-export async function mockPrices(page: Page, rates: Record<string, number> = {}) {
+/**
+ * Stand in for poe.ninja behind the Vite proxy: one league ("Standard"),
+ * fixed rates in divines. `history`, by currency, is its daily price in
+ * divines, oldest first and ending today, served as its details' divine pair.
+ */
+export async function mockPrices(
+  page: Page,
+  rates: Record<string, number> = {},
+  history: Record<string, number[]> = {},
+) {
   await page.route("**/proxy/ninja/**", async (route) => {
-    const url = route.request().url();
-    if (url.includes("index-state")) {
+    const url = new URL(route.request().url());
+    if (url.pathname.includes("index-state")) {
       return route.fulfill({ json: { economyLeagues: [{ name: "Standard", hardcore: false }] } });
     }
-    const type = new URL(url).searchParams.get("type");
+    if (url.pathname.endsWith("/details")) {
+      const days = history[url.searchParams.get("id") ?? ""] ?? [];
+      const today = new Date();
+      const day = (i: number) =>
+        new Date(
+          Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i),
+        ).toISOString();
+      const pair = days.length
+        ? [
+            {
+              id: "divine",
+              rate: days[days.length - 1],
+              history: days.map((rate, i) => ({ timestamp: day(days.length - 1 - i), rate })),
+            },
+          ]
+        : [];
+      return route.fulfill({ json: { pairs: pair } });
+    }
+    const type = url.searchParams.get("type");
     const entries = type === "Currency" ? Object.entries(rates) : [];
     return route.fulfill({
       json: {
         lines: entries.map(([name, primaryValue]) => ({ id: name, primaryValue })),
-        items: entries.map(([name]) => ({ id: name, name })),
+        items: entries.map(([name]) => ({ id: name, name, detailsId: name })),
       },
     });
   });
