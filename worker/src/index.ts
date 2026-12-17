@@ -15,7 +15,7 @@ const UPSTREAMS: Record<string, { base: string; allow: RegExp[] }> = {
   ninja: {
     base: "https://poe.ninja",
     allow: [
-      /^\/poe2\/api\/economy\/exchange\/current\/overview$/,
+      /^\/poe2\/api\/economy\/exchange\/current\/(overview|details)$/,
       /^\/poe2\/api\/data\/index-state$/,
     ],
   },

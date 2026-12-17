@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { DIVINE } from "@/domain/money";
 import { knowledge } from "@/knowledge";
-import { mergeOverview, overviewTypes } from "./poeNinja";
+import { mergeOverview } from "./poeNinja";
+import { catalogueOf, parseDetails } from "./poeNinjaHistory";
+import { overviewTypes } from "./poeNinjaOverview";
 
 beforeAll(() => knowledge.load());
 
@@ -63,5 +65,75 @@ describe("mergeOverview", () => {
       "Exalted Orb": 0.0125,
       "Omen of Abyssal Echoes": 0.056,
     });
+  });
+});
+
+describe("pair histories from poe.ninja's details", () => {
+  it("names each pair, keeps its rate, and orders its days oldest first", () => {
+    const pairs = parseDetails({
+      pairs: [
+        {
+          id: "chaos",
+          rate: 1.93,
+          history: [
+            { timestamp: "2026-12-17T00:00:00Z", rate: 1.93 },
+            { timestamp: "2026-12-15T00:00:00Z", rate: 2.5 },
+            { timestamp: "2026-12-16T00:00:00Z", rate: 2.36 },
+          ],
+        },
+        { id: "exalted", rate: 16.03 },
+        { id: "mystery", rate: 3 },
+        { id: "divine", rate: 0 },
+      ],
+      core: { items: [{ id: "chaos", name: "Chaos Orb" }] },
+    });
+    expect(pairs).toEqual([
+      {
+        currency: "Chaos Orb",
+        rate: 1.93,
+        history: [
+          { at: "2026-12-15T00:00:00Z", rate: 2.5 },
+          { at: "2026-12-16T00:00:00Z", rate: 2.36 },
+          { at: "2026-12-17T00:00:00Z", rate: 1.93 },
+        ],
+      },
+      { currency: "Exalted Orb", rate: 16.03, history: [] },
+    ]);
+  });
+
+  it("tolerates a response with no pairs (an unknown id)", () => {
+    expect(parseDetails({})).toEqual([]);
+  });
+
+  it("files each currency under the overview type that listed it, first listing wins", () => {
+    const c = catalogueOf([
+      {
+        type: "Currency",
+        overview: {
+          lines: [],
+          items: [
+            { id: "divine", name: "Divine Orb", detailsId: "divine-orb" },
+            { id: "x", name: "No Details" },
+          ],
+        },
+      },
+      {
+        type: "Essences",
+        overview: {
+          lines: [],
+          items: [
+            {
+              id: "pem",
+              name: "Perfect Essence of the Mind",
+              detailsId: "perfect-essence-of-the-mind",
+            },
+            { id: "divine", name: "Divine Orb", detailsId: "other" },
+          ],
+        },
+      },
+    ]);
+    expect(c.get("Divine Orb")).toEqual({ type: "Currency", detailsId: "divine-orb" });
+    expect(c.get("Perfect Essence of the Mind")?.type).toBe("Essences");
+    expect(c.has("No Details")).toBe(false);
   });
 });
