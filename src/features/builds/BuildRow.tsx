@@ -37,7 +37,14 @@ export function BuildRow({
       <td colSpan={TIER_COLUMNS}>
         <span className="row row--between row--wrap">
           <span className="row row--wrap" style={{ gap: 8 }}>
-            <span className="tiers__group-name">{build.name}</span>
+            <button
+              type="button"
+              className="tiers__group-name tiers__group-name--edit"
+              title="Rename build, update its character count"
+              onClick={onEdit}
+            >
+              {build.name} <IconEdit width={12} height={12} className="tiers__group-pencil" />
+            </button>
             {build.characters && (
               <span
                 className={`subtle ${stalenessClass(build.characters.at, 14)}`}

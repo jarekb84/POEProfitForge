@@ -82,6 +82,28 @@
   letter-spacing: 0.04em;
   color: var(--gold);
 }
+/* The Builds tab's heading: click the name to rename it, a pencil on hover says so. */
+.tiers__group-name--edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+  cursor: pointer;
+}
+.tiers__group-name--edit:hover {
+  color: var(--gold-bright);
+}
+.tiers__group-pencil {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.tiers__group-name--edit:hover .tiers__group-pencil,
+.tiers__group-name--edit:focus-visible .tiers__group-pencil {
+  opacity: 1;
+}
 
 .infotip {
   display: inline-grid;
