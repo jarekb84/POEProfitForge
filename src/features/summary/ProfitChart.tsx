@@ -1,6 +1,5 @@
+// The summary's profit per group (day, batch, craft, variant, week) as columns from a zero line.
 import { useState } from "react";
-import { formatDivine } from "@/domain/money";
-import { useRates } from "@/features/prices/snapshot.repo";
 import { MoneyText } from "@/ui/money";
 
 export interface ChartBar {
@@ -14,15 +13,16 @@ export interface ChartBar {
 /**
  * Profit per group as columns from a shared zero line. Gains and losses use
  * the app's semantic colours (status, not categorical), so no legend is
- * needed; the list below the chart is its table view. Only the extremes are
- * labeled directly — the tooltip carries the rest.
+ * needed; the list below the chart is its table view. Every column is
+ * labeled with its figure (the currency as its orb) while there's room for
+ * a label per column; past that, only the extremes, and the tooltip carries
+ * the rest.
  */
 export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?: number }) {
-  const rates = useRates();
   const [hover, setHover] = useState<number>();
   if (bars.length === 0) return null;
 
-  const width = Math.max(320, Math.min(1100, bars.length * 44));
+  const width = Math.max(320, Math.min(1100, bars.length * LABEL_BAND));
   const pad = { top: 22, bottom: 38, left: 8, right: 8 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
@@ -42,7 +42,8 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
     (best, b, i) => (b.value < (bars[best]?.value ?? Infinity) ? i : best),
     0,
   );
-  const labeled = new Set([iMax, iMin]);
+  const labelAll = band >= LABEL_BAND - 4;
+  const labeled = (i: number) => labelAll || i === iMax || i === iMin || i === hover;
   const r = 4;
 
   return (
@@ -67,7 +68,6 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
           const path = gain
             ? `M${x},${zeroY} V${top + r} a${r},${r} 0 0 1 ${r},-${r} H${x + barW - r} a${r},${r} 0 0 1 ${r},${r} V${zeroY} Z`
             : `M${x},${zeroY} V${zeroY + h - r} a${r},${r} 0 0 0 ${r},${r} H${x + barW - r} a${r},${r} 0 0 0 ${r},-${r} V${zeroY} Z`;
-          const f = formatDivine(b.value, rates, { signed: true });
           return (
             <g
               key={b.key}
@@ -87,18 +87,6 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
                 opacity={hover === undefined || hover === i ? 1 : 0.55}
               />
               {h <= r && <rect x={x} y={top} width={barW} height={h} fill={fill} />}
-              {(labeled.has(i) || hover === i) && (
-                <text
-                  x={x + barW / 2}
-                  y={gain ? top - 6 : zeroY + h + 12}
-                  textAnchor="middle"
-                  fontSize={11}
-                  fill="var(--text)"
-                  style={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  {f.text} {f.currency === "Divine Orb" ? "div" : "ex"}
-                </text>
-              )}
               <text
                 x={x + barW / 2}
                 y={height - 8}
@@ -112,6 +100,24 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
           );
         })}
       </svg>
+      {bars.map((b, i) => {
+        if (!labeled(i)) return null;
+        const gain = b.value >= 0;
+        const h = Math.max(1, Math.abs(y(b.value) - zeroY));
+        return (
+          <div
+            key={b.key}
+            className="profit-chart__label"
+            style={{
+              left: pad.left + band * i + band / 2,
+              top: gain ? Math.min(y(b.value), zeroY) - 3 : zeroY + h + 3,
+              transform: `translate(-50%, ${gain ? "-100%" : "0"})`,
+            }}
+          >
+            <MoneyText divine={b.value} signed tone="none" size="sm" />
+          </div>
+        );
+      })}
       {hover !== undefined && bars[hover] && (
         <div
           className="popover"
@@ -129,6 +135,9 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
     </div>
   );
 }
+
+/** Room a column needs for its own label: "+13.8" and an orb. */
+const LABEL_BAND = 50;
 
 function shortLabel(label: string): string {
   const m = /^Batch #(\d+)/.exec(label);

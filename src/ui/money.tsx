@@ -25,6 +25,8 @@ import { useClickOutside } from "./useClickOutside";
  * 4 c and not as today's chaos worth of the same divines. Sums across many
  * moments (a batch, a day, a league) read at the current rates.
  */
+const ICON_SIZE = { sm: 14, md: 18, lg: 24, big: 28 } as const;
+
 export function MoneyText({
   divine,
   rates: ratesProp,
@@ -41,7 +43,8 @@ export function MoneyText({
   /** The snapshot the figure was frozen against. */
   at?: string;
   tone?: "auto" | "gain" | "loss" | "none";
-  size?: "lg" | "big";
+  /** "sm": a label among others, a chart's. */
+  size?: "sm" | "lg" | "big";
   signed?: boolean;
   currency?: CurrencyName;
   title?: string;
@@ -71,7 +74,7 @@ export function MoneyText({
   return (
     <span className={`money ${size ? `money--${size}` : ""} ${toneClass}`} title={hover}>
       <span className="num">{f.text}</span>
-      <CurrencyIcon currency={f.currency} size={size === "big" ? 28 : size === "lg" ? 24 : 18} />
+      <CurrencyIcon currency={f.currency} size={ICON_SIZE[size ?? "md"]} />
     </span>
   );
 }
@@ -114,7 +117,7 @@ export function MoneyRange({
       title={`${low.toFixed(4)} to ${high.toFixed(4)} div`}
     >
       <span className="num">{text}</span>
-      <CurrencyIcon currency={currency} size={size === "big" ? 28 : size === "lg" ? 24 : 18} />
+      <CurrencyIcon currency={currency} size={ICON_SIZE[size ?? "md"]} />
     </span>
   );
 }

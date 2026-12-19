@@ -127,6 +127,10 @@
   object-fit: contain;
   flex: none;
 }
+.money--sm {
+  gap: 2px;
+  font-size: 11px;
+}
 .money--lg .money__icon {
   width: 24px;
   height: 24px;
