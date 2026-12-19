@@ -96,7 +96,8 @@ test("a build gets its own variant and wish list; the spread splits by build", a
   await expect(page).toHaveURL(/\/variants\//);
   const own = page.locator(".lrow--open", { hasText: "Rune and regal — Armour/Evasion" });
   await expect(own).toBeVisible();
-  await expect(own).toContainText("Base searches");
+  // Starting from one base, the bar shows only its search.
+  await expect(own).toContainText("Base search AE base Standard");
   await expect(own).toContainText("from “AE base”:");
   if (shot) await page.screenshot({ path: `${shot}/2-variant.png`, fullPage: true });
 
@@ -139,6 +140,25 @@ test("a build gets its own variant and wish list; the spread splits by build", a
   await groups.nth(1).click();
   await expect(page.locator(".lrow", { hasText: "AE base" })).toHaveCount(0);
   if (shot) await page.screenshot({ path: `${shot}/5-base-variant.png`, fullPage: true });
+
+  // A base search added on a variant joins its build on the Builds tab, where
+  // it is priced, and becomes the base the variant starts from.
+  await groups.nth(1).click();
+  await fromBase.getByTitle("Add a base search link").click();
+  await page.fill(
+    "input[placeholder='https://…']",
+    "pathofexile.com/trade2/search/poe2/Standard/r80",
+  );
+  await page.fill("input[placeholder='label (optional)']", "AE r80+");
+  await page.keyboard.press("Enter");
+  await expect(fromBase.locator("select").nth(1).locator("option:checked")).toHaveText(
+    "from AE r80+",
+  );
+  await expect(fromBase).toContainText("Base search AE r80+ Standard");
+  await page.click("button.tab:has-text('Builds')");
+  await expect(
+    heading(page, "Armour/Evasion").locator("xpath=following-sibling::tr", { hasText: "AE r80+" }),
+  ).toContainText("base");
 
   expect(errors).toEqual([]);
 });

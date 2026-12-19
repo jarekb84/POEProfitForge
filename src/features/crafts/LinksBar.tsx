@@ -21,6 +21,9 @@ export function LinksBar({
   kind,
   label = KIND_LABEL[kind],
   compact,
+  onAdd,
+  addable = true,
+  removable = true,
 }: {
   links: RefLink[];
   onChange: (links: RefLink[]) => void;
@@ -28,6 +31,10 @@ export function LinksBar({
   /** Heading shown before the links; pass "" to hide it. */
   label?: string;
   compact?: boolean;
+  /** Where a new link goes, when not onto `links`. */
+  onAdd?: (link: RefLink) => void;
+  addable?: boolean;
+  removable?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -56,7 +63,7 @@ export function LinksBar({
               setAdding(false);
               setEditing(l.id);
             }}
-            onRemove={() => onChange(links.filter((x) => x.id !== l.id))}
+            onRemove={removable ? () => onChange(links.filter((x) => x.id !== l.id)) : undefined}
           />
         ),
       )}
@@ -64,23 +71,27 @@ export function LinksBar({
         <LinkForm
           submitLabel="Add"
           onSubmit={(text, url) => {
-            onChange([...links, makeLink(kind, text, withScheme(url))]);
+            const link = makeLink(kind, text, withScheme(url));
+            if (onAdd) onAdd(link);
+            else onChange([...links, link]);
             setAdding(false);
           }}
           onCancel={() => setAdding(false)}
         />
       ) : (
-        <button
-          type="button"
-          className="btn btn--ghost btn--sm"
-          onClick={() => {
-            setEditing(null);
-            setAdding(true);
-          }}
-          title={`Add a ${KIND_LABEL[kind].toLowerCase()} link`}
-        >
-          {compact ? <IconLink /> : <IconPlus />} {compact ? "" : "Link"}
-        </button>
+        addable && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              setEditing(null);
+              setAdding(true);
+            }}
+            title={`Add a ${KIND_LABEL[kind].toLowerCase()} link`}
+          >
+            {compact ? <IconLink /> : <IconPlus />} {compact ? "" : "Link"}
+          </button>
+        )
       )}
     </div>
   );
@@ -148,7 +159,7 @@ function LinkPill({
 }: {
   link: RefLink;
   onEdit: () => void;
-  onRemove: () => void;
+  onRemove: (() => void) | undefined;
 }) {
   return (
     <span className="pill link-pill" style={{ paddingRight: 4 }}>
@@ -164,15 +175,17 @@ function LinkPill({
       >
         <IconEdit width={12} height={12} />
       </button>
-      <button
-        type="button"
-        className="btn btn--ghost btn--icon"
-        style={{ width: 18, height: 18 }}
-        title="Remove link"
-        onClick={onRemove}
-      >
-        <IconX />
-      </button>
+      {onRemove && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--icon"
+          style={{ width: 18, height: 18 }}
+          title="Remove link"
+          onClick={onRemove}
+        >
+          <IconX />
+        </button>
+      )}
     </span>
   );
 }

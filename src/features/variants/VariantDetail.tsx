@@ -1,19 +1,13 @@
 // A variant opened: what it crafts for and from, its priced material plans, cost and odds, batches and their time, notes.
 import type { Batch, Craft, Variant } from "@/domain/entities";
 import { BatchLists } from "@/features/batches/BatchList";
-import {
-  type BuildBase,
-  baseChoicesFor,
-  baseSearchLinks,
-  baseSearchOf,
-  buildOf,
-} from "@/features/builds/bound";
-import { BaseLinkButtons, LinksBar } from "@/features/crafts/LinksBar";
+import { type BuildBase, baseChoicesFor, baseSearchOf, buildOf } from "@/features/builds/bound";
 import type { ProfitLine } from "@/features/summary/profit";
 import { VariantTiming } from "@/features/timing/VariantTiming";
 import { InlineText, NotesField } from "@/ui/inputs";
 import { VariantPlans } from "./PlanEditor";
 import type { ProjectedCost } from "./projectedCost";
+import { VariantBaseSearches } from "./VariantBaseSearches";
 import { VariantCost } from "./VariantCost";
 import { updateVariant } from "./variant.repo";
 
@@ -40,8 +34,6 @@ export function VariantDetail({
   const builds = craft.builds ?? [];
   const choices = baseChoicesFor(craft, variant);
   const own = baseSearchOf(craft, variant);
-  // Every base search it could start from, here where there's room for them.
-  const searchLinks = baseSearchLinks(choices);
 
   return (
     <div className="stack">
@@ -93,23 +85,7 @@ export function VariantDetail({
             </select>
           )}
         </span>
-        <span className="row row--wrap" style={{ gap: 6 }}>
-          {searchLinks.length > 0 && (
-            <>
-              <span className="label" title="Base searches on the Builds tab, read live">
-                Base searches
-              </span>
-              <BaseLinkButtons links={searchLinks} from="build" />
-            </>
-          )}
-          <LinksBar
-            kind="base"
-            label={searchLinks.length > 0 ? "" : "Base search for this variant"}
-            links={variant.baseLinks}
-            onChange={(baseLinks) => updateVariant(variant.id, { baseLinks })}
-            compact
-          />
-        </span>
+        <VariantBaseSearches craft={craft} variant={variant} />
       </div>
 
       <VariantPlans variant={variant} />

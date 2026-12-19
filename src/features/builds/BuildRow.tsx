@@ -43,7 +43,8 @@ export function BuildRow({
               title="Rename build, update its character count"
               onClick={onEdit}
             >
-              {build.name} <IconEdit width={12} height={12} className="tiers__group-pencil" />
+              {build.name}
+              <IconEdit width={12} height={12} className="tiers__group-pencil" />
             </button>
             {build.characters && (
               <span
