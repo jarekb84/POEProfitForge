@@ -15,10 +15,12 @@ import { usePageItemPaste } from "@/ui/paste";
 import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { useOpenRows, VirtualList } from "@/ui/VirtualList";
+import { InventoryFilterBar } from "./InventoryFilterBar";
 import { InventoryRow } from "./InventoryRow";
+import { filterChoices, type InventoryTab, NO_FILTERS, onTab, passes } from "./inventoryFilters";
 import { focusFirstSaleCell, SaleColumnsHeader } from "./SaleEntry";
 
-type Tab = "unsold" | "sold" | "scrapped";
+type Tab = InventoryTab;
 
 export function InventoryPage() {
   // The lens decides which league's stock this is; under "All leagues" each
@@ -29,10 +31,7 @@ export function InventoryPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("unsold");
   const [q, setQ] = useState("");
-  const [craftFilter, setCraftFilter] = useState("");
-  const [variantFilter, setVariantFilter] = useState("");
-  const [batchFilter, setBatchFilter] = useState("");
-  const [gradeFilter, setGradeFilter] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [highlight, setHighlight] = useState<string>();
   // The row to bring into view once it is in the list (after a paste found it).
   const [reveal, setReveal] = useState<string>();
@@ -63,7 +62,7 @@ export function InventoryPage() {
       if (!hit) return;
       setTab(hit.sale ? "sold" : hit.scrapped ? "scrapped" : "unsold");
       setQ("");
-      setCraftFilter("");
+      setFilters(NO_FILTERS);
       setHighlight(hit.id);
       setReveal(hit.id);
       rows.open(hit.id);
@@ -73,26 +72,19 @@ export function InventoryPage() {
   );
   usePageItemPaste(onPaste);
 
-  const filtered = useMemo(() => {
-    const list = (items ?? []).filter((i) =>
-      tab === "sold" ? !!i.sale : tab === "scrapped" ? !!i.scrapped : itemActive(i),
-    );
-    return list
-      .filter((i) => !craftFilter || i.craftId === craftFilter)
-      .filter((i) => !variantFilter || i.variantId === variantFilter)
-      .filter((i) => !batchFilter || i.batchId === batchFilter)
-      .filter((i) => !gradeFilter || (i.grade?.label ?? "ungraded") === gradeFilter)
-      .filter((i) => textMatches(q, i))
-      .sort((a, b) =>
-        tab === "sold"
-          ? (b.sale?.soldAt ?? "").localeCompare(a.sale?.soldAt ?? "")
-          : b.updatedAt.localeCompare(a.updatedAt),
-      );
-  }, [items, tab, craftFilter, variantFilter, batchFilter, gradeFilter, q]);
-
-  const gradeOptions = useMemo(
-    () => [...new Set((items ?? []).map((i) => i.grade?.label ?? "ungraded"))].sort(),
-    [items],
+  // The filters offer what this tab holds: a batch sold out isn't offered on Unsold.
+  const tabItems = useMemo(() => (items ?? []).filter((i) => onTab(tab, i)), [items, tab]);
+  const choices = useMemo(() => filterChoices(tabItems, filters), [tabItems, filters]);
+  const filtered = useMemo(
+    () =>
+      tabItems
+        .filter((i) => passes(i, filters) && textMatches(q, i))
+        .sort((a, b) =>
+          tab === "sold"
+            ? (b.sale?.soldAt ?? "").localeCompare(a.sale?.soldAt ?? "")
+            : b.updatedAt.localeCompare(a.updatedAt),
+        ),
+    [tabItems, tab, filters, q],
   );
 
   const unsoldCount = (items ?? []).filter(itemActive).length;
@@ -144,68 +136,15 @@ export function InventoryPage() {
               }}
             />
           </span>
-          <select
-            className="input"
-            value={craftFilter}
-            onChange={(e) => {
-              setCraftFilter(e.target.value);
-              setVariantFilter("");
-              setBatchFilter("");
-            }}
-          >
-            <option value="">All crafts</option>
-            {(crafts ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          {craftFilter && (
-            <select
-              className="input"
-              value={variantFilter}
-              onChange={(e) => setVariantFilter(e.target.value)}
-            >
-              <option value="">All variants</option>
-              {(variants ?? [])
-                .filter((v) => v.craftId === craftFilter)
-                .map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
-            </select>
-          )}
-          {craftFilter && (
-            <select
-              className="input"
-              value={batchFilter}
-              onChange={(e) => setBatchFilter(e.target.value)}
-            >
-              <option value="">All batches</option>
-              {(batches ?? [])
-                .filter((b) => b.craftId === craftFilter)
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    #{b.number}
-                    {b.label ? ` ${b.label}` : ""}
-                    {all ? ` · ${b.league}` : ""}
-                  </option>
-                ))}
-            </select>
-          )}
-          <select
-            className="input"
-            value={gradeFilter}
-            onChange={(e) => setGradeFilter(e.target.value)}
-          >
-            <option value="">Any grade</option>
-            {gradeOptions.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
+          <InventoryFilterBar
+            filters={filters}
+            onChange={setFilters}
+            choices={choices}
+            crafts={crafts ?? []}
+            variants={variants ?? []}
+            batches={batches ?? []}
+            allLeagues={all}
+          />
         </div>
         <Tabs<Tab>
           value={tab}

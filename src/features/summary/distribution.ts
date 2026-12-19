@@ -6,7 +6,7 @@
 import type { Item } from "@/domain/entities";
 import { itemProfit } from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
-import { SCORE_BUCKET } from "./analytics";
+import { SCORE_BUCKET, scoreFloor } from "./analytics";
 
 /** What became of a result: sold above cost, sold at or under it (or scrapped), still for sale. */
 export type Outcome = "profit" | "loss" | "unsold";
@@ -34,7 +34,7 @@ export function scoreHistogram(items: Item[], width = SCORE_BUCKET): ScoreBin[] 
   const bins = new Map<number, ScoreBin>();
   for (const it of items) {
     if (!it.result || !it.grade) continue;
-    const floor = Math.floor(it.grade.score / width) * width;
+    const floor = scoreFloor(it.grade.score, width);
     let bin = bins.get(floor);
     if (!bin) {
       bin = { floor, items: 0, byOutcome: { profit: 0, loss: 0, unsold: 0 } };

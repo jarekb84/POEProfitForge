@@ -9,6 +9,10 @@ import type { ProfitLine } from "./profit";
 /** Width of a score bucket: 800–899 is one bucket. */
 export const SCORE_BUCKET = 100;
 
+/** The floor of the bucket a score falls in: 850 → 800, -20 → -100. */
+export const scoreFloor = (score: number, width = SCORE_BUCKET): number =>
+  Math.floor(score / width) * width;
+
 export interface ScoreBucket {
   /** "800–899", or "ungraded". */
   label: string;
@@ -31,7 +35,7 @@ export function scoreBuckets(items: Item[], width = SCORE_BUCKET): ScoreBucket[]
   const groups = new Map<number | undefined, Item[]>();
   for (const it of items) {
     if (!it.result) continue;
-    const floor = it.grade ? Math.floor(it.grade.score / width) * width : undefined;
+    const floor = it.grade ? scoreFloor(it.grade.score, width) : undefined;
     const arr = groups.get(floor);
     if (arr) arr.push(it);
     else groups.set(floor, [it]);

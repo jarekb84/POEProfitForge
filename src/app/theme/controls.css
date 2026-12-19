@@ -104,12 +104,35 @@ textarea.input {
   font-size: 12px;
 }
 
-select.input {
+select.input,
+.multiselect {
   appearance: none;
   padding-right: 22px;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23948672' stroke-width='1.5'/></svg>");
   background-repeat: no-repeat;
   background-position: right 8px center;
+}
+.multiselect {
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+.multiselect--set {
+  border-color: var(--gold-dim);
+  color: var(--gold-bright);
+}
+.multiselect__item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.multiselect__check {
+  display: inline-flex;
+  width: 14px;
+  color: var(--gold-bright);
 }
 
 .field {
