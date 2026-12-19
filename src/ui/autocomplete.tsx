@@ -1,11 +1,5 @@
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+import { useClickOutside } from "./useClickOutside";
 
 export interface Suggestion<T> {
   key: string;
@@ -50,14 +44,7 @@ export function Autocomplete<T>({
   const items = open ? suggest(q) : [];
   const wrap = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+  useClickOutside(wrap, open, () => setOpen(false));
 
   const pick = (s: Suggestion<T>) => {
     onPick(s.value);

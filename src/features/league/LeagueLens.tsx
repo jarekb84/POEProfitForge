@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { IconCheck } from "@/ui/icons";
 import { Pill } from "@/ui/primitives";
+import { useClickOutside } from "@/ui/useClickOutside";
 import { groupLeagues, leagueVersion } from "./catalogue";
 import { ALL_LEAGUES, leaguesByRecency, shortLeagueName } from "./league";
 import { setLens, useLeagueView } from "./lens";
@@ -19,20 +20,14 @@ export function LeagueLensControl() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  useClickOutside(ref, open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
   const counts = useMemo(() => {

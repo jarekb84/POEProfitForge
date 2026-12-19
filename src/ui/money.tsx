@@ -14,6 +14,7 @@ import {
 import { asPaidReadings, type PaidMoney } from "@/features/prices/readings";
 import { useRates, useSnapshot } from "@/features/prices/snapshot.repo";
 import { CurrencyIcon } from "./primitives";
+import { useClickOutside } from "./useClickOutside";
 
 /**
  * The one way a divine figure is rendered. Picks a sane denomination via
@@ -187,14 +188,7 @@ function CurrencyPicker({
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+  useClickOutside(ref, open, () => setOpen(false));
 
   const choose = (c: CurrencyName) => {
     onChange(c);

@@ -1,8 +1,9 @@
 // The "+" at the end of a craft row's materials: any material, once, on this item only.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CurrencyName, Rates } from "@/domain/money";
 import { CurrencySearch } from "@/features/prices/CurrencySearch";
 import { IconPlus } from "@/ui/icons";
+import { useClickOutside } from "@/ui/useClickOutside";
 
 /**
  * A one-off: a divine on a good roll, a rune tried once. Click "+", type a
@@ -25,14 +26,7 @@ export function OneOffAdder({
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
+  useClickOutside(wrap, open, () => setOpen(false));
 
   return (
     <span
