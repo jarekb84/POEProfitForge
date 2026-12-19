@@ -1,5 +1,5 @@
 // "Projected": what an item should sell for (its asking price), typed where the item opens; each change kept as a reprice.
-import { type FocusEvent, useEffect, useState } from "react";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
 import type { ExpectedPrice, Item } from "@/domain/entities";
 import { DIVINE } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
@@ -16,7 +16,8 @@ import { usePriceCheck } from "./usePriceCheck";
  * beside it says which), so moving between divines and chaos is a click or
  * a letter, never a picker. It commits on Enter, on Tab, or when focus
  * leaves the cells; Enter and Tab also hand over to `onDone` (the crafting
- * stage opens the next row). Each change after the first is a reprice,
+ * stage opens the next row), and so does leaving, when the price changed —
+ * clicking in and out again leaves the row where it is. Each change after the first is a reprice,
  * kept with its date (a quick fix of the last one replaces it); emptying
  * the cells takes the latest back. Frozen against the newest snapshot of
  * the item's league, like a sale, so it compares with the sale in divines.
@@ -30,7 +31,7 @@ export function ExpectedPriceField({
   onFocused,
 }: {
   item: Item;
-  /** Enter or Tab: the price is set, move on. Absent: Tab moves focus as usual. */
+  /** Enter, Tab, or leaving a changed price: it is set, move on. Absent: Tab moves focus as usual. */
   onDone?: () => void;
   /** Put the cursor in the cells: the row was opened to be priced. */
   autoFocus?: boolean;
@@ -72,26 +73,31 @@ function Field({
     current ? { text: String(current.price.amount), currency: current.price.currency } : NO_AMOUNT,
   );
 
-  const commit = () => {
-    if (!snapshot) return;
+  // Enter or Tab handed over already: the blur that follows must not again.
+  const handedOver = useRef(false);
+  /** Keeps the draft; true when it changed anything. */
+  const commit = (): boolean => {
+    if (!snapshot) return false;
     const m = amountOf(draft);
     const same =
       current && m && m.amount === current.price.amount && m.currency === current.price.currency;
-    if (same || (!m && !current)) return;
+    if (same || (!m && !current)) return false;
     void guarded(() => setExpectedPrice(item.id, m, snapshot));
     if (m) check(item, m, snapshot.rates);
+    return true;
   };
   // The cells' own effect has focused by now (a child's effects run first).
   useEffect(() => {
     if (autoFocus) onFocused?.();
   }, [autoFocus, onFocused]);
   const leave = (e: FocusEvent<HTMLSpanElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit();
+    if (e.currentTarget.contains(e.relatedTarget as Node | null) || handedOver.current) return;
+    if (commit()) onDone?.();
   };
 
   const history = item.expected ?? [];
   const title = [
-    "What you think it will sell for: the asking price. Enter, Tab or leaving keeps it; empty it to take the latest back.",
+    "What you think it will sell for: the asking price. Enter, Tab or leaving keeps it (and a batch moves to the next item); empty it to take the latest back.",
     ...history.map(
       (h, i) =>
         `${i === 0 ? "Asked" : "Then"} ${h.price.amount} ${h.price.currency}, ${shortDate(h.at)}`,
@@ -103,12 +109,16 @@ function Field({
       <span className="label">Projected</span>
       <AmountCells
         value={draft}
-        onChange={setDraft}
+        onChange={(d) => {
+          handedOver.current = false;
+          setDraft(d);
+        }}
         onKeyDown={(e) => {
           const tab = e.key === "Tab" && !e.shiftKey && onDone;
           if (e.key !== "Enter" && !tab) return;
           e.preventDefault();
           commit();
+          handedOver.current = true;
           onDone?.();
         }}
         focus={autoFocus ? (draft.currency ?? DIVINE) : undefined}
