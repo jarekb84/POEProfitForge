@@ -128,8 +128,8 @@ from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
 the lists stay virtual while a paste still reaches the bottom row.
 `e2e/tiers.e2e.ts` covers searches under a build, the one-pass listed/price entry, and a
 search saved in an old league opening in the selected one;
-`e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, and a variant
-from a base search; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
+`e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, a variant
+from a base search, and a base search added on a variant; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
 `e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/summary.e2e.ts` the summary's review marks by recency and the restock list over a mocked price history. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
