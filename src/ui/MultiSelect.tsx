@@ -85,7 +85,7 @@ export function MultiSelect({
           {value.length > 0 && (
             <button
               type="button"
-              className="popover__item dim"
+              className="popover__item multiselect__item dim"
               onClick={() => {
                 onChange([]);
                 setOpen(false);
