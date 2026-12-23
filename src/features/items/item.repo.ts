@@ -75,7 +75,14 @@ function makeApplication(
   };
 }
 
-/** One click on a row: apply `qty` of a material to one item at today's opportunity cost. */
+/** Clicks on one material closer together than this are one application: tapping three times is "three of these". */
+const BURST_MS = 1000;
+
+/**
+ * One click on a row: apply `qty` of a material to one item at today's
+ * opportunity cost. Part of a burst of clicks, it adds to the application the
+ * burst began; never to one frozen at other prices.
+ */
 export async function applyMaterial(
   itemId: string,
   currency: CurrencyName,
@@ -86,7 +93,19 @@ export async function applyMaterial(
   await db.transaction("rw", db.items, async () => {
     const item = await db.items.get(itemId);
     if (!item) return;
-    await db.items.update(itemId, { applications: [...item.applications, app], updatedAt: now() });
+    const i = item.applications.findLastIndex((a) => a.currency === currency);
+    const last = item.applications[i];
+    const burst =
+      last?.snapshotId === app.snapshotId &&
+      Date.parse(app.appliedAt) - Date.parse(last.appliedAt) <= BURST_MS;
+    const applications = burst
+      ? item.applications.with(i, {
+          ...last,
+          qty: last.qty + qty,
+          appliedAt: app.appliedAt,
+        })
+      : [...item.applications, app];
+    await db.items.update(itemId, { applications, updatedAt: now() });
   });
 }
 
@@ -128,21 +147,27 @@ export async function removeApplication(itemId: string, applicationId: string): 
 }
 
 /**
- * The × on a row's material: takes back one unit, from the newest
- * application of that currency, whatever quantity it was applied in. Its
- * frozen per-unit price is kept; an application that reaches zero goes.
+ * The × on a row's material: takes back `qty` units, newest application of
+ * that currency first, whatever quantity each was applied in. Their frozen
+ * per-unit prices are kept; an application that reaches zero goes.
  */
-export async function removeOneUnit(itemId: string, currency: CurrencyName): Promise<void> {
+export async function removeUnits(
+  itemId: string,
+  currency: CurrencyName,
+  qty: number,
+): Promise<void> {
   await db.transaction("rw", db.items, async () => {
     const item = await db.items.get(itemId);
     if (!item) return;
-    const i = item.applications.findLastIndex((a) => a.currency === currency);
-    const last = item.applications[i];
-    if (!last) return;
-    const applications =
-      last.qty > 1
-        ? item.applications.with(i, { ...last, qty: last.qty - 1 })
-        : item.applications.toSpliced(i, 1);
+    let left = qty;
+    const applications = item.applications
+      .toReversed()
+      .flatMap((a) => {
+        const taken = a.currency === currency ? Math.min(left, a.qty) : 0;
+        left -= taken;
+        return a.qty > taken ? [{ ...a, qty: a.qty - taken }] : [];
+      })
+      .toReversed();
     await db.items.update(itemId, { applications, updatedAt: now() });
   });
 }

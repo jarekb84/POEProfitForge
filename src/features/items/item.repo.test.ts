@@ -9,7 +9,7 @@ import {
   applyMaterial,
   captureResult,
   removeCapture,
-  removeOneUnit,
+  removeUnits,
   scrapItem,
   unscrapItem,
 } from "./item.repo";
@@ -124,7 +124,7 @@ describe("captureResult keeps every earlier capture", () => {
   });
 });
 
-describe("removeOneUnit", () => {
+describe("materials clicked onto an item", () => {
   const snap = (id: string, scrap: number): PriceSnapshot => ({
     id,
     takenAt: "",
@@ -133,13 +133,45 @@ describe("removeOneUnit", () => {
     league: "L",
   });
 
+  afterEach(() => void vi.useRealTimers());
+
+  it("are one application when clicked in a burst at the same prices, else one each", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: 0 });
+    const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
+    const click = (at: number, qty: number, s = snap("s1", 0.001)) => {
+      vi.setSystemTime(at);
+      return applyMaterial(item.id, "Armourer's Scrap", qty, s);
+    };
+    await click(0, 1);
+    await click(700, 1);
+    await click(1500, 10); // within a second of the last click, not of the first
+    await click(3000, 5);
+    await click(3100, 5, snap("s2", 0.002));
+    const stored = await db.items.get(item.id);
+    expect(stored?.applications.map((a) => [a.qty, a.divineEach])).toEqual([
+      [12, 0.001],
+      [5, 0.001],
+      [5, 0.002],
+    ]);
+  });
+
+  it("come off by the handful, newest first, never past none", async () => {
+    const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
+    await applyMaterial(item.id, "Armourer's Scrap", 8, snap("s1", 0.001));
+    await applyMaterial(item.id, "Armourer's Scrap", 3, snap("s2", 0.002));
+    await removeUnits(item.id, "Armourer's Scrap", 5);
+    expect((await db.items.get(item.id))?.applications.map((a) => a.qty)).toEqual([6]);
+    await removeUnits(item.id, "Armourer's Scrap", 10);
+    expect((await db.items.get(item.id))?.applications).toEqual([]);
+  });
+
   it("takes back one unit from the newest application, at the price it was frozen at", async () => {
     const item = await addBaseItem({ batchId: "b", variantId: "v", craftId: "c", base: BASE });
     await applyMaterial(item.id, "Armourer's Scrap", 5, snap("s1", 0.001));
     await applyMaterial(item.id, "Regal Orb", 1, snap("s1", 0.001));
     await applyMaterial(item.id, "Armourer's Scrap", 2, snap("s2", 0.002));
 
-    await removeOneUnit(item.id, "Armourer's Scrap");
+    await removeUnits(item.id, "Armourer's Scrap", 1);
     let stored = await db.items.get(item.id);
     expect(stored?.applications.map((a) => [a.currency, a.qty])).toEqual([
       ["Armourer's Scrap", 5],
@@ -150,8 +182,8 @@ describe("removeOneUnit", () => {
     expect(itemCraftCost(stored ?? item)).toBeCloseTo(0.017);
 
     // Reaching zero drops that application; the next × reaches into the older one.
-    await removeOneUnit(item.id, "Armourer's Scrap");
-    await removeOneUnit(item.id, "Armourer's Scrap");
+    await removeUnits(item.id, "Armourer's Scrap", 1);
+    await removeUnits(item.id, "Armourer's Scrap", 1);
     stored = await db.items.get(item.id);
     expect(stored?.applications.map((a) => [a.currency, a.qty, a.snapshotId])).toEqual([
       ["Armourer's Scrap", 4, "s1"],

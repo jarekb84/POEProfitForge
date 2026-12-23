@@ -8,7 +8,7 @@ import { GradePill } from "@/features/grading/GradeView";
 import { ItemCostLine } from "@/features/items/ItemCost";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
-import { applyMaterial, deleteItem, removeOneUnit, unscrapItem } from "@/features/items/item.repo";
+import { applyMaterial, deleteItem, removeUnits, unscrapItem } from "@/features/items/item.repo";
 import { OutcomePill } from "@/features/items/OutcomePill";
 import { SpeedHint } from "@/features/summary/SpeedHint";
 import { IconTrash } from "@/ui/icons";
@@ -97,7 +97,7 @@ export function CraftRow({
         recent={oneOffs}
         inert={inert}
         onAdd={add}
-        onRemoveOne={(currency) => guarded(() => removeOneUnit(item.id, currency))}
+        onRemove={(currency, qty) => guarded(() => removeUnits(item.id, currency, qty))}
       />
 
       <span className="lrow__meta craft-cost" title="Base cost + crafting cost">

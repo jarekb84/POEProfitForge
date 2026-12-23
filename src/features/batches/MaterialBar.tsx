@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+// A craft row's materials: one slot each, clicked to add, by fives, tens or fifties with a key held.
+import { type MouseEvent, useMemo } from "react";
 import type { Item } from "@/domain/batch";
 import type { Variant } from "@/domain/craft";
 import {
@@ -14,10 +15,17 @@ import { CurrencyIcon, Island } from "@/ui/primitives";
 import { type MaterialSlot, materialSlots } from "./materialSlots";
 import { OneOffAdder } from "./OneOffAdder";
 
+/** How many a click is worth: Shift 5, Ctrl 10, both 50; alone, the slot's own step. */
+function clickQty(e: MouseEvent, alone: number): number {
+  const ten = e.ctrlKey || e.metaKey;
+  if (e.shiftKey) return ten ? 50 : 5;
+  return ten ? 10 : alone;
+}
+
 /**
  * A craft row's materials, one fixed slot each: dim until applied, then lit
  * with its count as a stack-size badge. Click adds (by the slot's step), the
- * × takes back one. Nothing moves, so the same spot keeps clicking. Hovering
+ * × takes back one; Shift, Ctrl or both do either by more. Nothing moves, so the same spot keeps clicking. Hovering
  * names the material at once (two runes look alike); resting on it adds
  * what one costs at the craft-time rates and what this item has had.
  */
@@ -28,7 +36,7 @@ export function MaterialBar({
   recent,
   inert,
   onAdd,
-  onRemoveOne,
+  onRemove,
 }: {
   item: Item;
   variant: Variant;
@@ -39,7 +47,7 @@ export function MaterialBar({
   /** Sold, scrapped or closed: shows only what was used, and takes no clicks. */
   inert: boolean;
   onAdd: (currency: CurrencyName, qty: number) => void;
-  onRemoveOne: (currency: CurrencyName) => void;
+  onRemove: (currency: CurrencyName, qty: number) => void;
 }) {
   const slots = useMemo(
     () => materialSlots(variant, item.applications),
@@ -63,7 +71,7 @@ export function MaterialBar({
             className="mat-slot__btn"
             aria-label={inert ? s.currency : `Add ${s.step} ${s.currency}`}
             disabled={inert}
-            onClick={() => onAdd(s.currency, s.step)}
+            onClick={(e) => onAdd(s.currency, clickQty(e, s.step))}
           >
             <CurrencyIcon currency={s.currency} size={18} title="" />
             {s.qty > 0 && <span className="mat-slot__qty">{fmtQty(s.qty)}</span>}
@@ -74,7 +82,7 @@ export function MaterialBar({
               className="mat-slot__x"
               title={`Remove one ${s.currency}`}
               aria-label={`Remove one ${s.currency}`}
-              onClick={() => onRemoveOne(s.currency)}
+              onClick={(e) => onRemove(s.currency, clickQty(e, 1))}
             >
               ×
             </button>
@@ -123,11 +131,14 @@ function SlotDetail({
         </div>
       )}
       {!inert && (
-        <div className="dim">
-          {[KIND_NOTE[s.kind], `click +${s.step}`, s.qty > 0 ? "× takes one back" : ""]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
+        <>
+          <div className="dim">
+            {[KIND_NOTE[s.kind], `click +${s.step}`, s.qty > 0 ? "× takes one back" : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </div>
+          <div className="dim">Shift 5 · Ctrl 10 · both 50</div>
+        </>
       )}
     </>
   );
