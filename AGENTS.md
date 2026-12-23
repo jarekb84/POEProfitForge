@@ -32,7 +32,8 @@ must be nearly free. Testable budget (PRD §7):
 - No dropdown that searches a large catalogue for something used every time.
   Frequently-used things are pre-scoped by the variant.
 - Price a finished item: **Enter** when a fresh reading covers its score;
-  otherwise Check, then one typed price or one paste of the results page.
+  otherwise Check, then one paste of the results page (Ctrl+V or the button)
+  — every step on the item's own row.
 - Undo/remove is as cheap as the action it reverses (hover ×, two-click confirm,
   never a modal).
 - Keyboard-first where repetition happens: paste, tab, type, Enter, next.

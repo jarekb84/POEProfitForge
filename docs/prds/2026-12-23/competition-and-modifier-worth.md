@@ -1,7 +1,7 @@
 ---
 title: What beats an item — whole trade pages, a plot, and each modifier's worth
 created: 2026-12-23 00:10 CST
-status: shipped in 1.15.0
+status: shipped in 1.15.0; the buttons on the item in 1.16.0
 source: a voice note after repricing Fate Talons with the weighted search (asked 150, then 60 div; pairs scoring as well from 12)
 builds-on: docs/prds/2026-12-22/weighted-pricing.md
 ---
@@ -42,6 +42,13 @@ of a page could pass for all of it; and "Fractured Item" was stored as a modifie
 - Solved Exile's "21% for +2, 4% for projectile damage" agrees with the link: 210 points against 40, which
   is a 26% roll at 1.53.
 - The user saw 8 to 12 div as the floor over all pairs, 19 among +1 pairs only.
+
+## After a first evening with it (1.16.0)
+
+- **Copy script** and **Paste results** sit beside Check on the item; the third-price box is gone.
+- The plot names its score axis.
+- Fixed: item rarity scored 0 whatever its weight, read as a map modifier with the same wording.
+- Weights that miss what buyers want: [Weights from your own sales](../../ideas/weights-from-your-sales.md).
 
 ## Open
 

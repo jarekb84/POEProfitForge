@@ -88,6 +88,9 @@ export function MarketPlot({
           <text x={2} y={9} className="score-chart__tick">
             div
           </text>
+          <text x={2} y={HEIGHT - 8} className="score-chart__tick">
+            score
+          </text>
           {scoreTicks(lo, hi).map((t) => (
             <text key={t} x={x(t)} y={HEIGHT - 8} textAnchor="middle" className="score-chart__tick">
               {t}

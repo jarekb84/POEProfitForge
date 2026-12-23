@@ -22,7 +22,7 @@ export function CopyScriptButton() {
         }
       }}
     >
-      <IconCopy /> Script
+      <IconCopy /> Copy script
     </button>
   );
 }
