@@ -4,6 +4,7 @@
  * the league, the site's own order). Comes off the clipboard, so every field
  * is checked.
  */
+import { type Fields, fields, list, num, str } from "../json-fields";
 import type { ListedModifier, TradeListing, TradeResults } from "./trade-results";
 import type { ModifierKind } from "./types";
 
@@ -22,13 +23,6 @@ const KINDS = new Set<string>([
   "crafted",
   "corrupted",
 ] satisfies ModifierKind[]);
-
-type Fields = Record<string, unknown>;
-const fields = (v: unknown): Fields => (v && typeof v === "object" ? (v as Fields) : {});
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
-const num = (v: unknown): number | undefined =>
-  typeof v === "number" && Number.isFinite(v) ? v : undefined;
 
 export function parseTradePage(text: string): TradeResults {
   let page: Fields;

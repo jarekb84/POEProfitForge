@@ -3,6 +3,7 @@
  * one filter list, or one page of modifiers with their counts. Comes off the
  * clipboard, so every field is checked.
  */
+import { type Fields, fields, list, str } from "./json-fields";
 import type { PremiumReading, UsageReading } from "./worth";
 
 const MARK = /^\s*\{"profitForge":"(ninja-list|premium-page)"/;
@@ -14,9 +15,6 @@ export type SiteData =
   | { premium: Omit<PremiumReading, "at"> }
   | { problem: string };
 
-type Fields = Record<string, unknown>;
-const fields = (v: unknown): Fields => (v && typeof v === "object" ? (v as Fields) : {});
-const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 /** A count or a share: never negative. */
 const num = (v: unknown): number | undefined =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined;
@@ -33,7 +31,7 @@ export function parseSiteData(text: string): SiteData {
   }
   const title = str(data.title) ?? "";
   const url = str(data.url);
-  const mods = (Array.isArray(data.mods) ? data.mods.slice(0, MOST) : []).map(fields);
+  const mods = list(data.mods).slice(0, MOST).map(fields);
   if (data.profitForge === "ninja-list") {
     if (!str(data.dimension)?.startsWith("itemmods-"))
       return {
