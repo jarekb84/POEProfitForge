@@ -59,12 +59,25 @@ const FILTER_NAMES: Record<string, string> = {
   "req_filters.int": "intelligence requirement",
 };
 
-/** "evasion 150+", "corrupted: false", "level requirement up to 93" */
+const OPTION_NAMES: Record<string, string> = {
+  "type_filters.rarity:nonunique": "not unique",
+  "misc_filters.corrupted:true": "corrupted",
+  "misc_filters.corrupted:false": "not corrupted",
+};
+
+/** "gloves", "evasion 150+", "not corrupted", "level requirement up to 93" */
 export function filterName(f: ActiveFilter): string {
+  const option = f.value.option === undefined ? undefined : String(f.value.option);
+  if (f.key === "type_filters.category" && option) return categoryName(option);
+  const named = OPTION_NAMES[`${f.key}:${option}`];
+  if (named) return named;
   const name = FILTER_NAMES[f.key] ?? (f.key.split(".").at(-1) ?? f.key).replace(/_/g, " ");
-  if (f.value.option !== undefined) return `${name}: ${String(f.value.option)}`;
+  if (option !== undefined) return `${name}: ${option}`;
   return `${name} ${bound(f.value).trim() || "any"}`;
 }
+
+/** "armour.gloves" → "gloves" */
+const categoryName = (option: string): string => option.split(".").at(-1) ?? option;
 
 /** The kind of item: "evasion gloves", from the category and the defences it must have. */
 function itemKind(filters: ActiveFilter[]): string {
@@ -73,7 +86,7 @@ function itemKind(filters: ActiveFilter[]): string {
     const f = filters.find((x) => x.key === `equipment_filters.${d}`);
     return f?.value.min ? [FILTER_NAMES[f.key] ?? d] : [];
   });
-  const kind = typeof category === "string" ? (category.split(".").at(-1) ?? "") : "";
+  const kind = typeof category === "string" ? categoryName(category) : "";
   return [defences.join("/"), kind].filter(Boolean).join(" ");
 }
 

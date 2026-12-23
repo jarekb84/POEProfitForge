@@ -5,7 +5,7 @@ import type { Build, Variant } from "@/domain/craft";
 import { LinksBar } from "@/features/crafts/LinksBar";
 import { IconArrowRight, IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
-import { stalenessClass } from "@/ui/time";
+import { shortDate, stalenessClass } from "@/ui/time";
 import { BuildModifiersButton } from "./BuildModifiersButton";
 import { CountInput, countReading, formatListings, TIER_COLUMNS } from "./searchReading";
 
@@ -19,6 +19,8 @@ export function BuildRow({
   onAddVariant,
   onEdit,
   onRemove,
+  weightsOpen,
+  onToggleWeights,
 }: {
   build: Build;
   craftId: string;
@@ -31,6 +33,8 @@ export function BuildRow({
   onAddVariant: () => void;
   onEdit: () => void;
   onRemove: () => void;
+  weightsOpen: boolean;
+  onToggleWeights: () => void;
 }) {
   return (
     <tr className="tiers__group">
@@ -88,6 +92,19 @@ export function BuildRow({
             <BuildModifiersButton craftId={craftId} build={build} />
             <button
               type="button"
+              className={`btn btn--sm ${weightsOpen ? "" : "btn--ghost"}`}
+              aria-expanded={weightsOpen}
+              onClick={onToggleWeights}
+              title={
+                build.weights
+                  ? `What each modifier is worth to this build, from ${shortDate(build.weights.at)}, and the prices read with it`
+                  : "Paste a weighted trade link: items are then scored and priced for this build"
+              }
+            >
+              {!build.weights && <IconPlus />} Weights
+            </button>
+            <button
+              type="button"
               className="btn btn--ghost btn--sm btn--icon"
               title="Rename build, update its character count"
               onClick={onEdit}
@@ -96,7 +113,7 @@ export function BuildRow({
             </button>
             <ConfirmButton
               className="btn btn--ghost btn--sm btn--icon btn--danger"
-              title={`Remove this build — its searches stay, as the craft's own; its variants craft for every build${build.desiredMods ? "; its own wish list goes" : ""}`}
+              title={`Remove this build — its searches stay, as the craft's own; its variants craft for every build${build.desiredMods ? "; its own wish list goes" : ""}${build.weights ? "; its weights and price readings go" : ""}`}
               confirmText="Remove?"
               onConfirm={onRemove}
             >

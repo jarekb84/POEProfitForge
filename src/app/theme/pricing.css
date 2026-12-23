@@ -1,0 +1,56 @@
+/* ---------------------------------------------------------------------------
+ * Pricing: a build's weights on the Builds tab, the price guide on an item
+ * ------------------------------------------------------------------------- */
+
+.weights {
+  padding: 10px 12px;
+}
+.weights__cols {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.3fr) minmax(220px, 1fr) minmax(240px, 1fr);
+  gap: 28px;
+}
+.weights__mod {
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.weights__mod .num {
+  display: inline-block;
+  width: 48px;
+  color: var(--gold);
+}
+.weights__off {
+  color: var(--text-dim);
+  text-decoration: line-through;
+}
+.weights__rung {
+  gap: 10px;
+}
+
+/* One line per build that would buy the item: score, suggestion, and where it comes from. */
+.guide {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+}
+.guide__build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 30px;
+}
+.guide__name {
+  min-width: 130px;
+  color: var(--text-strong);
+}
+.guide__score {
+  min-width: 84px;
+  cursor: help;
+}
+.guide__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

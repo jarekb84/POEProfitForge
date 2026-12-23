@@ -63,7 +63,10 @@
 }
 /* What a search looks for, read from its link, under the name it was given. */
 .tiers__search {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--text-dim);
   font-size: 11.5px;
 }

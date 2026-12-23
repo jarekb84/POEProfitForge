@@ -3,6 +3,7 @@ import { newId } from "@/db/ids";
 import type { Build, Craft, OutcomeTier, Variant } from "@/domain/craft";
 import type { TradeQuery } from "@/domain/trade-query";
 import { updateCraft } from "@/features/crafts/craft.repo";
+import { WeightsRow } from "@/features/pricing/WeightsRow";
 import { useKnowledge } from "@/knowledge/ready";
 import { describeSearch } from "@/knowledge/trade-describe";
 import { useDragOrder } from "@/ui/dragOrder";
@@ -28,6 +29,7 @@ import { useTradeQueries } from "./tradeQueries";
 export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Variant[] }) {
   const [editingId, setEditingId] = useState<string>();
   const [editingBuildId, setEditingBuildId] = useState<string>();
+  const [weightsId, setWeightsId] = useState<string>();
   const builds = craft.builds ?? [];
 
   const setTiers = (outcomeTiers: OutcomeTier[]) => updateCraft(craft.id, { outcomeTiers });
@@ -124,8 +126,13 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
                     }
                     onEdit={() => setEditingBuildId(build.id)}
                     onRemove={() => removeBuild(craft.id, build.id)}
+                    weightsOpen={weightsId === build.id}
+                    onToggleWeights={() =>
+                      setWeightsId((id) => (id === build.id ? undefined : build.id))
+                    }
                   />
                 ))}
+              {build && build.id === weightsId && <WeightsRow craftId={craft.id} build={build} />}
               <SearchRows
                 rows={rows}
                 queries={queries}
