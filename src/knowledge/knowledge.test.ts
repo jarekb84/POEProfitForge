@@ -21,6 +21,13 @@ describe("knowledge seam (vendored EE2 data)", () => {
     expect(evasion[0]?.tradeIds.explicit?.length).toBeGreaterThan(1);
   });
 
+  it("gives a wording two stats share to the one it names", () => {
+    // The map modifier lists it first; a ring with rarity must score by the item one.
+    const rarity = "#% increased Rarity of Items found";
+    expect(knowledge.statByTemplateText(rarity)?.ref).toBe(rarity);
+    expect(knowledge.statByTradeStatId("explicit.stat_3917489142")?.ref).toBe(rarity);
+  });
+
   it("knows 1.0's wording, and which lines count against their stat", () => {
     expect(knowledge.statByTemplateText("#% Surpassing chance to Pierce a target")).toBeDefined();
     expect(knowledge.isNegated("#% reduced Attribute Requirements")).toBe(true);

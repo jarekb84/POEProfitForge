@@ -180,7 +180,10 @@ class Knowledge {
     for (const m of [...raw.matchers, { string: raw.ref, negate: false }]) {
       if (!entry.matchers.includes(m.string)) entry.matchers.push(m.string);
       const key = templateKey(m.string);
-      if (!this.statByTemplate.has(key)) this.statByTemplate.set(key, entry);
+      // A wording two stats share is the one's whose own name it is: "increased Rarity of Items
+      // found" is the item's, though the map modifier also answers to it and comes first.
+      if (!this.statByTemplate.has(key) || m.string === raw.ref)
+        this.statByTemplate.set(key, entry);
       if (m.negate) this.negated.add(key);
     }
   }
