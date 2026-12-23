@@ -16,7 +16,7 @@ interface StatEntry {
   ref: string;
   /** Every text form the game may print for this stat, "#"-templated. */
   matchers: string[];
-  /** Official trade stat ids by scope: { explicit: ["explicit.stat_..."], ... }. */
+  /** Official trade stat ids by scope: { explicit: ["explicit.stat_..."], ... }. A local and a global form share one entry. */
   tradeIds: Record<string, string[]>;
   id?: string;
 }
@@ -44,6 +44,9 @@ interface RawStat {
   trade?: { ids?: Record<string, string[]> };
   id?: string;
 }
+
+/** A line of the stats file: a stat, or several that read alike (local and global evasion). */
+type RawStatLine = RawStat | { stats: RawStat[] };
 
 interface RawItem {
   name: string;
@@ -126,6 +129,10 @@ class Knowledge {
   private loading: Promise<void> | undefined;
   private stats: StatEntry[] = [];
   private statByTemplate = new Map<string, StatEntry>();
+  private statByRef = new Map<string, StatEntry>();
+  private statByTradeId = new Map<string, StatEntry>();
+  /** Templates that say the opposite of their stat: "#% reduced …" of "#% increased …". */
+  private negated = new Set<string>();
   private bases: BaseEntry[] = [];
   private baseByName = new Map<string, BaseEntry>();
   private currencies: CurrencyEntry[] = [];
@@ -154,18 +161,27 @@ class Knowledge {
   private ingestStats(text: string): void {
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
-      const raw = JSON.parse(line) as RawStat;
-      const entry: StatEntry = {
-        ref: raw.ref,
-        matchers: raw.matchers.map((m) => m.string),
-        tradeIds: raw.trade?.ids ?? {},
-        id: raw.id,
-      };
+      const raw = JSON.parse(line) as RawStatLine;
+      for (const stat of "stats" in raw ? raw.stats : [raw]) this.ingestStat(stat);
+    }
+  }
+
+  private ingestStat(raw: RawStat): void {
+    const known = this.statByRef.get(raw.ref);
+    const entry: StatEntry = known ?? { ref: raw.ref, matchers: [], tradeIds: {}, id: raw.id };
+    if (!known) {
       this.stats.push(entry);
-      for (const m of [...entry.matchers, entry.ref]) {
-        const key = templateKey(m);
-        if (!this.statByTemplate.has(key)) this.statByTemplate.set(key, entry);
-      }
+      this.statByRef.set(raw.ref, entry);
+    }
+    for (const [scope, ids] of Object.entries(raw.trade?.ids ?? {})) {
+      entry.tradeIds[scope] = [...new Set([...(entry.tradeIds[scope] ?? []), ...ids])];
+      for (const id of ids) this.statByTradeId.set(id, entry);
+    }
+    for (const m of [...raw.matchers, { string: raw.ref, negate: false }]) {
+      if (!entry.matchers.includes(m.string)) entry.matchers.push(m.string);
+      const key = templateKey(m.string);
+      if (!this.statByTemplate.has(key)) this.statByTemplate.set(key, entry);
+      if (m.negate) this.negated.add(key);
     }
   }
 
@@ -220,6 +236,16 @@ class Knowledge {
   /** Lookup by "#"-template (any matcher form or the canonical ref), case-insensitive. */
   statByTemplateText(template: string): StatEntry | undefined {
     return this.statByTemplate.get(templateKey(template));
+  }
+
+  /** The stat a trade search names by id ("explicit.stat_1202301673"). */
+  statByTradeStatId(id: string): StatEntry | undefined {
+    return this.statByTradeId.get(id);
+  }
+
+  /** True for a line that counts against its stat: "#% reduced …" where the stat is "#% increased …". */
+  isNegated(template: string): boolean {
+    return this.negated.has(templateKey(template));
   }
 
   /** Trade stat id for a stat in a given scope, falling back sensibly. */

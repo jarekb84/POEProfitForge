@@ -14,6 +14,9 @@ import { useGuarded, useToast } from "@/ui/toast";
 import { GradingWeightsPanel } from "./GradingWeightsPanel";
 import { ProjectionsPanel } from "./ProjectionsPanel";
 
+/** The modifier list is the file that follows game patches. */
+const MODIFIER_DATA_COMMIT = VERSION.files["renderer/public/data/en/stats.ndjson"];
+
 export function SettingsPage() {
   const toast = useToast();
   const guarded = useGuarded();
@@ -120,7 +123,7 @@ export function SettingsPage() {
           <a href={`https://github.com/${VERSION.repo}`} target="_blank" rel="noreferrer">
             Exiled Exchange 2
           </a>{" "}
-          (MIT) at commit <code>{VERSION.commit.slice(0, 10)}</code>, pulled{" "}
+          (MIT) at commit <code>{MODIFIER_DATA_COMMIT.slice(0, 10)}</code>, pulled{" "}
           {new Date(VERSION.vendoredAt).toLocaleDateString()}. Tiers and affix types are read from
           the game's own item text (Advanced Mod Descriptions), not from a database. What can roll
           on a base comes from the{" "}
