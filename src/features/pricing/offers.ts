@@ -143,6 +143,14 @@ export function asGood(o: Offer, { score, needs }: Standard): boolean {
   return o.score >= score && meets(listingLines(o.listing), needs);
 }
 
+/** Short of the item's score by no more than this, a much cheaper one is a real choice for a buyer. */
+const NEARLY = 0.9;
+
+/** Has what it must, and scores just under it. */
+export function nearlyAsGood(o: Offer, { score, needs }: Standard): boolean {
+  return o.score < score && o.score >= score * NEARLY && meets(listingLines(o.listing), needs);
+}
+
 /** Those a buyer would take first: as good, for less. */
 export function betterForLess(all: readonly Offer[], than: Standard, ask: number): Offer[] {
   return all.filter((r) => r.divine < ask && asGood(r, than));

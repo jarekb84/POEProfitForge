@@ -50,7 +50,7 @@ export function BuildLine({
           type="button"
           className={`btn btn--sm ${lead ? "btn--primary" : ""}`}
           onClick={() => onUse(suggestion.price)}
-          title="A tenth under the third-cheapest listing that is as good: your weights, and what it must have"
+          title="A tenth under the third-cheapest listing that is as good, or a cheaper one when there are only a few: your weights, and what it must have"
         >
           Ask {suggestion.price.amount} <MoneyUnit money={suggestion.price} />
         </button>

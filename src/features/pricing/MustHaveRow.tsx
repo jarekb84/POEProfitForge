@@ -3,14 +3,15 @@ import type { Item } from "@/domain/batch";
 import type { ParsedItem } from "@/domain/item-text/types";
 import type { MustHave } from "@/domain/market";
 import { setMustHaves } from "@/features/items/item.repo";
-import { shortStat } from "@/knowledge/trade-describe";
-import { leastText, needsOf, possibleNeeds, unitOf } from "./mustHaves";
+import { MoneyText } from "@/ui/money";
+import type { MarketView } from "./marketView";
+import { leastText, needsOf, possibleNeeds } from "./mustHaves";
 import type { BuildGuide } from "./usePriceGuide";
 
 export function MustHaveRow({
   item,
   parsed,
-  guide: { build, needs },
+  guide: { build, needs, plain },
 }: {
   item: Item;
   parsed: ParsedItem;
@@ -52,11 +53,27 @@ export function MustHaveRow({
               title={`${n.ref}: it has ${n.value}`}
               onClick={() => toggle(n.id)}
             >
-              {on ? leastText(n) : `${shortStat(n.ref)} ${n.value}${unitOf(n.ref)}`}
+              {leastText(n)}
             </button>
           );
         })}
+        {plain && <Without view={plain} />}
       </span>
     </div>
+  );
+}
+
+/** What the added must-haves are worth, if anyone looks for them: the price without them. */
+function Without({ view: { at, atMost } }: { view: MarketView }) {
+  const divine = at?.divine ?? atMost?.divine;
+  if (divine === undefined) return null;
+  return (
+    <span
+      className="lrow__meta"
+      title="What listings with this score ask when only the build's pairs are required. It is worth more than that only to a buyer who looks for the ones you added."
+    >
+      without the ones you added: {!at && "at most "}
+      <MoneyText divine={divine} />
+    </span>
   );
 }

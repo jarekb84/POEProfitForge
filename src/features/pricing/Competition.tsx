@@ -1,10 +1,11 @@
-// What else a buyer could have, under a build's price line: how many beat the item, then all of them as a plot or a table.
+// What else a buyer could have, under a build's price line: how many beat the item or come close, then those like it as a plot or a table.
 import { useMemo, useState } from "react";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { MoneyText } from "@/ui/money";
 import { ListingsTable } from "./ListingsTable";
 import { MarketPlot } from "./MarketPlot";
-import { asGood, betterForLess, competing, type Offer } from "./offers";
+import { meets } from "./mustHaves";
+import { asGood, betterForLess, competing, listingLines, nearlyAsGood, type Offer } from "./offers";
 import type { BuildGuide } from "./usePriceGuide";
 
 /** Listed longer ago than this, a page no longer says what is for sale. */
@@ -26,7 +27,9 @@ export function Competition({
   startOpen: boolean;
 }) {
   const [view, setView] = useState<View | undefined>(startOpen ? "plot" : undefined);
-  const { offers, defences } = guide;
+  // Another ring that shares nothing but its price range is another market: left out until asked for.
+  const [wide, setWide] = useState(false);
+  const { offers, defences, needs } = guide;
   const all = useMemo(() => {
     const since = new Date(Date.now() - SHOWN_HOURS * 3_600_000).toISOString();
     return competing(
@@ -34,19 +37,25 @@ export function Competition({
       { defences, own },
     );
   }, [offers, defences, own]);
+  const alike = useMemo(
+    () => all.filter((o) => meets(listingLines(o.listing), needs)),
+    [all, needs],
+  );
   if (all.length === 0) return null;
-  const better = betterForLess(all, guide, ask ?? Infinity);
+  const shown = wide || alike.length === 0 ? all : alike;
+  const better = betterForLess(alike, guide, ask ?? Infinity);
+  const nearly = alike.filter((o) => o.divine < (ask ?? Infinity) && nearlyAsGood(o, guide));
   const good = (o: Offer) => asGood(o, guide);
-  const cheapest = Math.min(...better.map((r) => r.divine));
+  const cheapest = (some: readonly Offer[]) => Math.min(...some.map((r) => r.divine));
   return (
     <div>
       <div className="guide__build">
         <span className="guide__name subtle">For sale</span>
         <span
           className={ask !== undefined && better.length >= 3 ? "warn" : "subtle"}
-          title={`Scoring ${guide.score} or more${guide.needs.length > 0 ? ", with what they must have" : ""}`}
+          title={`Of ${all.length} seen, ${alike.length} have what it must; as good is scoring ${guide.score} or more`}
         >
-          {better.length} of {all.length} seen are as good
+          {better.length} of {alike.length} like it are as good
           {ask !== undefined && (
             <>
               {" "}
@@ -55,10 +64,18 @@ export function Competition({
           )}
           {better.length > 0 && (
             <>
-              , from <MoneyText divine={cheapest} />
+              , from <MoneyText divine={cheapest(better)} />
             </>
           )}
         </span>
+        {nearly.length > 0 && (
+          <span
+            className="subtle"
+            title="They have what it must and score up to a tenth less. Much cheaper ones are what a buyer weighs yours against."
+          >
+            · {nearly.length} a little weaker, from <MoneyText divine={cheapest(nearly)} />
+          </span>
+        )}
         {(["plot", "table"] as const).map((v) => (
           <button
             key={v}
@@ -70,9 +87,20 @@ export function Competition({
             {v === "plot" ? "Plot" : "Table"}
           </button>
         ))}
+        {view && alike.length > 0 && alike.length < all.length && (
+          <button
+            type="button"
+            className={`btn btn--sm ${wide ? "" : "btn--ghost"}`}
+            aria-pressed={wide}
+            title="Show the ones without its must-haves as well"
+            onClick={() => setWide((w) => !w)}
+          >
+            All {all.length}
+          </button>
+        )}
       </div>
-      {view === "plot" && <MarketPlot offers={all} item={guide.score} good={good} ask={ask} />}
-      {view === "table" && <ListingsTable offers={all} good={good} />}
+      {view === "plot" && <MarketPlot offers={shown} item={guide.score} good={good} ask={ask} />}
+      {view === "table" && <ListingsTable offers={shown} good={good} />}
     </div>
   );
 }

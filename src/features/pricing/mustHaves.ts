@@ -29,7 +29,7 @@ export function leastText({ ref, min }: Pick<Need, "ref" | "min">): string {
   return min > 0 ? `${shortStat(ref)} ${min}${unitOf(ref)}+` : `${shortStat(ref)}, any`;
 }
 
-export const unitOf = (ref: string): string => (ref.startsWith("#%") ? "%" : "");
+const unitOf = (ref: string): string => (ref.startsWith("#%") ? "%" : "");
 
 /** A buyer hardly minds this much less of a big roll. */
 const SHARE = 0.8;

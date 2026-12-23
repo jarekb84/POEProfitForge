@@ -181,7 +181,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   const guide = row.locator(".guide");
   // Three at 1 div score as much on life alone. The third-cheapest with both manas asks 10.
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();
-  await expect(guide).toContainText("6 of 9 seen are as good, from 4");
+  await expect(guide).toContainText("6 of 6 like it are as good, from 4");
   const must = (name: RegExp) => guide.getByRole("button", { name });
   await expect(must(/^mana 160\+$/)).toHaveAttribute("aria-pressed", "true");
   await expect(must(/^mana 7%\+$/)).toHaveAttribute("aria-pressed", "true");
@@ -212,6 +212,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   // Compared by rarity as well, the market is another one; and back.
   await must(/rarity/).click();
   await expect(guide.getByRole("button", { name: "Ask 35 div" })).toBeVisible();
+  await expect(guide).toContainText("without the ones you added: 10");
   if (shot) await page.screenshot({ path: `${shot}/1-must-have.png`, fullPage: true });
   await must(/rarity/).click();
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();

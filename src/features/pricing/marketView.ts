@@ -1,6 +1,6 @@
 /**
- * What the captured listings say an item could ask: the third-cheapest that
- * is as good, by our score and by having what it must (mustHaves.ts). Trusted
+ * What the captured listings say an item could ask: the third-cheapest (of
+ * a few, a cheaper one) that is as good, by our score and by having what it must (mustHaves.ts). Trusted
  * only from pages that leave no rival out (coverage.ts), up to the price they
  * reach, and only for as long as asks hold still; every item near a page's
  * score is served by it, so one check prices several. Pure.
@@ -23,6 +23,11 @@ const FRESH_DEAR_MS = 2 * HOUR;
 const DEAR_DIVINE = 20;
 /** The two cheapest are often mistakes, or gone already. */
 const NTH = 3;
+/**
+ * Of a few that are all there is, the third-cheapest is a dear one: of 8, 15,
+ * 22 and 36 a buyer takes the 8. Then the first quarter of them sets the price.
+ */
+const nthOf = (all: number): number => Math.min(NTH, Math.ceil(all / 4));
 
 interface MarketRead {
   divine: number;
@@ -74,7 +79,7 @@ export function viewMarket(
     // Past the dearest listing a page shows there may be others it doesn't.
     const reach = Math.max(0, ...near.map((p) => (isWhole(p) ? Infinity : dearestOn(p, offers))));
     const good = rivals.filter((o) => age(o.page) <= within && o.divine <= reach);
-    const nth = good[reach === Infinity ? Math.min(NTH, good.length) - 1 : NTH - 1];
+    const nth = good[(reach === Infinity ? nthOf(good.length) : NTH) - 1];
     return {
       reach,
       found: good.length,

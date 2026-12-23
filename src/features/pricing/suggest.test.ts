@@ -86,6 +86,18 @@ describe("the suggested price", () => {
     expect(suggest([page(250, TEN)])?.price).toEqual({ amount: 9, currency: "Divine Orb" });
   });
 
+  it("of only a few, goes by the cheap end: the third-cheapest of four is a dear one", () => {
+    const few: Array<[number, number]> = [
+      [260, 8],
+      [255, 15],
+      [270, 22],
+      [290, 36],
+    ];
+    expect(suggest([page(250, few, { total: 4 })])?.price.amount).toBe(7);
+    // The same four with more to load: the rest are no cheaper, so the third still speaks.
+    expect(suggest([page(250, few)])?.price.amount).toBe(20);
+  });
+
   it("goes by our own score, not the site's sum", () => {
     // The user's own weights put the item at 285: only two of these are as good.
     const { at, over } = view([page(250, TEN)], { score: 285, lines: [life(255)] });
@@ -122,7 +134,7 @@ describe("the suggested price", () => {
 
   it("needs the cheapest there are, or all of them", () => {
     expect(suggest([page(250, TEN, { cheapest: false })])).toBeUndefined();
-    expect(suggest([page(250, TEN.slice(0, 2), { total: 2 })])?.price.amount).toBe(7);
+    expect(suggest([page(250, TEN.slice(0, 2), { total: 2 })])?.price.amount).toBe(4.5);
     // All of them under a price cap: nothing is known above it.
     expect(suggest([page(250, TEN.slice(0, 2), { total: 2, capped: true })])).toBeUndefined();
   });

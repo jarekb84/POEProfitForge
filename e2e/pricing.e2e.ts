@@ -148,9 +148,9 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await page.evaluate(
     (text) => navigator.clipboard.writeText(text),
     results(3, [
-      [260, 18],
-      [262, 19],
-      [264, 20],
+      [260, 20],
+      [262, 21],
+      [264, 22],
     ]),
   );
   await open.getByRole("button", { name: "Paste results" }).click();
@@ -181,8 +181,8 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await expect(page.locator(".toast--warn")).toContainText("sort by price");
   // The same pairs, all there are: one scoring too little doesn't count.
   await pasteItem(page, results(4, pairs));
-  await expect(asking).toHaveValue("8"); // a tenth under 9: the third of the three left
-  await expect(open).toContainText("6 of 7 seen are as good, from 4");
+  await expect(asking).toHaveValue("4.5"); // a tenth under 5: of only six as good, the second-cheapest
+  await expect(open).toContainText("6 of 7 like it are as good, from 4");
   await expect(open.locator(".market-plot circle")).toHaveCount(7);
   if (shot) await page.screenshot({ path: `${shot}/3-pasted.png`, fullPage: true });
   await asking.press("Enter");
@@ -196,7 +196,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
     return items.map((i: { expected: Array<Record<string, unknown>> }) => i.expected.at(-1));
   });
   expect(kept).toMatchObject([
-    { price: { amount: 8 }, basis: { build: "Ice Shot", score: 153, accepted: true } },
+    { price: { amount: 4.5 }, basis: { build: "Ice Shot", score: 153, accepted: true } },
     { price: { amount: 15 }, basis: { suggested: 18, accepted: false } },
     { price: { amount: 18 }, basis: { suggested: 18, accepted: true } },
   ]);
@@ -235,7 +235,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await page.getByText("Best Grip").first().click();
   await expect(open).toContainText("Best Grip");
   await pasteItem(page, copied);
-  await expect(open).toContainText("1 of 8 seen are as good for less than your 18");
+  await expect(open).toContainText("1 of 8 like it are as good for less than your 18");
 
   // Why each listing scores what it does: the same ones as a table, capped by price.
   await open.getByRole("button", { name: "Table" }).click();

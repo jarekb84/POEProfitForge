@@ -43,6 +43,8 @@ export interface BuildGuide extends ItemScore {
   pages: readonly MarketPage[];
   offers: readonly Offer[];
   view: MarketView;
+  /** What the same listings say without the must-haves added by hand, when there are any. */
+  plain?: MarketView;
   suggestion?: Suggestion;
 }
 
@@ -78,16 +80,17 @@ export function buildGuides(
     const defences = defencesAsked(weights, item);
     const { query: search, least: check } = searchFor(item, build, needs, defences);
     const { pages = [], offers = [] } = markets.get(build.id) ?? {};
-    const view = viewMarket(pages, offers, {
-      score: scored.score,
-      lines: statLines(item),
-      needs,
-      search,
-      weights,
-      defences,
-      own,
-      now,
-    });
+    const asked = { score: scored.score, lines: statLines(item), weights, defences, own, now };
+    const view = viewMarket(pages, offers, { ...asked, needs, search });
+    const usual = needsOf(item, build, undefined);
+    const added = needs.some((n) => !usual.some((u) => u.id === n.id));
+    const plain = added
+      ? viewMarket(pages, offers, {
+          ...asked,
+          needs: usual,
+          search: searchFor(item, build, usual, defences).query,
+        })
+      : undefined;
     return {
       ...scored,
       build,
@@ -98,6 +101,7 @@ export function buildGuides(
       pages,
       offers,
       view,
+      plain,
       suggestion: suggestPrice(view, rates),
     };
   });
