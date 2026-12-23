@@ -8,6 +8,7 @@ import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { undoSale, unscrapItem } from "@/features/items/item.repo";
 import { OutcomePill } from "@/features/items/OutcomePill";
+import { ScorePill } from "@/features/pricing/ScorePill";
 import { listedAt } from "@/features/summary/profit";
 import { SpeedHint } from "@/features/summary/SpeedHint";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -93,6 +94,7 @@ export function InventoryRow({
       >
         <ItemTitle item={shown} />
         <GradePill grade={item.grade} />
+        <ScorePill item={item} />
         {item.result && <TierQualityPill item={item.result} />}
         {!item.result && <Pill tone="muted">base only</Pill>}
         <span className="lrow__meta">{context}</span>

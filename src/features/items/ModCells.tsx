@@ -108,13 +108,13 @@ export function EmptyCells() {
   );
 }
 
-/** The weighted sum, closing the points column: what the trade site shows for the item. */
+/** The score by a build's weights, closing the points column. */
 export function SumRow({ score, build }: { score: number; build: string }) {
   return (
     <div className="mod-list__total">
       <span
         className="label r"
-        title="The sum the trade site shows on this build's weighted search"
+        title="Your weights, a pair's extra included. The trade site shows about the same sum on the search Check opens"
       >
         Sum{" "}
         <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>

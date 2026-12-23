@@ -107,6 +107,12 @@ function Worth({ craft, build, items }: { craft: Craft; build: WeightedBuild; it
               · {relativeTime(build.usage.at)}
             </span>
           )}
+          {!craft.premium?.length && (
+            <span className="lrow__meta">
+              Nothing from meetthemarket.gg yet: <a href={href({ view: "settings" })}>its button</a>{" "}
+              copies a page’s counts, Paste site data adds them here
+            </span>
+          )}
           {craft.premium?.map((p) => (
             <span key={p.url} className="lrow__meta row" style={{ gap: 2 }}>
               {p.title || "meetthemarket.gg"} · {relativeTime(p.at)}

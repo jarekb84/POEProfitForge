@@ -68,6 +68,13 @@ describe("what prices say about a score", () => {
     expect(found?.extra).toBeCloseTo((Math.log2(1.5) * 50) / 15, 0);
   });
 
+  it("ignores a modifier where the search asked for it: the cheapest of the few that have it are dear by selection", () => {
+    const searched = market(1.5).map((s) =>
+      s.has.size > 0 ? { ...s, askedFor: new Set([RARITY]) } : s,
+    );
+    expect(weighEvidence(searched)?.([RARITY])).toBeUndefined();
+  });
+
   it("stays quiet when there is nothing to find, or too little to go on", () => {
     const none = weighEvidence(market(1))?.([RARITY]);
     expect(Math.abs(none?.sigmas ?? 9)).toBeLessThan(2.5);

@@ -10,6 +10,7 @@ import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle, TierQualityPill } from "@/features/items/ItemView";
 import { applyMaterial, deleteItem, removeUnits, unscrapItem } from "@/features/items/item.repo";
 import { OutcomePill } from "@/features/items/OutcomePill";
+import { ScorePill } from "@/features/pricing/ScorePill";
 import { SpeedHint } from "@/features/summary/SpeedHint";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
@@ -83,6 +84,7 @@ export function CraftRow({
     >
       <ItemTitle item={shown} />
       {item.result ? <GradePill grade={item.grade} /> : <AffixPills item={item.base} />}
+      <ScorePill item={item} />
       {item.result && <TierQualityPill item={item.result} />}
       {item.scrapped && (
         <Pill tone="muted" title={`Scrapped ${new Date(item.scrapped.at).toLocaleString()}`}>

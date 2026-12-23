@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { Item } from "@/domain/batch";
 import type { Craft } from "@/domain/craft";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { askedOn } from "@/features/pricing/coverage";
 import { statLines } from "@/features/pricing/itemStats";
 import { listingLines } from "@/features/pricing/offers";
 import { valuesOf, type WeightedBuild } from "@/features/pricing/score";
@@ -29,7 +30,13 @@ export function useWorthRows(
   const base = useMemo(() => commonestBase(items), [items]);
   const listings = useMemo(
     () =>
-      (offers ?? []).map((o): Sample => ({ ...o, has: valuesOf(listingLines(o.listing), build) })),
+      (offers ?? []).map(
+        (o): Sample => ({
+          ...o,
+          has: valuesOf(listingLines(o.listing), build),
+          askedFor: askedOn(o.pages),
+        }),
+      ),
     [offers, build],
   );
   const sales = useMemo(

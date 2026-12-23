@@ -10,6 +10,12 @@ export interface Sample {
   divine: number;
   /** What it has of each modifier. */
   has: ReadonlyMap<string, number>;
+  /**
+   * What every search that found it asked for. The cheapest of the few that
+   * have a thing are dearer than the cheapest of all: that says how the
+   * search was made, not what the thing is worth, so for these it doesn't count.
+   */
+  askedFor?: ReadonlySet<string>;
 }
 
 export interface Evidence {
@@ -52,7 +58,8 @@ export function weighEvidence(
 
   return (refs) => {
     const has = (s: Sample) => refs.every((r) => (s.has.get(r) ?? 0) !== 0);
-    const withIt = off.filter((_, i) => has(usable[i] as Sample));
+    const counts = (s: Sample) => !refs.some((r) => s.askedFor?.has(r));
+    const withIt = off.filter((_, i) => has(usable[i] as Sample) && counts(usable[i] as Sample));
     const without = off.filter((_, i) => !has(usable[i] as Sample));
     if (withIt.length < FEWEST || without.length < FEWEST) return undefined;
     const a = mean(withIt);

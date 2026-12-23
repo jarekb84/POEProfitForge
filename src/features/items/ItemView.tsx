@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ModifierClass } from "@/domain/craft";
+import type { Craft, ModifierClass } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import {
   displayName,
@@ -15,6 +15,7 @@ import { ClassMark, ClassPicker } from "@/features/grading/ClassPicker";
 import { rollPosition } from "@/features/grading/grade";
 import { type ItemPoints, pointsOf, worthShowing } from "@/features/pricing/points";
 import type { WeightedBuild } from "@/features/pricing/score";
+import { WeighCell } from "@/features/worth/WeighCell";
 import { IconCopy } from "@/ui/icons";
 import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
@@ -37,7 +38,8 @@ function rarityClass(p: ParsedItem): string {
 export function ItemTitle({ item, showBase = true }: { item: ParsedItem; showBase?: boolean }) {
   const name = displayName(item);
   return (
-    <span className="row" style={{ gap: 6, minWidth: 0 }}>
+    // Never narrower than its words: in a tight row it would run under the pills beside it.
+    <span className="row" style={{ gap: 6, minWidth: "min-content" }}>
       <span className={`item-name ${rarityClass(item)}`} title={item.fullName}>
         {name}
       </span>
@@ -150,6 +152,7 @@ function ModLine({
   kind,
   grade,
   points,
+  weigh,
   index,
   onTag,
 }: {
@@ -158,11 +161,14 @@ function ModLine({
   grade?: GradeResult;
   /** In place of the grade's cells: what the line is worth to a build. */
   points?: ItemPoints;
+  /** The points open the weight behind them. */
+  weigh?: { craft: Craft; build: WeightedBuild };
   index: number;
   onTag?: TagModifier;
 }) {
   const style = kindStyle(m);
   const match = matchFor(grade, kind, index);
+  const worth = points && worthShowing(points, m);
   const taggable =
     onTag && grade && !match && kind === "explicit" && m.kind !== "rune" && m.kind !== "enchant";
   return (
@@ -186,8 +192,13 @@ function ModLine({
           </span>
         )}
       </span>
-      {points ? (
-        <PointCells points={worthShowing(points, m)} />
+      {worth && weigh ? (
+        <>
+          <span />
+          <WeighCell {...weigh} mod={m} worth={worth} />
+        </>
+      ) : points ? (
+        <PointCells points={worth} />
       ) : taggable ? (
         <UnlistedCells onTag={(cls) => onTag(m, cls)} />
       ) : (
@@ -230,16 +241,20 @@ export function ItemDetail({
   item,
   grade,
   build,
+  craft,
   onTag,
 }: {
   item: ParsedItem;
   grade?: GradeResult;
   /** Show what each line is worth to this build instead of the grade. */
   build?: WeightedBuild;
+  /** With `build`: its weights can be changed from the lines. */
+  craft?: Craft;
   /** When given, an unlisted line can be filed on the wish list from here. */
   onTag?: TagModifier;
 }) {
   const points = build && pointsOf(item, build);
+  const weigh = build && craft && { craft, build };
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {
@@ -286,6 +301,7 @@ export function ItemDetail({
                 kind="implicit"
                 grade={grade}
                 points={points}
+                weigh={weigh}
                 index={i}
               />
             ))}
@@ -304,6 +320,7 @@ export function ItemDetail({
                     kind="explicit"
                     grade={grade}
                     points={points}
+                    weigh={weigh}
                     index={i}
                     onTag={onTag}
                   />

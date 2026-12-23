@@ -228,6 +228,7 @@ export function ItemDossier({
               item={item.result}
               grade={item.grade}
               build={byWeights}
+              craft={craft}
               onTag={
                 craft
                   ? (mod, cls) => tagModifier(craft, variant, item, mod, cls, weights, newId)
