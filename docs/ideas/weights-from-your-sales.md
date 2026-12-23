@@ -29,6 +29,8 @@ is what the trade site can search by. Fitted on the 142 rings with 100+ mana and
 | **Rarity** | 1.7 | 16% | **1.3 (0.9 to 1.8)** |
 | Flat mana | 1.2 | 171 | 8 (0.8 to 83): all of these have it, so its share is unclear |
 
+Rarity may matter more on the best rings: see [Pricing, v2](pricing-v2.md), which also tests combinations and T1 rolls.
+
 Fire, cold and lightning resistance are worth the same (3.2, 3.0, 2.9).
 
 - **It ranks prices better than the grade.** On rings held out of the fit, over the 75 of this league with

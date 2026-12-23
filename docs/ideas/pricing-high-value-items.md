@@ -9,6 +9,8 @@ builds-on: docs/ideas/automatic-modifier-desirability.md, docs/ideas/craft-odds-
 
 # What makes an item worth 100 divines
 
+> The model has moved on: read [Pricing, v2](pricing-v2.md) first. The evidence, options and sources below still stand.
+
 ## The short version
 
 **Your research before crafting was right. The prices you typed afterwards came from a
