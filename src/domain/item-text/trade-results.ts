@@ -3,14 +3,29 @@
  * back: each listing's name, base, modifiers, price, weighted sum and age.
  * The user copies what is on their screen; the app never contacts the site.
  */
+import type { Defences } from "../market";
 import type { Money } from "../money";
+import { looksLikeTradePage, parseTradePage } from "./trade-page";
+import type { ModifierKind } from "./types";
+
+export interface ListedModifier {
+  text: string;
+  /** Undefined from copied text: the page doesn't say which is which there. */
+  kind?: ModifierKind;
+  /** "P2": its affix and tier, when the page shows them. */
+  tier?: string;
+}
 
 export interface TradeListing {
+  /** The site's id for it, cut short. */
+  id?: string;
   /** The rare's name, or the only name line of a magic or normal item. */
   name: string;
   base?: string;
-  /** Every modifier line, implicits and runes included: the page doesn't mark which is which. */
-  modifiers: string[];
+  itemLevel?: number;
+  defences?: Defences;
+  /** Every line, implicits and runes included. */
+  modifiers: ListedModifier[];
   price?: Money;
   /** "Sum: 255": the weighted sum, on a weighted search. */
   sum?: number;
@@ -22,6 +37,10 @@ export interface TradeListing {
 export interface TradeResults {
   /** How many the search matched, loaded on the page or not. */
   total?: number;
+  /** Known from the page's address, so only from the script. */
+  league?: string;
+  /** Sorted by price, cheapest first, by the site's own word. */
+  byPrice?: boolean;
   listings: TradeListing[];
 }
 
@@ -35,12 +54,14 @@ const TOTAL = /^Showing ([\d,]+) results?(?: \(([\d,]+) matched\))?$/;
 
 const numberOf = (text: string) => Number(text.replace(/,/g, ""));
 
-/** Quick check for paste handlers: a listing's price and its "listed … ago" are both there. */
+/** Quick check for paste handlers: the page script's data, or a listing's price and its "listed … ago". */
 export function looksLikeTradeResults(text: string): boolean {
+  if (looksLikeTradePage(text)) return true;
   return /^[\d.,]+\s*×/m.test(text) && /^\S.* listed .+$/m.test(text);
 }
 
 export function parseTradeResults(text: string): TradeResults {
+  if (looksLikeTradePage(text)) return parseTradePage(text);
   const listings: TradeListing[] = [];
   let total: number | undefined;
   let block: string[] = [];
@@ -85,10 +106,25 @@ function readListing(lines: string[], listed: string): TradeListing | undefined 
   return {
     name,
     base: properties >= 3 ? lines[1] : undefined,
-    modifiers: start > 0 ? lines.slice(start, end < 0 ? undefined : end) : [],
+    itemLevel:
+      Number.parseInt(lines[itemLevel]?.slice("Item Level: ".length) ?? "", 10) || undefined,
+    defences: readDefences(lines),
+    modifiers:
+      start > 0 ? lines.slice(start, end < 0 ? undefined : end).map((text) => ({ text })) : [],
     price: price?.[2] && amount > 0 ? { amount, currency: price[2] } : undefined,
     sum: sum === undefined ? undefined : numberOf(sum),
     corrupted: lines.includes("Corrupted"),
     listed,
   };
+}
+
+/** "Evasion255", under the item: its defences as the site compares them. */
+function readDefences(lines: string[]): Defences {
+  const of = (label: string) => {
+    const line = lines.find(
+      (l) => l.startsWith(label) && /^\s*[\d,]+$/.test(l.slice(label.length)),
+    );
+    return line === undefined ? undefined : numberOf(line.slice(label.length));
+  };
+  return { ar: of("Armour"), ev: of("Evasion"), es: of("Energy Shield") };
 }

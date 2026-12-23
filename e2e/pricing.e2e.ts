@@ -11,6 +11,7 @@ import { mockPrices, pasteItem } from "./support";
 
 const shot = process.env.PRICING_SHOTS;
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
+const row = readFileSync("src/test/fixtures/trade-row.txt", "utf8");
 
 const gloves = (name: string, lines: string[]) => `Item Class: Gloves
 Rarity: Rare
@@ -158,10 +159,13 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await expect(open.getByPlaceholder("3rd price")).toBeFocused();
   const results = (total: number, sums: number[]) =>
     `Showing ${total} results\n${sums.map((s, i) => listing(`Pair ${i}`, s, [9, 4, 5, 6][i] ?? 9)).join("\n")}`;
+  await pasteItem(page, results(40, [240, 155, 200, 90]));
+  await expect(page.locator(".toast--warn")).toContainText("sort by price");
+  // The same pairs, all there are: one scoring too little doesn't count.
   await pasteItem(page, results(4, [240, 155, 200, 90]));
-  await expect(page.locator(".toast--error")).toContainText("go down to 90");
-  await pasteItem(page, results(4, [240, 155, 200, 180]));
-  await expect(asking).toHaveValue("5"); // a tenth under 6, to the nearest divine
+  await expect(asking).toHaveValue("8"); // a tenth under 9: the third of the three left
+  await expect(open).toContainText("3 of 4 seen score 153 or more, from 4");
+  await expect(open.locator(".market-plot circle")).toHaveCount(4);
   if (shot) await page.screenshot({ path: `${shot}/3-pasted.png`, fullPage: true });
   await asking.press("Enter");
   await expect(page.locator("body")).toContainText("3 of 3 priced");
@@ -174,10 +178,54 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
     return items.map((i: { expected: Array<Record<string, unknown>> }) => i.expected.at(-1));
   });
   expect(kept).toMatchObject([
-    { price: { amount: 5 }, basis: { build: "Ice Shot", score: 153, accepted: true } },
+    { price: { amount: 8 }, basis: { build: "Ice Shot", score: 153, accepted: true } },
     { price: { amount: 15 }, basis: { suggested: 18, accepted: false } },
     { price: { amount: 18 }, basis: { suggested: 18, accepted: true } },
   ]);
+
+  // The trade page's script, on a listing as the site draws it: what it copies is read the same way.
+  const trade = await page.context().newPage();
+  await trade.setContent(
+    `<div>Showing 100 results (927 matched)</div><div class="resultset">${row}</div>`,
+  );
+  const copied = await trade.evaluate(
+    (script) => {
+      let text = "";
+      Object.assign(window, { copy: (t: string) => (text = t) });
+      // biome-ignore lint/security/noGlobalEval: the script is run as the console would run it
+      window.eval(script);
+      return text;
+    },
+    readFileSync("src/features/pricing/page-script.js", "utf8"),
+  );
+  await trade.close();
+  expect(JSON.parse(copied)).toMatchObject({
+    total: 927,
+    byPrice: true,
+    listings: [
+      {
+        name: "Maelström Talons",
+        base: "Grand Bracers",
+        itemLevel: 82,
+        ev: 339,
+        corrupted: true,
+        sum: 274.7,
+        price: { amount: 12, currency: "Divine Orb" },
+        listed: "44 minutes ago",
+      },
+    ],
+  });
+  expect(JSON.parse(copied).listings[0].modifiers).toContainEqual({
+    text: "+2 to Level of all Projectile Skills",
+    kind: "desecrated",
+    tier: "S1",
+  });
+  expect(copied).not.toContain("seller");
+  await page.getByText("Best Grip").first().click();
+  await expect(open).toContainText("Best Grip");
+  await pasteItem(page, copied);
+  await expect(open).toContainText("1 of 5 seen score 258 or more for less than your 18");
+  if (shot) await page.screenshot({ path: `${shot}/4-script.png`, fullPage: true });
 
   await page.getByRole("button", { name: "Close batch" }).click();
   await expect(page.locator("body")).toContainText("This batch is closed");

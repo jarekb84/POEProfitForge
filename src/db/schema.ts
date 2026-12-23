@@ -10,10 +10,11 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { Batch, Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";
+import type { MarketPage } from "@/domain/market";
 import type { PriceSnapshot, Setting } from "@/domain/snapshot";
 
 const DB_NAME = "poe-profit-forge";
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 /**
  * League stamped onto batches and snapshots that predate the league field
@@ -29,6 +30,7 @@ export class ForgeDB extends Dexie {
   items!: EntityTable<Item, "id">;
   snapshots!: EntityTable<PriceSnapshot, "id">;
   settings!: EntityTable<Setting, "key">;
+  marketPages!: EntityTable<MarketPage, "id">;
 
   constructor(name: string = DB_NAME) {
     super(name);
@@ -144,6 +146,17 @@ function applySchema(db: Dexie): void {
     .upgrade(async (tx) => {
       await tx.table("variants").toCollection().modify(hitToEstimate);
     });
+  // v8 (market pages): a table of its own for the trade pages read while
+  // pricing. Nothing that was there changes; an older backup simply has none.
+  db.version(8).stores({
+    crafts: "id, name, archived, updatedAt",
+    variants: "id, craftId, archived, updatedAt",
+    batches: "id, craftId, variantId, stage, number, league, createdAt",
+    items: "id, batchId, variantId, craftId, status, updatedAt",
+    snapshots: "id, takenAt, league",
+    settings: "key",
+    marketPages: "id, craftId, [buildId+at]",
+  });
 }
 
 /** v6 → v7 for one variant row: `hitChance` → `hit.chance`. In place, idempotent. */
@@ -206,6 +219,7 @@ export const TABLE_NAMES = [
   "items",
   "snapshots",
   "settings",
+  "marketPages",
 ] as const;
 export type TableName = (typeof TABLE_NAMES)[number];
 

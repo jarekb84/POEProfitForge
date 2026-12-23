@@ -290,9 +290,15 @@ describe("backup round trip", () => {
     };
     await a.crafts.add({ id: "c", builds: [build] } as unknown as Craft);
     await a.items.add({ id: "i", expected: [{ price, at, basis }] } as unknown as Item);
+    const page = { id: "r", at, craftId: "c", buildId: "b", weightsId: "w", league: "L" };
+    await a.marketPages.add({ ...page, listings: [] });
     const file = JSON.parse(JSON.stringify(await exportBackup(a)));
     const b = freshDb();
     await importBackup(b, file, "replace");
+    expect(await b.marketPages.get("r")).toEqual({ ...page, listings: [] });
+    // A 1.14 backup has no such table: everything else still comes in.
+    const { marketPages: _, ...older } = file.tables;
+    await importBackup(freshDb(), { ...file, schemaVersion: 7, tables: older }, "replace");
     expect((await b.crafts.get("c"))?.builds).toEqual([build]);
     expect((await b.items.get("i"))?.expected?.[0]?.basis).toEqual(basis);
   });

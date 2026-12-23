@@ -5,6 +5,7 @@
  * migration in `src/db/schema.ts`.
  */
 import type { Id, Timestamp } from "./common";
+import type { Defences } from "./market";
 import type { CurrencyName, FrozenMoney, Money } from "./money";
 import type { TradeQuery } from "./trade-query";
 
@@ -155,6 +156,8 @@ export interface LadderRung {
   step?: number;
   /** The least score the search asked for. */
   score: number;
+  /** The least armour, evasion or energy shield it asked for. */
+  defences?: Defences;
   /** The third-cheapest listing: the first two are often mistakes or gone. */
   price: FrozenMoney;
   /** How many listings matched. */

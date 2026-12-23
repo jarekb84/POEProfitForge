@@ -8,7 +8,7 @@ import type { Build } from "@/domain/craft";
  * back to crafting for every build (and grading with the craft's wish list).
  */
 export async function removeBuild(craftId: string, buildId: string): Promise<void> {
-  await db.transaction("rw", [db.crafts, db.variants], async () => {
+  await db.transaction("rw", [db.crafts, db.variants, db.marketPages], async () => {
     const craft = await db.crafts.get(craftId);
     if (!craft) return;
     await db.crafts.update(craftId, {
@@ -18,6 +18,12 @@ export async function removeBuild(craftId: string, buildId: string): Promise<voi
       ),
       updatedAt: now(),
     });
+    // Its weights and readings go with it, and so do the pages behind them.
+    await db.marketPages
+      .where("craftId")
+      .equals(craftId)
+      .filter((p) => p.buildId === buildId)
+      .delete();
     await db.variants
       .where("craftId")
       .equals(craftId)

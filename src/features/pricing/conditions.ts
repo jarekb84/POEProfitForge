@@ -6,8 +6,16 @@
  * fix my character". Pure.
  */
 import type { BuildWeights } from "@/domain/craft";
-import { activeFilters, type TradeQuery, type TradeStatGroup } from "@/domain/trade-query";
+import type { ParsedItem } from "@/domain/item-text/types";
+import type { Defences } from "@/domain/market";
+import {
+  activeFilters,
+  type TradeFilterGroup,
+  type TradeQuery,
+  type TradeStatGroup,
+} from "@/domain/trade-query";
 import { filterName, statName } from "@/knowledge/trade-describe";
+import { leastDefences } from "./defences";
 import { weightGroup } from "./score";
 
 export interface Condition {
@@ -16,6 +24,9 @@ export interface Condition {
   label: string;
   on: boolean;
 }
+
+/** Not from the link: the item's own armour, evasion and energy shield, or near it. */
+const OWN_DEFENCES = "own.defences";
 
 /** Property filters that say what is for sale rather than who is buying. */
 const ABOUT_THE_ITEM = /^(?:type_filters|misc_filters)\./;
@@ -36,6 +47,13 @@ export function conditionsOf(weights: BuildWeights): Condition[] {
     label: filterName(f),
     on: conditions[f.key] ?? ABOUT_THE_ITEM.test(f.key),
   }));
+  const category = activeFilters(query).find((f) => f.key === "type_filters.category");
+  if (String(category?.value.option).startsWith("armour"))
+    out.push({
+      key: OWN_DEFENCES,
+      label: "armour, evasion, shield near the item's",
+      on: conditions[OWN_DEFENCES] ?? true,
+    });
   query.stats.forEach((g, i) => {
     if (g.disabled || g.type.startsWith("weight")) return;
     for (const f of g.filters) {
@@ -53,12 +71,22 @@ export function conditionsOf(weights: BuildWeights): Condition[] {
   return out;
 }
 
+/** What a listing must have to compete with the item: near its defences, unless the build says they don't matter. */
+export function defencesAsked(weights: BuildWeights, item: ParsedItem): Defences {
+  const on = conditionsOf(weights).some((c) => c.key === OWN_DEFENCES && c.on);
+  return on ? leastDefences(item) : {};
+}
+
 /**
  * The build's search for items scoring `score` or better: its weights, the
  * conditions left on. Never a maximum, so a better
  * item that costs less is on the page too.
  */
-export function checkSearch(weights: BuildWeights, score: number): TradeQuery {
+export function checkSearch(
+  weights: BuildWeights,
+  score: number,
+  defences: Defences = {},
+): TradeQuery {
   const { query } = weights;
   const on = new Set(conditionsOf(weights).flatMap((c) => (c.on ? [c.key] : [])));
   const weighted = weightGroup(query);
@@ -68,7 +96,7 @@ export function checkSearch(weights: BuildWeights, score: number): TradeQuery {
     const filters = g.filters.filter((f) => !f.disabled && on.has(statKey(i, f.id)));
     if (filters.length > 0) stats.push({ ...g, filters });
   });
-  const filters = Object.fromEntries(
+  const filters: Record<string, TradeFilterGroup> = Object.fromEntries(
     Object.entries(query.filters ?? {}).flatMap(([name, g]) => {
       const kept = Object.entries(g.filters).filter(([f]) => on.has(`${name}.${f}`));
       return !g.disabled && kept.length > 0
@@ -76,5 +104,11 @@ export function checkSearch(weights: BuildWeights, score: number): TradeQuery {
         : [];
     }),
   );
+  const own = Object.entries(defences).map(([k, min]) => [k, { min }]);
+  if (own.length > 0)
+    filters.equipment_filters = {
+      // One asked for by hand is kept as it was asked.
+      filters: { ...Object.fromEntries(own), ...filters.equipment_filters?.filters },
+    };
   return { ...query, stats, filters };
 }

@@ -36,7 +36,9 @@ describe("an item's score", () => {
   it("is the sum the trade site shows, on every listing of a real page", () => {
     for (const l of page.listings) {
       // Its first line is a corruption's or an implicit's, which the page can't tell us.
-      const lines = l.name === "Doom Nails" ? l.modifiers.slice(1) : l.modifiers;
+      const lines = (l.name === "Doom Nails" ? l.modifiers.slice(1) : l.modifiers).map(
+        (m) => m.text,
+      );
       expect(scoreItem(item(lines), weights).score, l.name).toBeCloseTo(l.sum as number, 0);
     }
   });
@@ -54,7 +56,7 @@ describe("an item's score", () => {
 
   it("explains itself", () => {
     const own = page.listings.find((l) => l.name === "Fate Talons");
-    const s = scoreItem(item(own?.modifiers ?? []), weights);
+    const s = scoreItem(item((own?.modifiers ?? []).map((m) => m.text)), weights);
     expect(s.parts[0]).toEqual({
       ref: "# to Level of all Projectile Skills",
       value: 1,
@@ -82,6 +84,7 @@ describe("the search a check opens", () => {
       ["type_filters.category", true],
       ["type_filters.rarity", true],
       ["equipment_filters.ev", false],
+      ["own.defences", true],
       [`stat:1:${PIERCE}`, true],
       [`stat:1:${LEVELS}`, true],
     ]);
@@ -94,6 +97,15 @@ describe("the search a check opens", () => {
       expect.objectContaining({ id: LEVELS }),
     ]);
     expect(Object.keys(q.filters ?? {})).toEqual(["type_filters"]);
+  });
+
+  it("asks for defences near the item's, keeping one asked for by hand", () => {
+    const ev = (w: BuildWeights) =>
+      checkSearch(w, 100, { ev: 120 }).filters?.equipment_filters?.filters;
+    expect(ev(weights)).toEqual({ ev: { min: 120 } });
+    expect(ev({ ...weights, conditions: { "equipment_filters.ev": true } })).toEqual({
+      ev: { min: 150 },
+    });
   });
 
   it("puts back a condition switched on by hand", () => {

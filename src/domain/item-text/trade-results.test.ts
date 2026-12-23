@@ -19,8 +19,10 @@ describe("trade results copied as text", () => {
       price: { amount: 17, currency: "Divine Orb" },
       sum: 276.5,
       listed: "2 hours ago",
+      itemLevel: 81,
+      defences: { ev: 255 },
     });
-    expect(listings.find((l) => l.name === "Fate Talons")?.modifiers).toEqual([
+    expect(listings.find((l) => l.name === "Fate Talons")?.modifiers.map((m) => m.text)).toEqual([
       "Can roll Marksman modifiers",
       "Bonded: 20% increased Projectile Damage",
       "Adds 11 to 17 Physical Damage to Attacks",

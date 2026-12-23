@@ -3,6 +3,7 @@
  * one is shown while pricing the item. Pure; needs the modifier data.
  */
 import type { ParsedItem } from "@/domain/item-text/types";
+import type { Defences } from "@/domain/market";
 import {
   type ActiveFilter,
   activeFilters,
@@ -11,6 +12,7 @@ import {
   type TradeStatFilter,
   type TradeStatGroup,
 } from "@/domain/trade-query";
+import { defencesOf } from "./defences";
 import { type StatLine, statLines, statValue } from "./itemStats";
 
 /** "maybe": it meets everything the app can check, and something it can't is asked for. */
@@ -50,25 +52,11 @@ function groupMatch(lines: StatLine[], { type, value, filters }: TradeStatGroup)
   return yes >= need ? "yes" : yes + maybe >= need ? "maybe" : "no";
 }
 
-const DEFENCES: Record<string, string> = {
-  "equipment_filters.ar": "Armour",
-  "equipment_filters.ev": "Evasion Rating",
-  "equipment_filters.es": "Energy Shield",
-};
-
-/** The site compares defences as if every item had 20% quality. */
-function atFullQuality(value: number, quality = 0): number {
-  return quality >= 20 ? value : value * (1.2 / (1 + quality / 100));
-}
-
 function filterMatch(item: ParsedItem, f: ActiveFilter): Match {
   const within = (v: number) =>
     v >= (f.value.min ?? -Infinity) && v <= (f.value.max ?? Infinity) ? "yes" : "no";
-  const defence = DEFENCES[f.key];
-  if (defence) {
-    const shown = item.properties.find((p) => p.name === defence)?.value ?? "0";
-    return within(Math.round(atFullQuality(Number.parseFloat(shown) || 0, item.quality)));
-  }
+  const defence = /^equipment_filters\.(ar|ev|es)$/.exec(f.key)?.[1];
+  if (defence) return within(defencesOf(item)[defence as keyof Defences] ?? 0);
   if (f.key === "type_filters.ilvl") return item.itemLevel ? within(item.itemLevel) : "maybe";
   if (f.key === "misc_filters.corrupted")
     return String(f.value.option) === String(item.corrupted) ? "yes" : "no";

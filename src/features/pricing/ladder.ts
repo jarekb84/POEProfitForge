@@ -5,6 +5,8 @@
  * any reading for something at least as good. Pure.
  */
 import type { LadderRung } from "@/domain/craft";
+import type { Defences } from "@/domain/market";
+import { speaksFor } from "./defences";
 import type { ItemScore } from "./score";
 
 const HOUR = 3_600_000;
@@ -27,6 +29,8 @@ export interface LadderView {
 export interface LadderQuery extends Pick<ItemScore, "score"> {
   weightsId: string;
   league: string;
+  /** The defences its own check would ask for. */
+  defences?: Defences;
   now: number;
 }
 
@@ -40,6 +44,7 @@ export function readLadder(ladder: readonly LadderRung[], q: LadderQuery): Ladde
   for (const r of ladder) {
     // Other weights or another league: a different scale, or a different divine.
     if (r.weightsId !== q.weightsId || r.league !== q.league || r.step) continue;
+    if (!speaksFor(r.defences, q.defences)) continue;
     const known = byPlace.get(r.score);
     if (!known || r.at >= known.at) byPlace.set(r.score, r);
   }

@@ -10,6 +10,7 @@ import type { Item, PriceBasis } from "@/domain/batch";
 import type { Build, BuildWeights, Craft, OutcomeTier } from "@/domain/craft";
 import { itemActive } from "@/domain/item";
 import type { ParsedItem } from "@/domain/item-text/types";
+import type { Defences } from "@/domain/market";
 import type { Rates } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { useAllBatches } from "@/features/batches/batch.repo";
@@ -18,6 +19,7 @@ import { useTradeQueries } from "@/features/builds/tradeQueries";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
 import { useLeague } from "@/features/settings/settings.repo";
 import { useKnowledge } from "@/knowledge/ready";
+import { defencesAsked } from "./conditions";
 import { checkScore, type LadderView, readLadder } from "./ladder";
 import { matchSearch } from "./match";
 import { type ItemScore, scoreItem } from "./score";
@@ -26,8 +28,9 @@ import { type Suggestion, suggestPrice } from "./suggest";
 export interface BuildGuide extends ItemScore {
   build: Build;
   weights: BuildWeights;
-  /** The least score its check asks for. */
+  /** The least score its check asks for, and the least armour, evasion or shield. */
   check: number;
+  defences: Defences;
   view: LadderView;
   suggestion?: Suggestion;
 }
@@ -60,11 +63,13 @@ export function buildGuides(
     if (!weights) return [];
     const scored = scoreItem(item, weights);
     const { score } = scored;
+    const defences = defencesAsked(weights, item);
     const view = readLadder(build.ladder ?? [], {
       weightsId: weights.id,
       league,
       now,
       score,
+      defences,
     });
     return [
       {
@@ -72,6 +77,7 @@ export function buildGuides(
         build,
         weights,
         check: checkScore(score),
+        defences,
         view,
         suggestion: suggestPrice(view, rates),
       },

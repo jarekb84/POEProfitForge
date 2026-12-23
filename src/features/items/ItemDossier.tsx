@@ -144,6 +144,7 @@ export function ItemDossier({
           item={item}
           craft={craft}
           guide={guide}
+          pricing={pricing}
           focusCheck={checkFirst}
           onUse={ask}
           onRead={setReadId}

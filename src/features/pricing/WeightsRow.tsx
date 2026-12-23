@@ -11,6 +11,7 @@ import { MoneyAsPaid } from "@/ui/money";
 import { relativeTime, shortDate } from "@/ui/time";
 import { useGuarded, useToast } from "@/ui/toast";
 import { conditionsOf } from "./conditions";
+import pageScript from "./page-script.js?raw";
 import { weightGroup } from "./score";
 import { patchBuildWeights, removeBuildWeights, removeRung, setBuildWeights } from "./weights.repo";
 
@@ -163,7 +164,7 @@ function Weights({
           Price readings
         </div>
         {readings.length === 0 && (
-          <span className="dim">None yet. Each check while pricing adds one.</span>
+          <div className="dim">None yet. Each check while pricing adds one.</div>
         )}
         {readings.slice(0, READINGS).map((r) => (
           <div key={r.id} className="row weights__rung">
@@ -180,7 +181,36 @@ function Weights({
             </button>
           </div>
         ))}
+        <CopyScript />
       </div>
     </div>
+  );
+}
+
+/** The script that copies a results page as data; the user runs it, on their own page. */
+function CopyScript() {
+  const toast = useToast();
+  return (
+    <button
+      type="button"
+      className="btn btn--sm weights__script"
+      title={
+        "Copies the listings already loaded on a trade page: score, price, age, modifiers. It reads the page and nothing else.\n" +
+        "Once: on the trade page press F12, then Sources, Snippets, New snippet, paste, save.\n" +
+        "Each check: Ctrl+Enter on the snippet, then paste the result while an item is open here."
+      }
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(pageScript);
+          toast.notify(
+            "Page script copied. On the trade page: F12, Sources, Snippets, New snippet.",
+          );
+        } catch {
+          toast.error("Couldn't copy the script: the browser refused the clipboard.");
+        }
+      }}
+    >
+      Copy page script
+    </button>
   );
 }

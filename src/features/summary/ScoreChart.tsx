@@ -1,9 +1,10 @@
 // A group's results over grade score: how many land where (and did they pay), or what each one made.
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { Item } from "@/domain/batch";
 import { currencyAbbrev, formatDivine, type Rates } from "@/domain/money";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { MoneyText } from "@/ui/money";
+import { useWidth } from "@/ui/useWidth";
 import { SCORE_BUCKET } from "./analytics";
 import {
   OUTCOMES,
@@ -89,19 +90,6 @@ export function ScoreChart({ items }: { items: Item[] }) {
         ))}
     </div>
   );
-}
-
-function useWidth(ref: React.RefObject<HTMLElement | null>): number {
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
-    ro.observe(el);
-    setW(el.clientWidth);
-    return () => ro.disconnect();
-  }, [ref]);
-  return w;
 }
 
 /** Score axis shared by both views: bucket floors, every k-th labeled so labels never crowd. */

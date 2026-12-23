@@ -26,10 +26,11 @@ export async function updateCraft(id: string, patch: Partial<Omit<Craft, "id">>)
 
 /** Removes the craft and everything under it. */
 export async function deleteCraft(id: string): Promise<void> {
-  await db.transaction("rw", [db.crafts, db.variants, db.batches, db.items], async () => {
+  await db.transaction("rw", db.tables, async () => {
     await db.items.where("craftId").equals(id).delete();
     await db.batches.where("craftId").equals(id).delete();
     await db.variants.where("craftId").equals(id).delete();
+    await db.marketPages.where("craftId").equals(id).delete();
     await db.crafts.delete(id);
   });
 }

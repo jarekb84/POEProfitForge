@@ -1,5 +1,6 @@
 // A build's weights and the market readings taken with them. Both live on the build, in the craft's record.
 import { newId, now } from "@/db/ids";
+import { db } from "@/db/schema";
 import type { BuildWeights, LadderRung } from "@/domain/craft";
 import type { TradeQuery } from "@/domain/trade-query";
 import { updateBuild } from "@/features/builds/build.repo";
@@ -74,10 +75,13 @@ export async function addRung(
   return added.id;
 }
 
-/** Takes back a reading: a mistyped price, or results from the wrong search. */
+/** Takes back a reading, and the page it was read from: a mistyped price, or results from the wrong search. */
 export async function removeRung(craftId: string, buildId: string, rungId: string): Promise<void> {
-  await updateBuild(craftId, buildId, (b) => ({
-    ...b,
-    ladder: (b.ladder ?? []).filter((r) => r.id !== rungId),
-  }));
+  await db.transaction("rw", [db.crafts, db.marketPages], async () => {
+    await updateBuild(craftId, buildId, (b) => ({
+      ...b,
+      ladder: (b.ladder ?? []).filter((r) => r.id !== rungId),
+    }));
+    await db.marketPages.delete(rungId);
+  });
 }

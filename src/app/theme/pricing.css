@@ -26,6 +26,13 @@
 .weights__rung {
   gap: 10px;
 }
+/* The searches table keeps its cells on one line; this panel is prose and lists. */
+.tiers .weights {
+  white-space: normal;
+}
+.weights__script {
+  margin-top: 8px;
+}
 
 /* One line per build that would buy the item: score, suggestion, and where it comes from. */
 .guide {
@@ -53,4 +60,49 @@
   align-items: center;
   gap: 6px;
   margin-left: auto;
+}
+
+/* What else is for sale: a dot per listing, this item's score and ask as dashed lines. */
+.market-plot {
+  position: relative;
+  max-width: 760px;
+  margin-top: 4px;
+}
+.market-plot__own {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.market-plot__label {
+  font-size: 11px;
+  fill: var(--text);
+}
+.market-plot__tip {
+  top: 0;
+  min-width: 0;
+  max-width: 340px;
+  pointer-events: none;
+  font-size: 12px;
+}
+.market-plot__tier {
+  display: inline-block;
+  width: 24px;
+}
+.market-plot__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-left: 40px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.market-plot__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.market-plot__legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
