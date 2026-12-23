@@ -14,7 +14,7 @@ import { ConfirmButton } from "@/ui/inputs";
 import { AffixTag, SlotPill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
 import { diffCatalyst, diffModifiers, onlyQualityChanged, rollDirection } from "./diff";
-import { ItemDetail, kindNote, lineSlot } from "./ItemView";
+import { ItemDetail, kindStyle, lineSlot } from "./ItemView";
 import { CreditCells, EmptyCells, RollCell } from "./ModCells";
 
 /**
@@ -227,7 +227,7 @@ function DeltaLine({
   was?: ParsedModifier;
 }) {
   const text = (x: ParsedModifier) => x.lines.map((l) => l.text).join(" / ");
-  const note = kindNote(m);
+  const style = kindStyle(m);
   const delta = sign === "changed" ? (match?.credit ?? 0) - (before?.credit ?? 0) : sign;
   return (
     <li>
@@ -238,9 +238,12 @@ function DeltaLine({
         <AffixTag affix={lineSlot(m, "explicit")} tier={m.tier} />
       </span>
       <RollCell roll={rollPosition(m)} />
-      <span className={`mod ${sign === "removed" ? "hist__gone" : ""}`}>
+      <span
+        className={`${style.className} ${sign === "removed" ? "hist__gone" : ""}`}
+        title={style.title}
+      >
         {text(was ?? m)}
-        {note && <span className="dim">{note}</span>}
+        {style.note && <span className="dim">{style.note}</span>}
         {sign === "changed" && !was && m.increasedPct !== undefined && (
           <span
             className="gain"

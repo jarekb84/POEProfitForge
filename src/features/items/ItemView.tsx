@@ -4,6 +4,7 @@ import type { GradeResult } from "@/domain/grade";
 import {
   displayName,
   isModifier,
+  type ModifierKind,
   type ParsedItem,
   type ParsedModifier,
   prefixCount,
@@ -124,9 +125,19 @@ export function lineSlot(m: ParsedModifier, kind: "implicit" | "explicit"): Line
   return m.affix;
 }
 
-/** "(desecrated)", "(crafted)" — the game's own marker, when the line has one worth showing. */
-export function kindNote(m: ParsedModifier): string {
-  return m.kind !== "explicit" && m.kind !== "implicit" && m.kind !== "rune" ? ` (${m.kind})` : "";
+/** Kinds told by colour, as in-game, with the word on hover. */
+const TINTED: Partial<Record<ModifierKind, string>> = {
+  fractured: "Fractured",
+  desecrated: "Desecrated",
+  crafted: "Crafted",
+};
+
+/** How a line's text is drawn: its class, its hover, and the word for a kind without a colour ("(enchant)"). */
+export function kindStyle(m: ParsedModifier): { className: string; title?: string; note?: string } {
+  const title = TINTED[m.kind];
+  if (title) return { className: `mod mod--${m.kind}`, title };
+  const plain = m.kind === "explicit" || m.kind === "implicit" || m.kind === "rune";
+  return { className: "mod", note: plain ? undefined : ` (${m.kind})` };
 }
 
 /** What a line's tag control does: files the modifier on the craft's wish list with that class. */
@@ -145,7 +156,7 @@ function ModLine({
   index: number;
   onTag?: TagModifier;
 }) {
-  const extra = kindNote(m);
+  const style = kindStyle(m);
   const match = matchFor(grade, kind, index);
   const taggable =
     onTag && grade && !match && kind === "explicit" && m.kind !== "rune" && m.kind !== "enchant";
@@ -157,9 +168,9 @@ function ModLine({
         <AffixTag affix={lineSlot(m, kind)} tier={m.tier} />
       </span>
       <RollCell roll={rollPosition(m)} />
-      <span className={kind === "implicit" ? "implicit" : "mod"}>
+      <span className={kind === "implicit" ? "implicit" : style.className} title={style.title}>
         {m.lines.map((l) => l.text).join(" / ")}
-        {extra && <span className="dim">{extra}</span>}
+        {style.note && <span className="dim">{style.note}</span>}
         {m.increasedPct !== undefined && (
           <span
             className="gain"

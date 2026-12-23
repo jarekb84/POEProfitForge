@@ -101,6 +101,15 @@
 .mod {
   color: var(--mod);
 }
+.mod--fractured {
+  color: var(--mod-fractured);
+}
+.mod--desecrated {
+  color: var(--mod-desecrated);
+}
+.mod--crafted {
+  color: var(--mod-crafted);
+}
 .rarity-normal {
   color: var(--rarity-normal);
 }

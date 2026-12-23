@@ -22,6 +22,10 @@
   --text-dim: #675c4d;
 
   --mod: #8f8fff; /* the game's modifier blue */
+  /* Where a modifier came from, as the game tints it. Gold and green are set far enough apart to tell at text size. */
+  --mod-fractured: #d1a24c;
+  --mod-desecrated: #4c9a5a;
+  --mod-crafted: #c9dcee;
   --rarity-normal: #c8c8c8;
   --rarity-magic: #8888ff;
   --rarity-rare: #ffff77;
