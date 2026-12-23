@@ -318,7 +318,7 @@ class Knowledge {
 
 /** Case- and whitespace-insensitive key for template lookups. */
 export function templateKey(template: string): string {
-  return template.toLowerCase().replace(/s+/g, " ").trim();
+  return template.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 function containsWord(haystack: string, needle: string): boolean {
