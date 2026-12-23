@@ -10,6 +10,9 @@ builds-on: docs/ideas/pricing-high-value-items.md (the evidence), docs/prds/2026
 
 ## What was built (2026-12-22)
 
+The must-have and "no script" below were reversed a day later:
+[What beats an item](../2026-12-23/competition-and-modifier-worth.md).
+
 | Asked | Built | Where |
 |---|---|---|
 | Weights decoded from the search link | **Weights** on a build: paste the link, nothing typed. Projectile levels become the must-have; the character's own needs start off, one click to restore | `pricing/WeightsRow.tsx`, `weights.repo.ts`, `conditions.ts` |

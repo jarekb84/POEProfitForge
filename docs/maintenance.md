@@ -10,9 +10,9 @@ History.
 | Check | How | Last done | Result |
 |---|---|---|---|
 | Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-22 | No known vulnerabilities. Took the baked releases: TanStack Virtual 3.14.28, Vitest 5.1.1, knip 6.48.0. |
-| Code security review | The checklist in [security.md](security.md) | 2026-12-15 | Over 45 commits since 2026-12-06. Worker unchanged; no new requests (league-material icons are constant poecdn URLs, like the vendored set); no HTML from strings. One fix: the toolbox's name size, a settings row a backup can carry, is read clamped. |
-| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-15 | Summary tiles and item table split out before they grew; `features.css` at 357 is the next to watch. |
-| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-15 | Clean. `BatchToolbox.tsx` deleted with its move; one commit skipped the step for an export the next commit used. Nothing kept on purpose. |
+| Code security review | The checklist in [security.md](security.md) | 2026-12-23 | Over 92 commits since 2026-12-15. Worker unchanged; no new requests, no HTML from strings. New ways in: trade links and copied trade pages, both read into plain records field by field. New way out: a script the user runs by hand on the trade site ([security.md](security.md)). |
+| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-23 | `BuildLine.tsx` out of the price guide; `ItemView.tsx` at 356 is the next to watch. |
+| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-23 | Clean. Nothing kept on purpose. |
 
 ## Waiting
 
@@ -27,6 +27,9 @@ the revisit date.
 | Wrangler, @types/react, plugin-react, fake-indexeddb, TypeScript, Biome, Vite, Playwright newer releases; TanStack Virtual, Vitest and knip past the ones taken | Newer than ours, all under 30 days old. | 2026-12-29 |
 
 ## History
+
+- **2026-12-23, what beats an item.** Security review, hotspots and dead code were due and done. Vitest 5.1.1
+  loaded this round's one new test file at the first try.
 
 - **2026-12-22, the 1.14.0 deploy failed at `npm ci`.** The lock was written by npm 11, which left out three
   optional `@emnapi` entries that npm 10.9.2 (Cloudflare's) requires. Rewritten with 10.9.2; AGENTS.md now ends

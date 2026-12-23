@@ -44,6 +44,7 @@
 | 2026-12-19 | [Inventory filters that follow the tab, a variant's base searches on its build, small fixes](prds/2026-12-19/filters-base-searches-and-small-fixes.md) | implemented |
 | 2026-12-22 | [Idea: pricing high-value items, and where AI can help](ideas/pricing-high-value-items.md) | idea |
 | 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | shipped (1.14.0) |
+| 2026-12-23 | [What beats an item — whole trade pages, a plot, each modifier's worth](prds/2026-12-23/competition-and-modifier-worth.md) | shipped (1.15.0) |
 
 ## Living records
 

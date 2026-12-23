@@ -1,7 +1,7 @@
 {
   "name": "poe-profit-forge",
   "private": true,
-  "version": "1.14.1",
+  "version": "1.15.0",
   "type": "module",
   "description": "Craft profitability tracker for Path of Exile 2",
   "scripts": {
