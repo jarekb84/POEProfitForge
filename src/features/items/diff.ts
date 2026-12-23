@@ -9,7 +9,7 @@
  * Catalyst quality landing on a modifier is a change too: the raw roll is
  * the same but the game shows a bigger number.
  */
-import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
+import { type ParsedItem, type ParsedModifier, realModifiers } from "@/domain/item-text/types";
 
 export interface ModifierDiff {
   /** On `before`, gone from `after`. */
@@ -82,12 +82,12 @@ export function diffCatalyst(before: ParsedItem, after: ParsedItem): CatalystCha
 
 export function diffModifiers(before: ParsedItem, after: ParsedItem): ModifierDiff {
   const pool = new Map<string, ParsedModifier[]>();
-  for (const m of before.modifiers) {
+  for (const m of realModifiers(before)) {
     const k = identity(m);
     pool.set(k, [...(pool.get(k) ?? []), m]);
   }
   const out: ModifierDiff = { removed: [], added: [], changed: [] };
-  for (const m of after.modifiers) {
+  for (const m of realModifiers(after)) {
     const prev = pool.get(identity(m))?.shift();
     if (!prev) out.added.push(m);
     else if (values(prev) !== values(m)) out.changed.push({ before: prev, after: m });

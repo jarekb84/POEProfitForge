@@ -1,7 +1,12 @@
 import { type ReactNode, useState } from "react";
 import type { Item, ResultCapture } from "@/domain/batch";
 import type { GradeMatch, GradeResult } from "@/domain/grade";
-import { type ParsedItem, type ParsedModifier, scaledValuesText } from "@/domain/item-text/types";
+import {
+  type ParsedItem,
+  type ParsedModifier,
+  realModifiers,
+  scaledValuesText,
+} from "@/domain/item-text/types";
 import { type GradeRules, gradeItem, rollPosition } from "@/features/grading/grade";
 import { useGradingWeights } from "@/features/grading/weights.repo";
 import { IconX } from "@/ui/icons";
@@ -67,6 +72,7 @@ export function CaptureHistory({
     return out;
   };
   const baseMatches = matchesOn(item.base, baseGrade);
+  const baseMods = realModifiers(item.base);
   return (
     <div className="hist">
       <Section
@@ -76,10 +82,10 @@ export function CaptureHistory({
         full={item.base}
         grade={baseGrade}
       >
-        {item.base.modifiers.length === 0 ? (
+        {baseMods.length === 0 ? (
           <li className="mod-list__note dim">no modifiers</li>
         ) : (
-          item.base.modifiers.map((m, i) => (
+          baseMods.map((m, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
             <DeltaLine key={i} m={m} match={baseMatches.get(m)} />
           ))

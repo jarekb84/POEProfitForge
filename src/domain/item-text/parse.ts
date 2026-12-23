@@ -6,13 +6,14 @@
  * It never throws on real item text: partial results with `warnings` are the
  * contract. Callers decide whether a warning matters.
  */
-import type {
-  AffixKind,
-  ModifierKind,
-  ModifierLine,
-  ParsedItem,
-  ParsedModifier,
-  Rarity,
+import {
+  type AffixKind,
+  FRACTURED_LINE,
+  type ModifierKind,
+  type ModifierLine,
+  type ParsedItem,
+  type ParsedModifier,
+  type Rarity,
 } from "./types";
 
 const SECTION_BREAK = "--------";
@@ -198,7 +199,8 @@ function stripMagicAffixes(full: string): string {
 
 type SectionKind = "itemLevel" | "keyValues" | "flags" | "note" | "modifiers" | "unknown";
 
-const FLAG_LINES = new Set(["Corrupted", "Mirrored"]);
+// "Fractured Item" says nothing its fractured modifier does not.
+const FLAG_LINES = new Set(["Corrupted", "Mirrored", FRACTURED_LINE]);
 
 function classifySection(section: string[], seenItemLevel: boolean): SectionKind {
   const first = section[0] ?? "";

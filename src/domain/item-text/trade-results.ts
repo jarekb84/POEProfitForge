@@ -20,7 +20,7 @@ export interface TradeListing {
 }
 
 export interface TradeResults {
-  /** "Showing 16 results": how many the search matched, loaded on the page or not. */
+  /** How many the search matched, loaded on the page or not. */
   total?: number;
   listings: TradeListing[];
 }
@@ -30,7 +30,8 @@ const LISTED = /^\S.* listed (.+)$/;
 /** "17×divineDivine Orb": the amount, the icon's alt text when it is copied along, the currency's name. */
 const PRICE = /^([\d.,]+)\s*×\s*[a-z0-9-]*\s*([A-Z].*)$/;
 const SUM = /^Sum: (-?[\d.,]+)$/;
-const TOTAL = /^Showing ([\d,]+) results?$/;
+/** "Showing 16 results", or "Showing 100 results (2287 matched)": the second is the whole search. */
+const TOTAL = /^Showing ([\d,]+) results?(?: \(([\d,]+) matched\))?$/;
 
 const numberOf = (text: string) => Number(text.replace(/,/g, ""));
 
@@ -45,7 +46,8 @@ export function parseTradeResults(text: string): TradeResults {
   let block: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    const count = TOTAL.exec(line)?.[1];
+    const shown = TOTAL.exec(line);
+    const count = shown?.[2] ?? shown?.[1];
     if (count) {
       // Everything above it is the page's own header.
       total = numberOf(count);

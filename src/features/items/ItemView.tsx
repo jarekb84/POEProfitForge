@@ -3,6 +3,7 @@ import type { ModifierClass } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import {
   displayName,
+  isModifier,
   type ParsedItem,
   type ParsedModifier,
   prefixCount,
@@ -269,17 +270,21 @@ export function ItemDetail({
         )}
         {item.modifiers.length > 0 && (
           <ul className="mod-list">
-            {item.modifiers.map((m, i) => (
-              <ModLine
-                // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
-                key={`m${i}-${m.lines[0]?.template}`}
-                m={m}
-                kind="explicit"
-                grade={grade}
-                index={i}
-                onTag={onTag}
-              />
-            ))}
+            {item.modifiers.map(
+              (m, i) =>
+                // Skipped rather than filtered out: the grade points at lines by index.
+                isModifier(m) && (
+                  <ModLine
+                    // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
+                    key={`m${i}-${m.lines[0]?.template}`}
+                    m={m}
+                    kind="explicit"
+                    grade={grade}
+                    index={i}
+                    onTag={onTag}
+                  />
+                ),
+            )}
           </ul>
         )}
         {grade && <ScoreRow grade={grade} />}

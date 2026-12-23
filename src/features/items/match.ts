@@ -8,7 +8,7 @@
  *    verbatim, so name + base + modifier text identify it.
  */
 import type { Item } from "@/domain/batch";
-import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
+import { type ParsedItem, type ParsedModifier, realModifiers } from "@/domain/item-text/types";
 
 function implicitKey(p: ParsedItem): string {
   return p.implicits
@@ -27,9 +27,11 @@ function modKey(m: ParsedModifier): string {
 
 /** Fingerprint of a finished item: everything visible, in order. */
 function resultFingerprint(p: ParsedItem): string {
-  return [p.name ?? p.fullName, baseFingerprint(p), p.modifiers.map(modKey).sort().join("&")].join(
-    "#",
-  );
+  return [
+    p.name ?? p.fullName,
+    baseFingerprint(p),
+    realModifiers(p).map(modKey).sort().join("&"),
+  ].join("#");
 }
 
 /**
@@ -59,8 +61,9 @@ export function craftMatchScore(before: ParsedItem, after: ParsedItem): number {
     score++;
   }
   const now = new Set(after.modifiers.map(modKey));
-  const kept = before.modifiers.filter((m) => now.has(modKey(m))).length;
-  if (before.modifiers.length > 0 && kept * 2 <= before.modifiers.length) return -1;
+  const mods = realModifiers(before);
+  const kept = mods.filter((m) => now.has(modKey(m))).length;
+  if (mods.length > 0 && kept * 2 <= mods.length) return -1;
   return score + kept;
 }
 

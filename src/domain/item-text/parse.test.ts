@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseItemText, parseListedPrice, parseModifierLine, toTemplate } from "./parse";
-import { displayName, prefixCount, scaledValuesText, suffixCount } from "./types";
+import { displayName, prefixCount, realModifiers, scaledValuesText, suffixCount } from "./types";
 
 const RARE_ADVANCED = `Item Class: Rings
 Rarity: Rare
@@ -190,6 +190,24 @@ describe("parseItemText — resilience", () => {
     expect(item.rarity).toBe("Unknown");
     expect(item.warnings.length).toBeGreaterThan(0);
     expect(item.raw).toBe("hello world");
+  });
+});
+
+describe("parseItemText — a fractured item's closing line", () => {
+  const closed = RARE_ADVANCED.replace(
+    "--------\nCorrupted",
+    "--------\nFractured Item\n--------\nCorrupted",
+  );
+  it("is not a modifier, pasted now or stored as one before", () => {
+    const now = parseItemText(closed);
+    expect(now.modifiers).toHaveLength(5);
+    expect(now.corrupted).toBe(true);
+    const line = { ...parseModifierLine("Fractured Item") };
+    const before = {
+      ...now,
+      modifiers: [...now.modifiers, { kind: "explicit" as const, tags: [], lines: [line] }],
+    };
+    expect(realModifiers(before)).toEqual(now.modifiers);
   });
 });
 

@@ -100,6 +100,21 @@ export interface ParsedItem {
   warnings: string[];
 }
 
+/** "Fractured Item": the game's closing line about a modifier marked already. Not a modifier. */
+export const FRACTURED_LINE = "Fractured Item";
+
+/**
+ * The item's modifiers, without that closing line: items pasted before
+ * 1.15 stored it as one.
+ */
+export function realModifiers(item: ParsedItem): ParsedModifier[] {
+  return item.modifiers.filter(isModifier);
+}
+
+export function isModifier(m: ParsedModifier): boolean {
+  return m.lines[0]?.text !== FRACTURED_LINE;
+}
+
 export function prefixCount(item: ParsedItem): number {
   return item.modifiers.filter((m) => m.affix === "prefix").length;
 }
