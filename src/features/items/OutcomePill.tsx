@@ -2,11 +2,26 @@
 import type { Item } from "@/domain/batch";
 import { itemProfit, itemTotalCost } from "@/domain/item";
 import { columnAmountText } from "@/domain/money";
-import { projectRange } from "@/features/summary/profit";
+import { daysToSell, projectRange } from "@/features/summary/profit";
 import { useProjectionFloor } from "@/features/summary/projectionFloor";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
+import { durationText } from "@/ui/time";
 import { currentExpected } from "./expected";
+
+/** ", in 45m": how long a sale took, the first thing that says whether the price was right. */
+export function TimeToSell({ item }: { item: Item }) {
+  const days = daysToSell(item);
+  if (days === undefined || days < 0) return null;
+  return (
+    <span
+      className="dim"
+      title="From its first asking price (its capture, if it had none) until the sale was recorded here"
+    >
+      , in {durationText(days)}
+    </span>
+  );
+}
 
 /**
  * Sold: the sale as paid and the profit, green or red. Unsold with an asking
@@ -25,6 +40,7 @@ export function OutcomePill({ item }: { item: Item }) {
         sold <MoneyAsPaid money={item.sale.price} />
         <span className="dim">·</span>
         <MoneyText divine={profit} at={item.sale.price.snapshotId} signed tone="none" />
+        <TimeToSell item={item} />
       </Pill>
     );
   }

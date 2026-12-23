@@ -14,7 +14,7 @@ import { GradePill } from "@/features/grading/GradeView";
 import { firstExpected, saleVsExpected } from "@/features/items/expected";
 import { BasePaid } from "@/features/items/ItemCost";
 import { ItemDossier } from "@/features/items/ItemDossier";
-import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
+import { ItemTitle } from "@/features/items/ItemView";
 import { IconChevron } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
@@ -187,7 +187,6 @@ function ItemTableRow({
         <td>
           <span className="row" style={{ gap: 6 }}>
             <ItemTitle item={it.result ?? it.base} />
-            {it.result && <TierQualityPill item={it.result} />}
           </span>
         </td>
         <td>

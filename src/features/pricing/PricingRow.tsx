@@ -3,7 +3,7 @@ import type { Item } from "@/domain/batch";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemCostLine } from "@/features/items/ItemCost";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
-import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
+import { ItemTitle } from "@/features/items/ItemView";
 import { OutcomePill } from "@/features/items/OutcomePill";
 import { MoneyText } from "@/ui/money";
 import { ListRow, Pill } from "@/ui/primitives";
@@ -46,7 +46,6 @@ export function PricingRow({
     >
       <ItemTitle item={shown} />
       <GradePill grade={item.grade} />
-      {item.result && <TierQualityPill item={item.result} />}
       {builds.map((b) => (
         <span key={b.build.id} className="lrow__meta" title={`Score for ${b.build.name}`}>
           {b.build.name} <Pill tone="gold">{b.score}</Pill>

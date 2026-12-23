@@ -5,9 +5,9 @@ import { itemActive, itemCostSnapshotId, itemProfit, itemTotalCost } from "@/dom
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
-import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";
+import { ItemTitle } from "@/features/items/ItemView";
 import { undoSale, unscrapItem } from "@/features/items/item.repo";
-import { OutcomePill } from "@/features/items/OutcomePill";
+import { OutcomePill, TimeToSell } from "@/features/items/OutcomePill";
 import { ScorePill } from "@/features/pricing/ScorePill";
 import { listedAt } from "@/features/summary/profit";
 import { SpeedHint } from "@/features/summary/SpeedHint";
@@ -95,9 +95,10 @@ export function InventoryRow({
         <ItemTitle item={shown} />
         <GradePill grade={item.grade} />
         <ScorePill item={item} />
-        {item.result && <TierQualityPill item={item.result} />}
         {!item.result && <Pill tone="muted">base only</Pill>}
-        <span className="lrow__meta">{context}</span>
+        <span className="lrow__meta lrow__meta--gives" title={context}>
+          {context}
+        </span>
         <span className="lrow__meta" title="Total cost, frozen">
           cost <MoneyText divine={cost} at={itemCostSnapshotId(item)} />
         </span>
@@ -105,6 +106,7 @@ export function InventoryRow({
           <>
             <span className="lrow__meta">
               <MoneyAsPaid money={item.sale.price} /> · {relativeTime(item.sale.soldAt)}
+              <TimeToSell item={item} />
             </span>
             {profit !== undefined && (
               <Pill tone={profit >= 0 ? "gain" : "loss"}>
