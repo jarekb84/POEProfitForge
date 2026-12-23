@@ -8,7 +8,8 @@ import { parseItemText } from "@/domain/item-text/parse";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { summarize } from "@/features/summary/profit";
-import { addBaseItem, applyMaterial, recordSale, setBasePrice } from "./item.repo";
+import { addBaseItem, applyMaterial, setBasePrice } from "./item.repo";
+import { recordSale } from "./sale.repo";
 
 const BASE = parseItemText(
   "Item Class: Rings\nRarity: Normal\nGold Ring\n--------\nItem Level: 82\n",

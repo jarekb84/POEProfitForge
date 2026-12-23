@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Item } from "@/domain/batch";
 import type { PriceSnapshot } from "@/domain/snapshot";
-import { recordSale } from "@/features/items/item.repo";
+import { recordSale } from "@/features/items/sale.repo";
 import { usePriceCheck } from "@/features/items/usePriceCheck";
 import {
   AMOUNT_COLUMNS,

@@ -6,7 +6,8 @@ import { parseItemText } from "@/domain/item-text/parse";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { CORRECTION_MS, saleVsExpected, withExpected } from "./expected";
-import { addBaseItem, recordSale, setExpectedPrice } from "./item.repo";
+import { addBaseItem, setExpectedPrice } from "./item.repo";
+import { recordSale } from "./sale.repo";
 
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 14) + minutes * 60_000).toISOString();
 const asking = (amount: number, minutes: number, currency = DIVINE): ExpectedPrice => ({

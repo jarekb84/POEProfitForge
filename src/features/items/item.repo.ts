@@ -238,20 +238,6 @@ export async function setGrade(itemId: string, grade: GradeResult | undefined): 
   await db.items.update(itemId, { grade, updatedAt: now() });
 }
 
-export async function recordSale(
-  itemId: string,
-  price: Money,
-  snapshot: PriceSnapshot,
-): Promise<void> {
-  const frozen = freeze(price, snapshot.rates, snapshot.id);
-  await db.items.update(itemId, {
-    sale: { price: frozen, soldAt: now() },
-    scrapped: undefined,
-    status: "sold",
-    updatedAt: now(),
-  });
-}
-
 /**
  * Sets what the item is expected to sell for, frozen against `snapshot`
  * (the newest), or takes the latest one back (`undefined`). The history
@@ -293,15 +279,6 @@ export async function setMustHaves(
       mustHaves: Object.keys(next).length > 0 ? next : undefined,
       updatedAt: now(),
     });
-  });
-}
-
-export async function undoSale(itemId: string): Promise<void> {
-  await db.transaction("rw", db.items, async () => {
-    const item = await db.items.get(itemId);
-    if (!item) return;
-    const next = { ...item, sale: undefined };
-    await db.items.update(itemId, { sale: undefined, status: itemStatus(next), updatedAt: now() });
   });
 }
 
