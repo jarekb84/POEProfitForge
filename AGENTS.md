@@ -31,6 +31,8 @@ must be nearly free. Testable budget (PRD §7):
   automatic, pre-filled, editable.
 - No dropdown that searches a large catalogue for something used every time.
   Frequently-used things are pre-scoped by the variant.
+- Price a finished item: **Enter** when a fresh reading covers its score;
+  otherwise Check, then one typed price or one paste of the results page.
 - Undo/remove is as cheap as the action it reverses (hover ×, two-click confirm,
   never a modal).
 - Keyboard-first where repetition happens: paste, tab, type, Enter, next.
@@ -83,7 +85,7 @@ reject a paste; accept it with `warnings`.
 |---|---|---|
 | Currency → divine normalization & money formatting | `src/domain/money.ts` | `FrozenMoney` carries the snapshot id. `formatDivine` picks the denomination; never show `0.01 div`. `<MoneyText>` is the only renderer; a figure frozen at one moment renders `at` its snapshot, an amount paid as `<MoneyAsPaid>`, never re-converted at today's rates. |
 | Item text parsing | `src/domain/item-text/parse.ts` | Tiers/affixes come from Advanced Mod Descriptions in the paste, not from a database. |
-| Modifier / base / currency knowledge, trade links | `src/knowledge/index.ts` | Vendored EE2 data (`src/knowledge/vendor/ee2`, pinned commit in `VERSION.json`, MIT). Re-pull with `npm run vendor:data`. Never fetch at runtime. |
+| Modifier / base / currency knowledge, trade links | `src/knowledge/index.ts` | Vendored EE2 data (`src/knowledge/vendor/ee2`, pinned per file in `scripts/vendor-data.mjs`, recorded in `VERSION.json`, MIT). Re-pull with `npm run vendor:data`. Never fetch at runtime. |
 | Materials only one challenge league has | `src/knowledge/league-materials.ts` | Kept by hand (names, trade tags, icons from the trade site's static data) with the poe.ninja type that prices them. Offered and priced only in their league; resolved by name everywhere. Delete a family once the vendored data has it. |
 | What can roll on a base (mod pools, family tier counts) | `src/knowledge/modpool.ts` | Vendored RePoE poe2 export (`src/knowledge/vendor/repoe`, pinned). Re-pull with `npm run vendor:repoe`. Loaded in the background at startup (`knowledge/ready.ts`) — grading needs it to place an implicit against the base's affix ladder. |
 | The price toolbox (every page) | `src/features/prices/PriceToolbox.tsx` (+ `toolboxPage.ts`, `conversion.ts`) | Rendered once by the app shell. A page adds its own sections with `useToolboxPage`, never a second toolbox. Favorites, folds and name display are settings rows. Three-currency cells are `PriceColumns.tsx`, numbers `columnAmountText`. |
@@ -94,6 +96,8 @@ reject a paste; accept it with `warnings`.
 | Which wish list grades an item | `src/features/grading/rules.ts` (`rulesFor`, writes via `wishlist.repo.ts`) | The variant's build's own list when it has one, else the craft's. Never read `craft.desiredMods` to grade. |
 | What a variant reads from its build and base | `src/features/builds/bound.ts` | Base search links and base price, read live — never copied onto the variant. A variant naming a base search (`baseSearchId`) is priced by that search only, never by another base of its build. |
 | Links that follow the league | `src/features/league/links.ts` (+ `catalogue.ts`, `LeagueLink.tsx`) | A saved trade search or bulk exchange, or a poe.ninja builds or economy page, opens in the selected league. Exact URL shapes only, one path segment; the stored URL never changes. Every saved external link renders through `LeagueLink` (http(s) only). League versions and HC/SSF grouping live in `catalogue.ts`. |
+| Trade search links | `src/knowledge/trade-link.ts` (+ `trade-describe.ts`, `domain/trade-query.ts`) | A search is read from its link, described, and written back changed. Undocumented format: one that doesn't read stays a plain link. The app never contacts the trade site, and nothing automated ever runs on it; the user opens links and pastes copied results (`domain/item-text/trade-results.ts`). |
+| What to ask for an item | `src/features/pricing/` (`score.ts`, `ladder.ts`, `suggest.ts`, `usePriceGuide.ts`) | The score is the trade site's own weighted sum (explicit, fractured, desecrated, crafted; never implicits or runes), comparable only within one `BuildWeights.id`. Readings are appended to the build's `ladder`; a suggestion never uses an old one, another league's, or a higher must-have's except as a cap. Grading is separate and unchanged. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
 | Live whole-table data | `src/db/live.ts` | One Dexie subscription per query, shared by every reader, kept warm 30 s after the last one leaves; dropped (never served stale) after that. |
 | Long lists and tables | `src/ui/VirtualList.tsx` | Virtualized against the app's `[data-scroll-root]`; rows measure themselves; `reveal` scrolls to a row by key. |
@@ -130,7 +134,7 @@ the lists stay virtual while a paste still reaches the bottom row.
 search saved in an old league opening in the selected one;
 `e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, a variant
 from a base search, and a base search added on a variant; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
-`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/summary.e2e.ts` the summary's review marks by recency and the restock list over a mocked price history. Shared
+`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/pricing.e2e.ts` weights from a link and the pricing step (suggest, accept, reuse a reading, paste a copied page). `e2e/summary.e2e.ts` the summary's review marks by recency and the restock list over a mocked price history. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.

@@ -9,7 +9,7 @@ History.
 
 | Check | How | Last done | Result |
 |---|---|---|---|
-| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-15 | No known vulnerabilities. Took the baked releases: Biome 2.6.8, plugin-react 6.3.0, fake-indexeddb 6.2.8, knip 6.45.1, Vite 8.3.8, Playwright 1.65.1 (with its Chromium). |
+| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-22 | No known vulnerabilities. Took the baked releases: TanStack Virtual 3.14.28, Vitest 5.1.1, knip 6.48.0. |
 | Code security review | The checklist in [security.md](security.md) | 2026-12-15 | Over 45 commits since 2026-12-06. Worker unchanged; no new requests (league-material icons are constant poecdn URLs, like the vendored set); no HTML from strings. One fix: the toolbox's name size, a settings row a backup can carry, is read clamped. |
 | Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-15 | Summary tiles and item table split out before they grew; `features.css` at 357 is the next to watch. |
 | Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-15 | Clean. `BatchToolbox.tsx` deleted with its move; one commit skipped the step for an export the next commit used. Nothing kept on purpose. |
@@ -24,9 +24,14 @@ the revisit date.
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
 | Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. A third and fourth time the same day: each the first run after files changed on disk (once `npm run lint:fix`, once only `npm version` writing package.json); each rerun passed. The trigger looks like "first run after any change", not the tests. If it recurs, look at Vitest's runner resolution, not at the tests. 2026-12-17: reproducible — a new test file fails for about a minute after it is written (History). | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
-| Vitest, TanStack Virtual, @types/react, Wrangler newer releases; Biome, Vite, knip, Playwright releases past the ones taken | Newer than ours, all under 30 days old. | 2026-12-22 |
+| Wrangler, @types/react, plugin-react, fake-indexeddb, TypeScript, Biome, Vite, Playwright newer releases; TanStack Virtual, Vitest and knip past the ones taken | Newer than ours, all under 30 days old. | 2026-12-29 |
 
 ## History
+
+- **2026-12-22, weighted pricing.** Dependencies checked (their revisit date). With Vitest 5.1.0 the load
+  failure came back all session on new test files; the first new file after 5.1.1 loaded at once. One
+  try isn't proof: drop its Waiting row if a week passes without it. The vendored modifier list is the 1.0
+  one now; each vendored file has its own pin in `scripts/vendor-data.mjs`.
 
 - **2026-12-17, pricing pass and time spent.** No check due. The Vitest
   load failure ("reading 'config'" at `describe`) now reproduces on

@@ -14,13 +14,14 @@ size (`-- --last 80 --top 20` to widen it).
 
 | Where | Today | Act when | Then |
 |---|---|---|---|
-| `domain/entities.ts` (320 lines, 16 of the last 60 commits, top of the ranking) | Every record's shape, by design the file each feature touches. Item accounting moved out to `domain/item.ts`. | It passes 400 lines, or one round adds fields to three or more entities. | One file per aggregate in `domain/` (crafts/variants/builds, batches/items, snapshots), importers pointing at each; no re-exporting index. |
+| `domain/craft.ts` (258), `domain/batch.ts` (126), `domain/snapshot.ts` | Every record's shape, one file per aggregate since 2026-12-22. | One passes 400 lines. | A build's weights and ladder in a file of their own first. |
 | `features/grading/grade.ts` (361) | The pure grader: candidates, matching, class counts, fingerprint. Tests are already split by concern (`grade.slots`, `grade.implicit`). | A new kind of line to credit (desecrated, essence), or 400 lines. | Candidate building (`candidatesOf` and the slot/implicit rules) in its own module beside it; `grade.ts` keeps matching and the result. |
 | `domain/item-text/parse.ts` (368) | One pass over the paste's sections; one function per section kind. | A new section kind, or the next game patch changes the text format. | One reader per section kind beside it; `parse.ts` keeps splitting and dispatch. |
-| `features/builds/TierRow.tsx` (363) | A search's row at rest, its count/price entry, and the editor row. | The next column or another editable field. | The editor row (`TierEditor`) in its own file. |
+| `features/builds/SearchesPanel.tsx` (207), `TierRow.tsx` (206) | The panel lays out builds and their searches; the row, its editor (`TierEditRow.tsx`) and the count/price entry (`searchReading.tsx`) are apart. | Another editable thing per build beside its name, wish list and weights. | One component per build section, holding its own open/editing state. |
+| `features/pricing/PriceGuidePanel.tsx` (302) | The build lines, the saved searches, the last ask and its cut, and the paste that reads a results page. | Another line, or a second source of readings. | `BuildLine` and `useCheckUrl` in their own file. |
 | `app/theme/features.css` (244) | "One short block per screen or control." The toolbox went to `theme/toolbox.css`, the summary to `theme/summary.css` (2026-12-17). | 400 lines, or a screen with three or more blocks in it. | That screen in its own `theme/` sibling (variants, notes next), imported in cascade order by `theme.css`. |
 | `ui/primitives.tsx` (306, 10 commits) | Small shared components. Date helpers moved to `ui/time.ts`. | A new primitive over ~50 lines. | That primitive in its own file in `ui/`. |
-| `features/items/ItemView.tsx` (319, 10 commits), `ItemDossier.tsx` (211, 13) | How an item reads at rest and in full. The asking price ("Projected") is its own component (`ExpectedPriceField.tsx`) in the dossier's header. | A third view of an item, or the dossier gains a section. | One component per section of the dossier; shared tier/affix formatting in one module. |
+| `features/items/ItemView.tsx` (319, 10 commits), `ItemDossier.tsx` (239, 14) | How an item reads at rest and in full. The asking price ("Projected") is its own component (`ExpectedPriceField.tsx`) in the dossier's header. | A third view of an item, or the dossier gains a section. | One component per section of the dossier; shared tier/affix formatting in one module. |
 | `features/variants/VariantCard.tsx` (229, 15 commits), `VariantDetail.tsx` (121) | The card and the opened variant; small, but each round edits them. Cost and odds are one component (`VariantCost.tsx`), plans another, the base-search bar a third (`VariantBaseSearches.tsx`, 2026-12-19). | It gains another editable block. | One component per block, the card only laying them out. |
 | `features/summary/SummaryPage.tsx` (222), `grouping.ts` (86) | The page lays out; grouping and labels are pure in `grouping.ts`; the tiles are `SummaryTiles.tsx`, a group's items `ItemTable.tsx` (289), expectations pure in `expectations.ts`, the review `ReviewPanel.tsx` (163) over the pure `reviewLists.ts`, `saleSpeed.ts` and `items/priceCheck.ts`. The restock list (`features/restock/`) and time spent (`features/timing/`) are their own features, placed by the page. | A new grouping, or a new panel. | A grouping is a row in `grouping.ts`; a panel is a component beside the page. |
 | `features/batches/CraftingStage.tsx` (315, 7 of the last 60 commits, second in the ranking) | Filters, bulk apply, the paste box and its four states (idle, armed result, armed new base, unmatched), the rows. The craft-time panel moved to `CraftTimePrices.tsx`. | Another paste-box state or another bulk action. | The paste box and its messages in `BatchPasteBox.tsx` beside `useResultPaste`; the stage only lays out. |
@@ -28,6 +29,11 @@ size (`-- --last 80 --top 20` to widen it).
 | `db/schema.ts`, `db/backup.ts` | One `version(n)` block and one migration step per schema change, by design. | Never on its own; it's the seam. | Nothing. |
 
 ## History
+
+- **2026-12-22, weighted pricing.** Three signs had appeared and went first: one round adding fields to
+  builds, searches, batches and asking prices split `domain/entities.ts` per aggregate; the search editor left
+  `TierRow.tsx`; the dossier, about to gain the price guide, gave its materials to `MaterialsApplied.tsx`. The
+  stage pill, worked out in two places, is `StagePill` in `BatchMeta.tsx`.
 
 - **2026-12-17, pricing pass and time spent.** No sign appeared. The sale's
   three amount cells became `ui/AmountCells.tsx` before the projected price

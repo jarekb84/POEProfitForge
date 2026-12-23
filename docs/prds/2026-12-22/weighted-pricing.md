@@ -1,12 +1,54 @@
 ---
 title: Weighted pricing — build weights, a price ladder, and a pricing step
 created: 2026-12-22 22:00 CST
-status: proposed — agreed direction, not started
+status: shipped in 1.14.0 — steps 1–9; the decision point (about 20 sales) is open
 source: three voice notes after the 1.0 projectile-gloves batch, a Solved Exile weighted trade link
 builds-on: docs/ideas/pricing-high-value-items.md (the evidence), docs/prds/2026-12-17/pricing-flow-price-check-and-time-spent.md, docs/prds/2026-09-26/builds.md
 ---
 
 # Weighted pricing
+
+## What was built (2026-12-22)
+
+| Asked | Built | Where |
+|---|---|---|
+| Weights decoded from the search link | **Weights** on a build: paste the link, nothing typed. Projectile levels become the must-have; the character's own needs start off, one click to restore | `pricing/WeightsRow.tsx`, `weights.repo.ts`, `conditions.ts` |
+| A pricing step | **Start pricing** between crafting and closing. Best first, one row open, Enter moves on | `pricing/PricingStage.tsx` |
+| Suggested price first | Filled in, one Enter to accept; typing replaces it. Clicking away doesn't set it | `ladder.ts`, `suggest.ts`, `ExpectedPriceField.tsx` |
+| One-click search per item | **Check 250+** opens the build's search at the item's score, no maximum | `PriceGuidePanel.tsx` |
+| Fast copy of results | Select, copy, paste anywhere on the page: the third-cheapest is read, the user's own listings left out | `domain/item-text/trade-results.ts`, `market.ts` |
+| Why a price was set | Kept with every asking price; the item says what was suggested and whether it was taken | `ExpectedPrice.basis` |
+| Repricing | The same guide wherever an item opens; a 10% or 20% cut only when nothing better is known | `PriceGuidePanel.tsx` |
+| Names for searches, reordering | Each search says what its link asks for; an empty name takes that; drag to reorder | `trade-describe.ts`, `SearchesPanel.tsx` |
+| Old data keeps working | Every new field is optional, no schema change. The 2026-12-23 backup (514 items) imports and all 58 saved searches read | tests in `backup.test.ts` |
+
+### What the user's checks showed
+
+- **A generated link opens** on the site with its minimum in place.
+- **Our sum is the site's sum.** On all 16 listings of a copied page, and 255 = 255 on the user's own
+  pair. Fractured and desecrated modifiers count; implicits, corruption lines and runes don't (one listing was
+  2.3 apart until its implicit was left out). Not yet seen: a ring or amulet with catalysts.
+- **Copied text reads exactly**, so neither OCR nor a script on the site is needed.
+
+### What that page says about scores
+
+- Between 240 and 280, score and asking price are **unrelated** (rank correlation −0.03, 16 listings:
+  14 to 250 div). The user saw better pairs for less above 280 too.
+- So a score doesn't *set* a price. It finds the competition: what else a buyer could have at this score or
+  better. That is why the search has no maximum and the suggestion undercuts the third-cheapest.
+- Against the nine sales of the gloves batch, these weights rank at 0.76, the grade at 0.71. Among the +2
+  pairs alone both are weak (0.17 and 0.35, six sales). Rings, with 100+ sales, are the real test.
+
+### Decided while building
+
+- **No script or extension on the trade page.** GGG's terms bar data-extraction tools on the website
+  (docs/ideas/pricing-high-value-items.md), and the copied text already holds what's needed.
+- **One weighted link per build**, not one for prefixes and one for suffixes: the app only changes the minimum,
+  the must-have and the switched conditions, so there's never a question of which modifiers to include.
+- **Every weighted build scores every item of its craft**, whichever build the variant was made for:
+  a pair made for evasion can still sell to an Ice Shot buyer.
+- A +2 reading never prices a +1, but it does cap it.
+- The vendored modifier list moved to the 1.0 data; the item list stayed (it would also move league materials).
 
 ## Goal
 
@@ -141,7 +183,7 @@ classes as the default for new crafts only if they win.
 - Old backups import unchanged; new fields survive a round trip.
 - An undecodable link still opens.
 
-## Before building: three checks for the user
+## Before building: three checks for the user (done 2026-12-22, all three passed)
 
 1. **Does a generated link open?** This is the sample link with a minimum score of 180 added.
    Click it once: the page should show "Weighted Sum" with 180 as its minimum.
@@ -167,8 +209,14 @@ then paste if check 3 works. Revisit OCR only if neither is quick enough.
   crafts and checking weights; not needed to price.
 - **Retiring classes, grades and build %:** only after the decision point.
 
+- **A newer item list** from EE2: 14 of the 18 hand-kept league materials are in it now. Taking it means
+  deciding how those families are offered outside their league.
+
 ## Open
+
+- **Compare suggestions with sales** after about 20 (the basis is on each asking price).
+- Catalysts: check one ring's sum on the site against the app's.
 
 - Weighted link for an **Ice Shot** character (import one, e.g. from a guide or poe.ninja).
 - Weighted link for an **Arc mana stacker**. Rings have well over 100 recorded sales, so they'd test
-  this idea far better than nine gloves. Best done before step 6.
+  this idea far better than nine gloves. 
