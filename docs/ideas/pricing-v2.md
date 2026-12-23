@@ -1,7 +1,7 @@
 ---
 title: Pricing, v2 — let the site fetch, let Profit Forge judge
 created: 2026-12-23 02:30 CST
-status: idea — proposed order at the end, nothing here is built
+status: steps 1 and 3 in part built in 1.17.0 (docs/prds/2026-12-23/score-at-home.md); steps 2 and 4 are still ideas
 source: a late voice note on the 25-modifier limit, missing weights and combinations; the 2026-12-23 07:41 backup (209 sold rings, 12 sold gloves, 8 trade pages)
 builds-on: docs/ideas/weights-from-your-sales.md, docs/prds/2026-12-23/competition-and-modifier-worth.md
 supersedes: the model in docs/ideas/pricing-high-value-items.md (its evidence and sources still stand)
@@ -184,7 +184,8 @@ Written 2026-12-23 for a session that knows nothing else.
 - **1.16.0 is live** (pushed by the user). After it there is only this document, committed locally and not pushed. Pushing to `main` deploys, so ask.
 - **In the app today:** a build takes weights from a weighted trade link. An item shows its points per modifier, **Check**, **Copy script**,
   **Paste results**, a suggested price, and a plot of the imported listings. Pages are kept whole in the `marketPages` table.
-- **Not built:** everything under "What I would build". The app still scores only by the pasted link's weights, so its suggestions have the flaw
+- **Built since, in 1.17.0:** scoring at home, with own weights and pairs. This list describes 1.16.
+- **Not built in 1.16:** everything under "What I would build". The app still scores only by the pasted link's weights, so its suggestions have the flaw
   shown under "Your ring, judged both ways".
 - **What happens next:** the user runs a batch of Arc mana rings, to see how the mechanism holds up rather than to earn the most. The aim is a sale
   within 1 to 2 hours. They were going to read this document first.

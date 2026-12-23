@@ -27,8 +27,12 @@ size (`-- --last 80 --top 20` to widen it).
 | `features/batches/CraftingStage.tsx` (315, 7 of the last 60 commits, second in the ranking) | Filters, bulk apply, the paste box and its four states (idle, armed result, armed new base, unmatched), the rows. The craft-time panel moved to `CraftTimePrices.tsx`. | Another paste-box state or another bulk action. | The paste box and its messages in `BatchPasteBox.tsx` beside `useResultPaste`; the stage only lays out. |
 | `ui/money.tsx` (334) | Every money renderer (`MoneyText`, `MoneyAsPaid`), the currency picker and `MoneyInput`. | 400 lines, or another renderer. | The picker and `MoneyInput` in `ui/moneyInput.tsx`; `money.tsx` keeps the renderers. |
 | `db/schema.ts`, `db/backup.ts` | One `version(n)` block and one migration step per schema change, by design. | Never on its own; it's the seam. | Nothing. |
+| `features/pricing/` (31 files) | Reading pages, scoring, suggesting, and the panels showing them. What modifiers are worth is its own feature, `features/worth/` (2026-12-23). | A second market source, or another panel. | The panels in a folder of their own; the pure market modules stay. |
 
 ## History
+
+- **2026-12-23, score at home.** The price ladder (readings on the build) and the captured pages said the
+  same thing twice. The ladder is no longer written or read; `marketView.ts` reads the pages.
 
 - **2026-12-23, what beats an item.** `PriceGuidePanel.tsx` was about to gain a section, its sign: `BuildLine.tsx`
   came out. `useWidth` left `ScoreChart.tsx` for `ui/` with its second user. `ItemView.tsx` grew to 356
