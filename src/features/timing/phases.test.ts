@@ -82,6 +82,12 @@ describe("batchTime", () => {
     expect(IDLE_MS).toBeLessThan(later * 60_000);
   });
 
+  it("ends the crafting when pricing starts, so the first price counts from there", () => {
+    const priced = batch("b", "v", { craftingStartedAt: min(6), pricingStartedAt: min(13) });
+    const [row] = timeRows([batchTime(priced, items)], (x) => x.id);
+    expect(row?.typical).toMatchObject({ craft: 7 * 60_000, price: 5 * 60_000 });
+  });
+
   it("ignores a crafting start that came after crafting began (a reopen)", () => {
     const reopened = batch("b", "v", { craftingStartedAt: min(13) });
     const [row] = timeRows([batchTime(reopened, items)], (x) => x.id);

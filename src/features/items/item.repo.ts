@@ -6,7 +6,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Item, MaterialApplication } from "@/domain/batch";
+import type { Item, MaterialApplication, PriceBasis } from "@/domain/batch";
 import type { MaterialPlanEntry } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import { itemStatus } from "@/domain/item";
@@ -229,18 +229,23 @@ export async function recordSale(
 /**
  * Sets what the item is expected to sell for, frozen against `snapshot`
  * (the newest), or takes the latest one back (`undefined`). The history
- * rules are `withExpected`'s.
+ * rules are `withExpected`'s. `basis` is what the app suggested then, and why.
  */
 export async function setExpectedPrice(
   itemId: string,
   price: Money | undefined,
   snapshot: PriceSnapshot,
+  basis?: PriceBasis,
 ): Promise<void> {
   await db.transaction("rw", db.items, async () => {
     const item = await db.items.get(itemId);
     if (!item) return;
     const at = now();
-    const next = price && { price: freeze(price, snapshot.rates, snapshot.id), at };
+    const next = price && {
+      price: freeze(price, snapshot.rates, snapshot.id),
+      at,
+      ...(basis && { basis }),
+    };
     const expected = withExpected(item.expected, next);
     if (expected === item.expected) return;
     await db.items.update(itemId, { expected, updatedAt: at });

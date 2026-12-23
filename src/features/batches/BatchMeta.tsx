@@ -3,9 +3,10 @@ import type { Batch, BatchStage } from "@/domain/batch";
 import { Pill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
 
-const STAGE_TONE: Record<BatchStage, "prefix" | "gold" | "muted"> = {
+const STAGE_TONE: Record<BatchStage, "prefix" | "gold" | "suffix" | "muted"> = {
   acquisition: "prefix",
   crafting: "gold",
+  pricing: "suffix",
   done: "muted",
 };
 
@@ -25,11 +26,12 @@ export function VariantLabel({ name }: { name: string | undefined }) {
   );
 }
 
-/** When the batch was created, started crafting and closed — whichever have happened. */
+/** When the batch was created, started crafting, started pricing and closed — whichever have happened. */
 export function BatchTimes({ batch }: { batch: Batch }) {
   const steps: Array<[string, string | undefined]> = [
     ["created", batch.createdAt],
     ["crafting", batch.craftingStartedAt],
+    ["pricing", batch.pricingStartedAt],
     ["closed", batch.closedAt],
   ];
   return (

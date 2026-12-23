@@ -1,8 +1,8 @@
 /**
  * Time spent on a batch, by phase, from what was recorded and when; nothing
  * extra is captured. Buying bases (each purchase, and the click that starts
- * crafting), crafting (each material applied, each result pasted) and
- * pricing (each item's first asking price: later cuts are selling, not the
+ * crafting), crafting (each material applied, each result pasted, and the click that
+ * starts pricing) and pricing (each item's first asking price: later cuts are selling, not the
  * batch) are events on one timeline. The time between two events is
  * spent on the later one's phase — the minutes before a paste were spent
  * crafting toward it — unless it is longer than `IDLE_MS`: then it was a
@@ -57,6 +57,10 @@ export function batchTime(batch: Batch, items: readonly Item[]): BatchTime {
   const firstCraft = Math.min(...events.filter((e) => e.phase === "craft").map((e) => e.t));
   if (batch.craftingStartedAt && Date.parse(batch.craftingStartedAt) <= firstCraft)
     add(batch.craftingStartedAt, "acquire");
+  // Starting to price ends the crafting, unless something was priced before it.
+  const firstPrice = Math.min(...events.filter((e) => e.phase === "price").map((e) => e.t));
+  if (batch.pricingStartedAt && Date.parse(batch.pricingStartedAt) <= firstPrice)
+    add(batch.pricingStartedAt, "craft");
   events.sort((a, b) => a.t - b.t);
   const spans: Span[] = [];
   for (let i = 1; i < events.length; i++) {

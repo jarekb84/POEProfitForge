@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { Item } from "@/domain/batch";
+import type { Craft } from "@/domain/craft";
 import {
   backupFileName,
   exportBackup,
@@ -255,6 +257,44 @@ describe("backup round trip", () => {
     const b = freshDb();
     await importBackup(b, file, "replace");
     expect((await b.batches.get("b1"))?.league).toBe("Forbidden Rites");
+  });
+
+  it("round-trips a build's weights and readings, and why an item was priced", async () => {
+    const a = freshDb();
+    const price = { amount: 18, currency: "Divine Orb", divine: 18, snapshotId: "s" };
+    const at = "2026-12-22T00:00:00Z";
+    const query = {
+      stats: [{ type: "weight", filters: [{ id: "explicit.stat_1", value: { weight: 105 } }] }],
+    };
+    const build = {
+      id: "b",
+      name: "Ice Shot",
+      weights: {
+        id: "w",
+        at,
+        url: "https://x",
+        query,
+        gate: { statId: "explicit.stat_1", steps: [1, 2] },
+      },
+      ladder: [{ id: "r", at, weightsId: "w", league: "L", step: 2, score: 250, price }],
+    };
+    const basis = {
+      suggested: 18,
+      accepted: true,
+      buildId: "b",
+      build: "Ice Shot",
+      weightsId: "w",
+      score: 255,
+      step: 2,
+      rungs: ["r"],
+    };
+    await a.crafts.add({ id: "c", builds: [build] } as unknown as Craft);
+    await a.items.add({ id: "i", expected: [{ price, at, basis }] } as unknown as Item);
+    const file = JSON.parse(JSON.stringify(await exportBackup(a)));
+    const b = freshDb();
+    await importBackup(b, file, "replace");
+    expect((await b.crafts.get("c"))?.builds).toEqual([build]);
+    expect((await b.items.get("i"))?.expected?.[0]?.basis).toEqual(basis);
   });
 
   it("rejects files that are not backups or are from the future", () => {

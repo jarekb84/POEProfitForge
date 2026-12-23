@@ -9,7 +9,7 @@ import type { GradeResult } from "./grade";
 import type { ParsedItem } from "./item-text/types";
 import type { CurrencyName, FrozenMoney } from "./money";
 
-export type BatchStage = "acquisition" | "crafting" | "done";
+export type BatchStage = "acquisition" | "crafting" | "pricing" | "done";
 
 export interface Batch {
   id: Id;
@@ -31,6 +31,7 @@ export interface Batch {
   craftSnapshotId?: Id;
   createdAt: Timestamp;
   craftingStartedAt?: Timestamp;
+  pricingStartedAt?: Timestamp;
   closedAt?: Timestamp;
 }
 

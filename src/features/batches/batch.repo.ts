@@ -67,6 +67,7 @@ export async function setBatchVariant(
 export async function setBatchStage(id: string, stage: BatchStage): Promise<void> {
   const patch: Partial<Batch> = { stage };
   if (stage === "crafting") patch.craftingStartedAt = now();
+  if (stage === "pricing") patch.pricingStartedAt = now();
   if (stage === "done") patch.closedAt = now();
   await db.batches.update(id, patch);
 }

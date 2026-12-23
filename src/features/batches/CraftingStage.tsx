@@ -7,7 +7,7 @@ import { displayName, type ParsedItem } from "@/domain/item-text/types";
 import { addBaseItem, applyPlanToItems } from "@/features/items/item.repo";
 import { listedMoney } from "@/features/items/listing";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
-import { IconPlus } from "@/ui/icons";
+import { IconArrowRight, IconPlus } from "@/ui/icons";
 import { PasteBox } from "@/ui/paste";
 import { Empty, Panel, Tabs } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
@@ -172,6 +172,16 @@ export function CraftingStage({
             {!readOnly && untouched > 0 && untouched < active.length && (
               <button type="button" className="btn" onClick={() => applyAll(true)}>
                 Apply to {untouched} untouched
+              </button>
+            )}
+            {batch.stage === "crafting" && active.some((i) => i.result) && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setBatchStage(batch.id, "pricing")}
+                title="Price the results one after another, best first"
+              >
+                Start pricing <IconArrowRight />
               </button>
             )}
             {batch.stage === "crafting" && (

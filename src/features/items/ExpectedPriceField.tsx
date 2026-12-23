@@ -1,7 +1,7 @@
 // "Projected": what an item should sell for (its asking price), typed where the item opens; each change kept as a reprice.
 import { type FocusEvent, useEffect, useRef, useState } from "react";
-import type { ExpectedPrice, Item } from "@/domain/batch";
-import { DIVINE } from "@/domain/money";
+import type { ExpectedPrice, Item, PriceBasis } from "@/domain/batch";
+import { DIVINE, type Money, toDivine } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { AmountCells, amountOf, type CellAmount, NO_AMOUNT } from "@/ui/AmountCells";
@@ -29,6 +29,8 @@ export function ExpectedPriceField({
   onDone,
   autoFocus = false,
   onFocused,
+  suggested,
+  basisOf,
 }: {
   item: Item;
   /** Enter, Tab, or leaving a changed price: it is set, move on. Absent: Tab moves focus as usual. */
@@ -37,17 +39,23 @@ export function ExpectedPriceField({
   autoFocus?: boolean;
   /** The cursor is in: drop the request, so a later re-render doesn't take focus back. */
   onFocused?: () => void;
+  /** Filled in while there is no price: Enter or Tab takes it, leaving doesn't. */
+  suggested?: Money;
+  /** Why this price: what was suggested when it was set. */
+  basisOf?: (divine: number) => PriceBasis | undefined;
 }) {
   const current = currentExpected(item);
-  // A new entry, or one taken back, starts the field over from it.
+  // A new entry, one taken back, or a new suggestion starts the field over from it.
   return (
     <Field
-      key={current?.at ?? "none"}
+      key={current?.at ?? `none ${suggested?.amount} ${suggested?.currency}`}
       item={item}
       current={current}
       onDone={onDone}
       autoFocus={autoFocus}
       onFocused={onFocused}
+      suggested={current ? undefined : suggested}
+      basisOf={basisOf}
     />
   );
 }
@@ -58,20 +66,27 @@ function Field({
   onDone,
   autoFocus,
   onFocused,
+  suggested,
+  basisOf,
 }: {
   item: Item;
   current: ExpectedPrice | undefined;
   onDone?: () => void;
   autoFocus: boolean;
   onFocused?: () => void;
+  suggested?: Money;
+  basisOf?: (divine: number) => PriceBasis | undefined;
 }) {
   const league = useAllBatches()?.find((b) => b.id === item.batchId)?.league;
   const snapshot = useLatestSnapshot(league);
   const guarded = useGuarded();
   const check = usePriceCheck();
+  const start = current?.price ?? suggested;
   const [draft, setDraft] = useState<CellAmount>(
-    current ? { text: String(current.price.amount), currency: current.price.currency } : NO_AMOUNT,
+    start ? { text: String(start.amount), currency: start.currency } : NO_AMOUNT,
   );
+  // A suggestion nobody touched is not a price until Enter or Tab says so.
+  const [untouched, setUntouched] = useState(suggested !== undefined);
 
   // Enter or Tab handed over already: the blur that follows must not again.
   const handedOver = useRef(false);
@@ -82,7 +97,8 @@ function Field({
     const same =
       current && m && m.amount === current.price.amount && m.currency === current.price.currency;
     if (same || (!m && !current)) return false;
-    void guarded(() => setExpectedPrice(item.id, m, snapshot));
+    const basis = m && basisOf?.(toDivine(m, snapshot.rates));
+    void guarded(() => setExpectedPrice(item.id, m, snapshot, basis));
     if (m) check(item, m, snapshot.rates);
     return true;
   };
@@ -92,7 +108,7 @@ function Field({
   }, [autoFocus, onFocused]);
   const leave = (e: FocusEvent<HTMLSpanElement>) => {
     if (e.currentTarget.contains(e.relatedTarget as Node | null) || handedOver.current) return;
-    if (commit()) onDone?.();
+    if (!untouched && commit()) onDone?.();
   };
 
   const history = item.expected ?? [];
@@ -111,6 +127,7 @@ function Field({
         value={draft}
         onChange={(d) => {
           handedOver.current = false;
+          setUntouched(false);
           setDraft(d);
         }}
         onKeyDown={(e) => {

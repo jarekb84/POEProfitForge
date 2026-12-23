@@ -1,20 +1,25 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Item } from "@/domain/batch";
 import { itemCostSnapshotId, itemProfit } from "@/domain/item";
+import { type Money, toDivine } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
 import { useGradingWeights } from "@/features/grading/weights.repo";
+import { PriceGuidePanel } from "@/features/pricing/PriceGuidePanel";
+import { basisOf, usePriceGuide } from "@/features/pricing/usePriceGuide";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
+import { useGuarded } from "@/ui/toast";
 import { CaptureHistory } from "./CaptureHistory";
 import { ExpectedPriceField } from "./ExpectedPriceField";
+import { currentExpected } from "./expected";
 import { ItemCostLine } from "./ItemCost";
 import { ItemDetail } from "./ItemView";
-import { removeCapture, scrapItem } from "./item.repo";
+import { removeCapture, scrapItem, setExpectedPrice } from "./item.repo";
 import { MaterialsApplied } from "./MaterialsApplied";
 import { PriceCell } from "./PriceCell";
 
@@ -34,6 +39,7 @@ export function ItemDossier({
   focus,
   onFocused = noop,
   onPriced,
+  pricing = false,
 }: {
   item: Item;
   mode?: "readonly" | "crafting";
@@ -49,6 +55,8 @@ export function ItemDossier({
   onFocused?: () => void;
   /** Enter or Tab in the projected price: done with this one, on to the next. */
   onPriced?: () => void;
+  /** Opened to be priced: the suggestion is filled in, one Enter from being the price. */
+  pricing?: boolean;
 }) {
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
   const profit = itemProfit(item);
@@ -57,6 +65,26 @@ export function ItemDossier({
   const craft = useCraft(item.craftId);
   const variant = useAllVariants()?.find((v) => v.id === item.variantId);
   const weights = useGradingWeights();
+  const guide = usePriceGuide(item, craft);
+  const guarded = useGuarded();
+  // A market reading was just taken: once the suggestion rests on it, the price comes next.
+  const [readId, setReadId] = useState<string>();
+  const justRead = craft?.builds?.some((b) => b.ladder?.some((r) => r.id === readId)) ?? false;
+  const lead = guide?.builds[0];
+  const toPrice = focus === "projected" && craft !== undefined;
+  const checkFirst =
+    toPrice &&
+    pricing &&
+    lead !== undefined &&
+    lead.score > 0 &&
+    !lead.suggestion &&
+    !currentExpected(item);
+  const ask = (price: Money) => {
+    if (!guide) return;
+    const basis = basisOf(guide, toDivine(price, guide.snapshot.rates));
+    void guarded(() => setExpectedPrice(item.id, price, guide.snapshot, basis));
+    onPriced?.();
+  };
   return (
     <div className="stack">
       <div className="row row--between row--wrap">
@@ -91,13 +119,29 @@ export function ItemDossier({
             <ExpectedPriceField
               item={item}
               onDone={onPriced}
-              autoFocus={focus === "projected"}
-              onFocused={onFocused}
+              autoFocus={(toPrice && !checkFirst) || justRead}
+              onFocused={() => {
+                setReadId(undefined);
+                onFocused();
+              }}
+              suggested={pricing ? lead?.suggestion?.price : undefined}
+              basisOf={(divine) => basisOf(guide, divine)}
             />
           )}
           {actions && <span className="row">{actions}</span>}
         </span>
       </div>
+
+      {guide && craft && (
+        <PriceGuidePanel
+          item={item}
+          craft={craft}
+          guide={guide}
+          focusCheck={checkFirst}
+          onUse={ask}
+          onRead={setReadId}
+        />
+      )}
 
       {/* Even halves, with daylight between the history's credit and the result. */}
       <div className="grid-2 grid-2--even" style={{ columnGap: 48 }}>

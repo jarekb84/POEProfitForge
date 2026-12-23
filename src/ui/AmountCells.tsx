@@ -56,7 +56,8 @@ export function AmountCells({
 }) {
   const refs = useRef(new Map<CurrencyName, HTMLInputElement>());
   useEffect(() => {
-    if (focus) refs.current.get(focus)?.focus();
+    // Selected, so typing replaces what is there.
+    if (focus) refs.current.get(focus)?.select();
   }, [focus]);
 
   return (

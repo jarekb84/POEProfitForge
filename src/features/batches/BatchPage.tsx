@@ -9,6 +9,7 @@ import { useItemsInBatch } from "@/features/items/item.repo";
 import { useLeagueView } from "@/features/league/lens";
 import { batchSections, planQuantities } from "@/features/prices/conversion";
 import { type ToolboxPage, useToolboxPage } from "@/features/prices/toolboxPage";
+import { PricingStage } from "@/features/pricing/PricingStage";
 import { summarize } from "@/features/summary/profit";
 import { useAllVariants, useVariant } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
@@ -44,6 +45,8 @@ export function BatchPage({ batchId }: { batchId: string }) {
       </div>
       {batch.stage === "acquisition" ? (
         <AcquisitionStage batch={batch} craft={craft} variant={variant} items={items} />
+      ) : batch.stage === "pricing" ? (
+        <PricingStage batch={batch} craft={craft} items={items} />
       ) : (
         <CraftingStage batch={batch} craft={craft} variant={variant} items={items} />
       )}

@@ -1,0 +1,186 @@
+import { readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { mockPrices, pasteItem } from "./support";
+
+/**
+ * Pricing a batch by weights: a weighted link gives a build its weights; the
+ * pricing step opens each item best first; one price read off the market
+ * suggests this item's price and the next one like it; results copied from
+ * the trade page are read the same way. The trade site is never opened.
+ */
+
+const shot = process.env.PRICING_SHOTS;
+const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
+
+const gloves = (name: string, lines: string[]) => `Item Class: Gloves
+Rarity: Rare
+${name}
+Polished Bracers
+--------
+Evasion Rating: 170
+--------
+Item Level: 81
+--------
+${lines.join("\n")}`;
+
+// 105 a level, 4.8 a point of attack speed: 258, 253.2 and 153.
+const ITEMS = [
+  gloves("Low Grip", ["+1 to Level of all Projectile Skills", "10% increased Attack Speed"]),
+  gloves("Near Grip", ["+2 to Level of all Projectile Skills", "9% increased Attack Speed"]),
+  gloves("Best Grip", ["+2 to Level of all Projectile Skills", "10% increased Attack Speed"]),
+];
+
+const listing = (name: string, sum: number, div: number) => `socket
+${name}
+Grand Bracers
+Gloves
+Item Level: 81
+Requires: Level 70, 87 Dex
++1 to Level of all Projectile Skills
+Sum: ${sum}
+~b/o ${div} divine
+Asking Price:
+${div}×divineDivine Orb
+Fee:  46,134
+someone#1234 listed 2 hours ago
+`;
+
+async function seed(page: Page) {
+  await page.evaluate(async (texts) => {
+    const schemaModule = "/src/db/schema.ts";
+    const parseModule = "/src/domain/item-text/parse.ts";
+    const { db } = await import(/* @vite-ignore */ schemaModule);
+    const { parseItemText } = await import(/* @vite-ignore */ parseModule);
+    const snap = (await db.snapshots.toArray())[0];
+    const at = new Date().toISOString();
+    const row = { createdAt: at, updatedAt: at, archived: false };
+    await db.crafts.add({
+      ...row,
+      id: "c",
+      name: "Gloves",
+      links: [],
+      desiredMods: [],
+      outcomeTiers: [],
+      builds: [{ id: "ice", name: "Ice Shot" }],
+    });
+    await db.variants.add({
+      ...row,
+      id: "v",
+      craftId: "c",
+      name: "Rares",
+      baseLinks: [],
+      standard: [],
+      situational: [],
+    });
+    await db.batches.add({
+      id: "b",
+      craftId: "c",
+      variantId: "v",
+      league: snap.league,
+      number: 1,
+      stage: "crafting",
+      createdAt: at,
+    });
+    await db.items.bulkAdd(
+      texts.map((t: string, i: number) => ({
+        id: `i${i}`,
+        batchId: "b",
+        variantId: "v",
+        craftId: "c",
+        status: "crafted",
+        base: parseItemText(t),
+        result: parseItemText(t),
+        resultCapturedAt: at,
+        acquiredAt: at,
+        applications: [],
+        createdAt: at,
+        updatedAt: at,
+      })),
+    );
+  }, ITEMS);
+}
+
+test("weights from a link; the pricing step suggests, reuses a reading, and reads a copied page", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await mockPrices(page, { "Exalted Orb": 1 / 400, "Chaos Orb": 1 / 50 });
+  await page.goto("/");
+  await expect(page.locator("body")).toContainText("400");
+  await seed(page);
+
+  // The build's weights come out of the link: nothing is typed.
+  await page.goto("/#/craft/c/builds");
+  await page.getByRole("button", { name: "Weights" }).click();
+  await page.locator("input[placeholder^='Paste a weighted']").fill(link);
+  await page.keyboard.press("Enter");
+  const weights = page.locator(".weights");
+  await expect(weights).toContainText("# to Level of all Projectile Skills");
+  await expect(weights.locator("select")).toHaveValue("explicit.stat_1202301673");
+  // The character's own evasion is off; the item's category is on.
+  const condition = (name: RegExp) => weights.getByRole("button", { name });
+  await expect(condition(/^evasion 150/)).toHaveAttribute("aria-pressed", "false");
+  await expect(condition(/^gloves/)).toHaveAttribute("aria-pressed", "true");
+  if (shot) await page.screenshot({ path: `${shot}/1-weights.png`, fullPage: true });
+
+  // Best first, open, the cursor where the market price goes: nothing to suggest yet.
+  await page.goto("/#/batch/b");
+  await page.getByRole("button", { name: "Start pricing" }).click();
+  const rows = page.locator(".lrow");
+  await expect(rows).toHaveText([/Best Grip/, /Near Grip/, /Low Grip/]);
+  const open = page.locator(".lrow--open");
+  await expect(open).toContainText("Best Grip");
+  await expect(open.getByPlaceholder("3rd price")).toBeFocused();
+  await expect(open.getByRole("link", { name: "Check 250+" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Standard\/H4sI/,
+  );
+
+  // One price in, a tenth under it out, one Enter from being asked.
+  await page.keyboard.type("20");
+  await page.keyboard.press("Enter");
+  const asking = open.locator("[data-projected-cell='Divine Orb']");
+  await expect(asking).toHaveValue("18");
+  await expect(asking).toBeFocused();
+  if (shot) await page.screenshot({ path: `${shot}/2-suggested.png`, fullPage: true });
+  await page.keyboard.press("Enter");
+
+  // The next pair scores about the same: no search, the same reading speaks for it.
+  await expect(open).toContainText("Near Grip");
+  await expect(asking).toHaveValue("18");
+  await expect(asking).toBeFocused();
+  // Its own idea of the price instead: typing replaces the suggestion.
+  await page.keyboard.type("15");
+  await page.keyboard.press("Enter");
+
+  // +1 is another market. The results page, copied and pasted anywhere, is its reading.
+  await expect(open).toContainText("Low Grip");
+  await expect(open.getByPlaceholder("3rd price")).toBeFocused();
+  const results = (total: number, sums: number[]) =>
+    `Showing ${total} results\n${sums.map((s, i) => listing(`Pair ${i}`, s, [9, 4, 5, 6][i] ?? 9)).join("\n")}`;
+  await pasteItem(page, results(4, [240, 155, 200, 90]));
+  await expect(page.locator(".toast--error")).toContainText("go down to 90");
+  await pasteItem(page, results(4, [240, 155, 200, 180]));
+  await expect(asking).toHaveValue("5"); // a tenth under 6, to the nearest divine
+  if (shot) await page.screenshot({ path: `${shot}/3-pasted.png`, fullPage: true });
+  await asking.press("Enter");
+  await expect(page.locator("body")).toContainText("3 of 3 priced");
+
+  // Why each was priced so is kept with the price.
+  const kept = await page.evaluate(async () => {
+    const schemaModule = "/src/db/schema.ts";
+    const { db } = await import(/* @vite-ignore */ schemaModule);
+    const items = await db.items.orderBy("id").toArray();
+    return items.map((i: { expected: Array<Record<string, unknown>> }) => i.expected.at(-1));
+  });
+  expect(kept).toMatchObject([
+    { price: { amount: 5 }, basis: { build: "Ice Shot", step: 1, score: 153, accepted: true } },
+    { price: { amount: 15 }, basis: { suggested: 18, accepted: false } },
+    { price: { amount: 18 }, basis: { suggested: 18, accepted: true, step: 2 } },
+  ]);
+
+  await page.getByRole("button", { name: "Close batch" }).click();
+  await expect(page.locator("body")).toContainText("This batch is closed");
+  expect(errors, "no page errors").toEqual([]);
+});

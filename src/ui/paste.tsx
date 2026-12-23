@@ -2,32 +2,40 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { looksLikeItemText } from "@/domain/item-text/parse";
 
 /**
- * Page-level paste capture. While mounted, pasting item text anywhere on the
- * page — without clicking into a field first — invokes `onItemText`. Pastes
- * into real inputs are left alone unless the text is unmistakably an item.
+ * Page-level paste capture. While mounted, pasting text that `matches`
+ * anywhere on the page — without clicking into a field first — invokes
+ * `onText`. A text area is left alone; a single-line input can never
+ * usefully receive such text, so it is taken from there too.
  */
-export function usePageItemPaste(onItemText: ((text: string) => void) | undefined): void {
-  const ref = useRef(onItemText);
-  ref.current = onItemText;
+export function usePagePaste(
+  matches: (text: string) => boolean,
+  onText: ((text: string) => void) | undefined,
+): void {
+  const ref = useRef(onText);
+  ref.current = onText;
+  const on = onText !== undefined;
   useEffect(() => {
-    if (!onItemText) return;
+    if (!on) return;
     const onPaste = (e: ClipboardEvent) => {
       const text = e.clipboardData?.getData("text/plain") ?? "";
-      if (!looksLikeItemText(text)) return;
+      if (!matches(text)) return;
       const target = e.target as HTMLElement | null;
-      const inField =
-        target &&
-        (target.tagName === "INPUT" ||
-          (target.tagName === "TEXTAREA" && !target.dataset.pasteCatcher) ||
-          target.isContentEditable);
-      // A single-line input can never usefully receive item text.
-      if (inField && target?.tagName !== "INPUT") return;
+      if (
+        (target?.tagName === "TEXTAREA" && !target.dataset.pasteCatcher) ||
+        target?.isContentEditable
+      )
+        return;
       e.preventDefault();
       ref.current?.(text);
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [onItemText]);
+  }, [matches, on]);
+}
+
+/** Item text pasted anywhere on the page. */
+export function usePageItemPaste(onItemText: ((text: string) => void) | undefined): void {
+  usePagePaste(looksLikeItemText, onItemText);
 }
 
 /**
