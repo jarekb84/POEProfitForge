@@ -50,7 +50,6 @@ export function PricingRow({
       {builds.map((b) => (
         <span key={b.build.id} className="lrow__meta" title={`Score for ${b.build.name}`}>
           {b.build.name} <Pill tone="gold">{b.score}</Pill>
-          {b.step > 0 && ` +${b.step}`}
           {b.suggestion && (
             <>
               {" "}

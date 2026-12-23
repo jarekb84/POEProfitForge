@@ -1,10 +1,9 @@
 // A build's weights and the market readings taken with them. Both live on the build, in the craft's record.
 import { newId, now } from "@/db/ids";
-import type { BuildWeights, Gate, LadderRung } from "@/domain/craft";
+import type { BuildWeights, LadderRung } from "@/domain/craft";
 import type { TradeQuery } from "@/domain/trade-query";
 import { updateBuild } from "@/features/builds/build.repo";
 import { knowledge } from "@/knowledge";
-import { statName } from "@/knowledge/trade-describe";
 import { decodeTradeLink } from "@/knowledge/trade-link";
 import { weightGroup } from "./score";
 
@@ -28,10 +27,6 @@ export async function setBuildWeights(
   await updateBuild(craftId, buildId, (b) => {
     const old = b.weights;
     const same = old !== undefined && weightsKey(old.query) === weightsKey(query);
-    const gate =
-      old?.gate && weightGroup(query)?.filters.some((f) => f.id === old.gate?.statId)
-        ? old.gate
-        : defaultGate(query);
     return {
       ...b,
       weights: {
@@ -39,7 +34,6 @@ export async function setBuildWeights(
         at: now(),
         url,
         query,
-        gate,
         conditions: old?.conditions,
       },
     };
@@ -54,19 +48,11 @@ function weightsKey(query: TradeQuery): string {
     .join("|");
 }
 
-/** Levels to a kind of skill split a market in two wherever they roll: the likeliest gate. */
-function defaultGate(query: TradeQuery): Gate | undefined {
-  const levels = (weightGroup(query)?.filters ?? [])
-    .filter((f) => /to Level of all .+ Skills$/.test(statName(f.id)))
-    .sort((a, b) => (b.value?.weight ?? 0) - (a.value?.weight ?? 0))[0];
-  return levels && { statId: levels.id, steps: [1, 2, 3, 4] };
-}
-
-/** Changes the gate or a condition; the weights and their readings stay. */
+/** Switches a condition; the weights and their readings stay. */
 export async function patchBuildWeights(
   craftId: string,
   buildId: string,
-  patch: Partial<Pick<BuildWeights, "gate" | "conditions">>,
+  patch: Pick<BuildWeights, "conditions">,
 ): Promise<void> {
   await updateBuild(craftId, buildId, (b) =>
     b.weights ? { ...b, weights: { ...b.weights, ...patch } } : b,

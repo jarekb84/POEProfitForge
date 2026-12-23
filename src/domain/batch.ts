@@ -77,7 +77,6 @@ export interface PriceBasis {
   build: string;
   weightsId: Id;
   score: number;
-  step: number;
   /** The market readings it rests on (`LadderRung.id`). */
   rungs: Id[];
 }

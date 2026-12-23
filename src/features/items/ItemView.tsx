@@ -13,10 +13,16 @@ import {
 } from "@/domain/item-text/types";
 import { ClassMark, ClassPicker } from "@/features/grading/ClassPicker";
 import { rollPosition } from "@/features/grading/grade";
+import {
+  type ItemPoints,
+  pointsOf,
+  type WeightedBuild,
+  worthShowing,
+} from "@/features/pricing/points";
 import { IconCopy } from "@/ui/icons";
 import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { CreditCells, matchFor, RollCell, ScoreRow } from "./ModCells";
+import { CreditCells, matchFor, PointCells, RollCell, ScoreRow, SumRow } from "./ModCells";
 
 function rarityClass(p: ParsedItem): string {
   switch (p.rarity) {
@@ -147,12 +153,15 @@ function ModLine({
   m,
   kind,
   grade,
+  points,
   index,
   onTag,
 }: {
   m: ParsedModifier;
   kind: "implicit" | "explicit";
   grade?: GradeResult;
+  /** In place of the grade's cells: what the line is worth to a build. */
+  points?: ItemPoints;
   index: number;
   onTag?: TagModifier;
 }) {
@@ -181,7 +190,9 @@ function ModLine({
           </span>
         )}
       </span>
-      {taggable ? (
+      {points ? (
+        <PointCells points={worthShowing(points, m)} />
+      ) : taggable ? (
         <UnlistedCells onTag={(cls) => onTag(m, cls)} />
       ) : (
         grade && <CreditCells match={match} />
@@ -222,13 +233,17 @@ function UnlistedCells({ onTag }: { onTag: (cls: ModifierClass) => void }) {
 export function ItemDetail({
   item,
   grade,
+  build,
   onTag,
 }: {
   item: ParsedItem;
   grade?: GradeResult;
+  /** Show what each line is worth to this build instead of the grade. */
+  build?: WeightedBuild;
   /** When given, an unlisted line can be filed on the wish list from here. */
   onTag?: TagModifier;
 }) {
+  const points = build && pointsOf(item, build.weights);
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {
@@ -264,7 +279,7 @@ export function ItemDetail({
           </span>
         ))}
       </div>
-      <div className={`mod-grid ${grade ? "mod-grid--graded" : ""}`}>
+      <div className={`mod-grid ${grade || points ? "mod-grid--graded" : ""}`}>
         {item.implicits.length > 0 && (
           <ul className="mod-list">
             {item.implicits.map((m, i) => (
@@ -274,6 +289,7 @@ export function ItemDetail({
                 m={m}
                 kind="implicit"
                 grade={grade}
+                points={points}
                 index={i}
               />
             ))}
@@ -291,6 +307,7 @@ export function ItemDetail({
                     m={m}
                     kind="explicit"
                     grade={grade}
+                    points={points}
                     index={i}
                     onTag={onTag}
                   />
@@ -298,7 +315,11 @@ export function ItemDetail({
             )}
           </ul>
         )}
-        {grade && <ScoreRow grade={grade} />}
+        {build && points ? (
+          <SumRow score={points.score} build={build.name} />
+        ) : (
+          grade && <ScoreRow grade={grade} />
+        )}
       </div>
       {item.warnings.length > 0 && (
         <div className="warn" style={{ fontSize: 12 }}>

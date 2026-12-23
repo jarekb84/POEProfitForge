@@ -9,6 +9,7 @@ import { knowledge } from "@/knowledge";
 import { decodeTradeLink } from "@/knowledge/trade-link";
 import { checkSearch, conditionsOf } from "./conditions";
 import { matchSearch } from "./match";
+import { pointsOf } from "./points";
 import { scoreItem } from "./score";
 
 const LEVELS = "explicit.stat_1202301673";
@@ -20,7 +21,7 @@ let weights: BuildWeights;
 beforeAll(async () => {
   await knowledge.load();
   const query = (await decodeTradeLink(link)) as TradeQuery;
-  weights = { id: "w", at: "", url: link, query, gate: { statId: LEVELS, steps: [1, 2] } };
+  weights = { id: "w", at: "", url: link, query };
 });
 
 /** Lines as an in-game copy marks them; the site's page doesn't say which are runes. */
@@ -51,42 +52,52 @@ describe("an item's score", () => {
     expect(score("10% reduced Attack Speed")).toBe(-48);
   });
 
-  it("explains itself, and reads the gate step", () => {
+  it("explains itself", () => {
     const own = page.listings.find((l) => l.name === "Fate Talons");
     const s = scoreItem(item(own?.modifiers ?? []), weights);
-    expect(s.step).toBe(1);
     expect(s.parts[0]).toEqual({
       ref: "# to Level of all Projectile Skills",
       value: 1,
       weight: 105,
       points: 105,
     });
-    expect(scoreItem(item(["10% increased Attack Speed"]), weights).step).toBe(0);
+  });
+
+  it("is its modifiers' points added up", () => {
+    const own = item([
+      "+2 to Level of all Projectile Skills",
+      "Adds 13 to 23 Fire damage to Attacks",
+      "+155 to Accuracy Rating",
+    ]);
+    const { score, of } = pointsOf(own, weights);
+    expect([...of.values()].map((p) => p.points)).toEqual([210, 30.8, 0]);
+    expect(score).toBe(240.8);
   });
 });
 
 describe("the search a check opens", () => {
-  it("asks for the score and the gate step, without the character's own needs", () => {
+  it("asks for the score and what the link requires, without the character's own needs", () => {
     const labels = conditionsOf(weights).map((c) => [c.key, c.on]);
     expect(labels).toEqual([
       ["type_filters.category", true],
       ["type_filters.rarity", true],
       ["equipment_filters.ev", false],
       [`stat:1:${PIERCE}`, true],
+      [`stat:1:${LEVELS}`, true],
     ]);
-    const q = checkSearch(weights, 250, 2);
+    const q = checkSearch(weights, 250);
     const groups = activeGroups(q);
     expect(groups[0]).toMatchObject({ type: "weight", value: { min: 250 } });
     expect(groups[0]?.value).not.toHaveProperty("max");
     expect(groups.slice(1).flatMap((g) => g.filters)).toEqual([
       expect.objectContaining({ id: PIERCE }),
-      { id: LEVELS, value: { min: 2 } },
+      expect.objectContaining({ id: LEVELS }),
     ]);
     expect(Object.keys(q.filters ?? {})).toEqual(["type_filters"]);
   });
 
   it("puts back a condition switched on by hand", () => {
-    const q = checkSearch({ ...weights, conditions: { "equipment_filters.ev": true } }, 100, 0);
+    const q = checkSearch({ ...weights, conditions: { "equipment_filters.ev": true } }, 100);
     expect(q.filters?.equipment_filters?.filters).toEqual({ ev: { min: 150 } });
   });
 
@@ -99,9 +110,9 @@ describe("the search a check opens", () => {
     };
     const character = { ...weights, query };
     expect(conditionsOf(character)).toEqual([
-      { key: "stat:1:explicit.stat_3372524247", label: "fire res 11+", on: false },
+      { key: "stat:1:explicit.stat_3372524247", label: "11+% to Fire Resistance", on: false },
     ]);
-    expect(checkSearch(character, 100, 0).stats).toHaveLength(1);
+    expect(checkSearch(character, 100).stats).toHaveLength(1);
   });
 });
 

@@ -16,7 +16,7 @@ const DEAR_DIVINE = 20;
 const NEAR = 1.1;
 
 export interface LadderView {
-  /** Fresh, at the item's gate step, at or just under its score: the price to undercut. */
+  /** Fresh, at or just under its score: the price to undercut. */
   at?: LadderRung;
   /** The cheapest fresh reading for something at least as good: no reason to pay more than this. */
   above?: LadderRung;
@@ -24,7 +24,7 @@ export interface LadderView {
   stale?: LadderRung;
 }
 
-export interface LadderQuery extends Pick<ItemScore, "score" | "step"> {
+export interface LadderQuery extends Pick<ItemScore, "score"> {
   weightsId: string;
   league: string;
   now: number;
@@ -36,22 +36,20 @@ function isFresh(rung: LadderRung, now: number): boolean {
 }
 
 export function readLadder(ladder: readonly LadderRung[], q: LadderQuery): LadderView {
-  const byPlace = new Map<string, LadderRung>();
+  const byPlace = new Map<number, LadderRung>();
   for (const r of ladder) {
     // Other weights or another league: a different scale, or a different divine.
-    if (r.weightsId !== q.weightsId || r.league !== q.league) continue;
-    const key = `${r.step}|${r.score}`;
-    const known = byPlace.get(key);
-    if (!known || r.at >= known.at) byPlace.set(key, r);
+    if (r.weightsId !== q.weightsId || r.league !== q.league || r.step) continue;
+    const known = byPlace.get(r.score);
+    if (!known || r.at >= known.at) byPlace.set(r.score, r);
   }
   const latest = [...byPlace.values()];
-  // +1 and +2 are different markets: only a reading at the item's own step prices it.
   const near = latest
-    .filter((r) => r.step === q.step && r.score <= q.score && q.score <= r.score * NEAR)
+    .filter((r) => r.score <= q.score && q.score <= r.score * NEAR)
     .sort((a, b) => b.score - a.score || b.at.localeCompare(a.at));
   const at = near.find((r) => isFresh(r, q.now));
   const above = latest
-    .filter((r) => isFresh(r, q.now) && r.step >= q.step && r.score >= q.score && r !== at)
+    .filter((r) => isFresh(r, q.now) && r.score >= q.score && r !== at)
     .sort((a, b) => a.price.divine - b.price.divine)[0];
   return { at, above, stale: at ? undefined : near.sort((a, b) => b.at.localeCompare(a.at))[0] };
 }

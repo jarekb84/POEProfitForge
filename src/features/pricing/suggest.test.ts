@@ -18,13 +18,12 @@ const rung = (score: number, price: number, over: Partial<LadderRung> = {}): Lad
   at: ago(1),
   weightsId: "w",
   league: "L",
-  step: 2,
   score,
   price: div(price),
   ...over,
 });
-const suggest = (ladder: LadderRung[], score = 255, step = 2) =>
-  suggestPrice(readLadder(ladder, { weightsId: "w", league: "L", now: NOW, score, step }), rates);
+const suggest = (ladder: LadderRung[], score = 255) =>
+  suggestPrice(readLadder(ladder, { weightsId: "w", league: "L", now: NOW, score }), rates);
 
 describe("the suggested price", () => {
   it("undercuts the reading at the item's score by a tenth", () => {
@@ -52,15 +51,13 @@ describe("the suggested price", () => {
       league: "L",
       now: NOW,
       score: 255,
-      step: 2,
     });
     expect(stale?.price.divine).toBe(10);
   });
 
-  it("never prices +1 from a +2 reading, except as the most it could be worth", () => {
-    expect(suggest([rung(250, 20, { step: 2 })], 255, 1)).toBeUndefined();
-    const s = suggest([rung(250, 60, { step: 1, at: ago(1) }), rung(270, 19)], 255, 1);
-    expect(s?.price.amount).toBe(17);
+  it("leaves out a 1.14 reading that asked for skill levels too: a narrower market", () => {
+    expect(suggest([rung(250, 20, { step: 2 })])).toBeUndefined();
+    expect(suggest([rung(250, 20, { step: 0 })])).toBeDefined();
   });
 
   it("needs a reading near the score, and the newest one there", () => {

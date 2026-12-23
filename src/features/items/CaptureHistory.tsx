@@ -9,13 +9,19 @@ import {
 } from "@/domain/item-text/types";
 import { type GradeRules, gradeItem, rollPosition } from "@/features/grading/grade";
 import { useGradingWeights } from "@/features/grading/weights.repo";
+import {
+  type ItemPoints,
+  pointsOf,
+  type WeightedBuild,
+  worthShowing,
+} from "@/features/pricing/points";
 import { IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { AffixTag, SlotPill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
 import { diffCatalyst, diffModifiers, onlyQualityChanged, rollDirection } from "./diff";
 import { ItemDetail, kindStyle, lineSlot } from "./ItemView";
-import { CreditCells, EmptyCells, RollCell } from "./ModCells";
+import { CreditCells, EmptyCells, PointCells, RollCell } from "./ModCells";
 
 /**
  * The item's story, oldest first: the base as bought, then one section per
@@ -36,12 +42,15 @@ import { CreditCells, EmptyCells, RollCell } from "./ModCells";
 export function CaptureHistory({
   item,
   rules,
+  build,
   baseHeader,
   onRemove,
 }: {
   item: Item;
   /** To grade the base, which has no stored grade, so its wanted lines carry credit too. */
   rules?: GradeRules;
+  /** Show what each line is worth to this build instead of the grades. */
+  build?: WeightedBuild;
   /** Price cell, purchase date — whatever the caller wants above the base. */
   baseHeader?: ReactNode;
   /** Takes the capture made at this time out of the history. Absent: read-only. */
@@ -62,16 +71,16 @@ export function CaptureHistory({
   // The base has no stored grade; it is graded on the fly against today's wish list.
   const weights = useGradingWeights();
   const baseGrade = rules ? gradeItem(rules, item.base, weights) : undefined;
-  // What the grade counted, keyed by the modifier object the diff hands back.
-  const matchesOn = (p: ParsedItem, g: GradeResult | undefined) => {
-    const out = new Map<ParsedModifier, GradeMatch>();
+  // What each line was worth, keyed by the modifier object the diff hands back.
+  const marksOn = (p: ParsedItem, g: GradeResult | undefined): Marks => {
+    const matches = new Map<ParsedModifier, GradeMatch>();
     for (const m of g?.matches ?? []) {
       const mod = m.landedAffix === "implicit" ? undefined : p.modifiers[m.modifierIndex];
-      if (mod) out.set(mod, m);
+      if (mod) matches.set(mod, m);
     }
-    return out;
+    return { matches, points: build && pointsOf(p, build.weights) };
   };
-  const baseMatches = matchesOn(item.base, baseGrade);
+  const baseMarks = marksOn(item.base, baseGrade);
   const baseMods = realModifiers(item.base);
   return (
     <div className="hist">
@@ -81,13 +90,14 @@ export function CaptureHistory({
         header={baseHeader}
         full={item.base}
         grade={baseGrade}
+        build={build}
       >
         {baseMods.length === 0 ? (
           <li className="mod-list__note dim">no modifiers</li>
         ) : (
           baseMods.map((m, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-            <DeltaLine key={i} m={m} match={baseMatches.get(m)} />
+            <DeltaLine key={i} m={m} marks={baseMarks} />
           ))
         )}
       </Section>
@@ -96,8 +106,8 @@ export function CaptureHistory({
         const before = prev?.parsed ?? item.base;
         const d = diffModifiers(before, c.parsed);
         const q = diffCatalyst(before, c.parsed);
-        const was = prev ? matchesOn(before, prev.grade) : baseMatches;
-        const now = matchesOn(c.parsed, c.grade);
+        const was = prev ? marksOn(before, prev.grade) : baseMarks;
+        const now = marksOn(c.parsed, c.grade);
         const empty = !q && d.added.length + d.removed.length + d.changed.length === 0;
         return (
           <Section
@@ -125,15 +135,16 @@ export function CaptureHistory({
             }
             full={c.parsed}
             grade={c.grade}
+            build={build}
           >
             {q && <CatalystLine change={q} />}
             {d.removed.map((m, j) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-              <DeltaLine key={`r${j}`} m={m} sign="removed" match={was.get(m)} />
+              <DeltaLine key={`r${j}`} m={m} sign="removed" marks={was} />
             ))}
             {d.added.map((m, j) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static per paste
-              <DeltaLine key={`a${j}`} m={m} sign="added" match={now.get(m)} />
+              <DeltaLine key={`a${j}`} m={m} sign="added" marks={now} />
             ))}
             {d.changed.map((ch, j) => (
               <DeltaLine
@@ -141,9 +152,8 @@ export function CaptureHistory({
                 key={`c${j}`}
                 m={ch.after}
                 sign="changed"
-                match={now.get(ch.after)}
-                before={was.get(ch.before)}
-                was={onlyQualityChanged(ch.before, ch.after) ? undefined : ch.before}
+                marks={now}
+                before={{ m: ch.before, marks: was }}
               />
             ))}
             {empty && <li className="mod-list__note dim">no modifier changes</li>}
@@ -154,6 +164,12 @@ export function CaptureHistory({
   );
 }
 
+/** What a capture's lines were worth: to the grade, or to a build by its weights. */
+interface Marks {
+  matches: Map<ParsedModifier, GradeMatch>;
+  points?: ItemPoints;
+}
+
 /** One row of the history: the key on the left, the changed lines on the right. */
 function Section({
   keyLabel,
@@ -161,6 +177,7 @@ function Section({
   header,
   full,
   grade,
+  build,
   children,
 }: {
   keyLabel: string;
@@ -169,6 +186,7 @@ function Section({
   /** The capture as pasted; shown in full when the key is clicked. */
   full: ParsedItem;
   grade?: GradeResult;
+  build?: WeightedBuild;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -191,7 +209,7 @@ function Section({
         <ul className="mod-list">{children}</ul>
         {open && (
           <div className="inset" style={{ padding: 8 }}>
-            <ItemDetail item={full} grade={grade} />
+            <ItemDetail item={full} grade={grade} build={build} />
           </div>
         )}
       </div>
@@ -213,22 +231,22 @@ function SignGlyph({ sign }: { sign?: Sign }) {
 function DeltaLine({
   m,
   sign,
-  match,
+  marks,
   before,
-  was,
 }: {
   m: ParsedModifier;
   sign?: Sign;
-  /** The grade's match for this line (of this capture, or the one before for a removal). */
-  match?: GradeMatch;
-  /** Changed roll: the match it had before, so the credit can show what the re-roll did. */
-  before?: GradeMatch;
-  /** Changed roll: what it was. Absent for a pure catalyst change. */
-  was?: ParsedModifier;
+  /** Of this capture, or the one before for a removal. */
+  marks: Marks;
+  /** Changed roll: the line as it was, so the credit can show what the re-roll did. */
+  before?: { m: ParsedModifier; marks: Marks };
 }) {
+  // A pure catalyst change shows what it scales to, not a re-roll.
+  const was = before && !onlyQualityChanged(before.m, m) ? before.m : undefined;
   const text = (x: ParsedModifier) => x.lines.map((l) => l.text).join(" / ");
   const style = kindStyle(m);
-  const delta = sign === "changed" ? (match?.credit ?? 0) - (before?.credit ?? 0) : sign;
+  const change = (of: (marks: Marks, line: ParsedModifier) => number | undefined) =>
+    sign === "changed" ? (of(marks, m) ?? 0) - ((before && of(before.marks, before.m)) ?? 0) : sign;
   return (
     <li>
       <SignGlyph sign={sign} />
@@ -255,7 +273,17 @@ function DeltaLine({
         )}
         {was && <RerollArrow before={was} after={m} />}
       </span>
-      <CreditCells match={match} delta={delta} />
+      {marks.points ? (
+        <PointCells
+          points={worthShowing(marks.points, m)}
+          delta={change((k, line) => k.points?.of.get(line)?.points)}
+        />
+      ) : (
+        <CreditCells
+          match={marks.matches.get(m)}
+          delta={change((k, line) => k.matches.get(line)?.credit)}
+        />
+      )}
     </li>
   );
 }

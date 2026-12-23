@@ -142,16 +142,6 @@ export interface BuildWeights {
    * One not named here follows the default: a character's own needs are off.
    */
   conditions?: Record<string, boolean>;
-  /** The must-have modifier whose level sets the price more than its weight says. */
-  gate?: Gate;
-}
-
-/** "+1, +2 to projectile levels": below a step, an item sells in the step beneath's market. */
-export interface Gate {
-  /** Its trade id: "explicit.stat_1202301673". */
-  statId: string;
-  /** Ascending. */
-  steps: number[];
 }
 
 /** What the market asked, once, for this score or better. */
@@ -161,8 +151,8 @@ export interface LadderRung {
   /** The `BuildWeights.id` its score was worked out with. */
   weightsId: Id;
   league: string;
-  /** The gate step the search required; 0 without one. */
-  step: number;
+  /** 1.14 only: the search also asked for this many skill levels, a narrower market. Not used. */
+  step?: number;
   /** The least score the search asked for. */
   score: number;
   /** The third-cheapest listing: the first two are often mistakes or gone. */

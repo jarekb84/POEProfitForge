@@ -1,5 +1,7 @@
 import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { ClassCell } from "@/features/grading/ClassPicker";
+import type { ModPoints } from "@/features/pricing/points";
+import { partsText, roundPoints } from "@/features/pricing/score";
 
 /**
  * The columns a modifier line carries beyond the game's own text — its roll
@@ -70,12 +72,57 @@ export function CreditCells({
   );
 }
 
+/** What a line is worth to a build, by its weights; signed in the history like a credit. */
+export function PointCells({
+  points,
+  delta,
+}: {
+  points: ModPoints | undefined;
+  delta?: "added" | "removed" | number;
+}) {
+  if (!points) return <EmptyCells />;
+  const n = delta === "added" ? points.points : delta === "removed" ? -points.points : delta;
+  const shown = n === undefined ? points.points : roundPoints(n);
+  const tone = shown > 0 ? "gain" : shown < 0 ? "loss" : "dim";
+  const sign = shown < 0 ? "−" : n === undefined || shown === 0 ? "" : "+";
+  return (
+    <>
+      <span />
+      <span
+        className={`num r ${tone}`}
+        title={partsText(points.parts) || "Not one of the build's weights"}
+      >
+        {sign}
+        {Math.abs(shown)}
+      </span>
+    </>
+  );
+}
+
 export function EmptyCells() {
   return (
     <>
       <span />
       <span />
     </>
+  );
+}
+
+/** The weighted sum, closing the points column: what the trade site shows for the item. */
+export function SumRow({ score, build }: { score: number; build: string }) {
+  return (
+    <div className="mod-list__total">
+      <span
+        className="label r"
+        title="The sum the trade site shows on this build's weighted search"
+      >
+        Sum{" "}
+        <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>
+          {build}
+        </span>
+      </span>
+      <b className="num r gain">{score}</b>
+    </div>
   );
 }
 

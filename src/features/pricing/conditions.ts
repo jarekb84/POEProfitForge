@@ -7,7 +7,7 @@
  */
 import type { BuildWeights } from "@/domain/craft";
 import { activeFilters, type TradeQuery, type TradeStatGroup } from "@/domain/trade-query";
-import { filterName, shortStat, statName } from "@/knowledge/trade-describe";
+import { filterName, statName } from "@/knowledge/trade-describe";
 import { weightGroup } from "./score";
 
 export interface Condition {
@@ -22,8 +22,15 @@ const ABOUT_THE_ITEM = /^(?:type_filters|misc_filters)\./;
 
 const statKey = (group: number, id: string) => `stat:${group}:${id}`;
 
+/** In the game's own words: "2+ to Level of all Projectile Skills", "Adds # to # Fire damage to Attacks". */
+function conditionName(ref: string, min: number | undefined, max: number | undefined): string {
+  const range = min !== undefined ? `${min}+` : max !== undefined ? `up to ${max}` : undefined;
+  if (range === undefined) return ref;
+  return /^#(?!.*#)/.test(ref) ? ref.replace("#", range) : `${ref} (${range})`;
+}
+
 export function conditionsOf(weights: BuildWeights): Condition[] {
-  const { query, gate, conditions = {} } = weights;
+  const { query, conditions = {} } = weights;
   const out: Condition[] = activeFilters(query).map((f) => ({
     key: f.key,
     label: filterName(f),
@@ -32,13 +39,12 @@ export function conditionsOf(weights: BuildWeights): Condition[] {
   query.stats.forEach((g, i) => {
     if (g.disabled || g.type.startsWith("weight")) return;
     for (const f of g.filters) {
-      if (f.disabled || f.id === gate?.statId) continue;
+      if (f.disabled) continue;
       const key = statKey(i, f.id);
       const { min, max } = f.value ?? {};
-      const range = min !== undefined ? ` ${min}+` : max !== undefined ? ` up to ${max}` : "";
       out.push({
         key,
-        label: `${shortStat(statName(f.id))}${range}`,
+        label: conditionName(statName(f.id), min, max),
         // "Has it at all" was asked for by hand; a minimum is what the character was missing.
         on: conditions[key] ?? (min === undefined && max === undefined),
       });
@@ -48,12 +54,12 @@ export function conditionsOf(weights: BuildWeights): Condition[] {
 }
 
 /**
- * The build's search for items scoring `score` or better at gate step
- * `step`: its weights, the conditions left on. Never a maximum, so a better
+ * The build's search for items scoring `score` or better: its weights, the
+ * conditions left on. Never a maximum, so a better
  * item that costs less is on the page too.
  */
-export function checkSearch(weights: BuildWeights, score: number, step: number): TradeQuery {
-  const { query, gate } = weights;
+export function checkSearch(weights: BuildWeights, score: number): TradeQuery {
+  const { query } = weights;
   const on = new Set(conditionsOf(weights).flatMap((c) => (c.on ? [c.key] : [])));
   const weighted = weightGroup(query);
   const stats: TradeStatGroup[] = weighted ? [{ ...weighted, value: { min: score } }] : [];
@@ -62,8 +68,6 @@ export function checkSearch(weights: BuildWeights, score: number, step: number):
     const filters = g.filters.filter((f) => !f.disabled && on.has(statKey(i, f.id)));
     if (filters.length > 0) stats.push({ ...g, filters });
   });
-  if (gate && step > 0)
-    stats.push({ type: "and", filters: [{ id: gate.statId, value: { min: step } }] });
   const filters = Object.fromEntries(
     Object.entries(query.filters ?? {}).flatMap(([name, g]) => {
       const kept = Object.entries(g.filters).filter(([f]) => on.has(`${name}.${f}`));

@@ -59,13 +59,12 @@ export function buildGuides(
     const { weights } = build;
     if (!weights) return [];
     const scored = scoreItem(item, weights);
-    const { score, step } = scored;
+    const { score } = scored;
     const view = readLadder(build.ladder ?? [], {
       weightsId: weights.id,
       league,
       now,
       score,
-      step,
     });
     return [
       {
@@ -85,7 +84,7 @@ export function buildGuides(
 export function basisOf(guide: PriceGuide | undefined, divine: number): PriceBasis | undefined {
   const lead = guide?.builds[0];
   if (!lead?.suggestion) return undefined;
-  const { suggestion, build, weights, score, step } = lead;
+  const { suggestion, build, weights, score } = lead;
   return {
     suggested: suggestion.divine,
     accepted: Math.abs(divine - suggestion.divine) <= suggestion.divine * 0.005,
@@ -93,7 +92,6 @@ export function basisOf(guide: PriceGuide | undefined, divine: number): PriceBas
     build: build.name,
     weightsId: weights.id,
     score,
-    step,
     rungs: suggestion.rungs,
   };
 }

@@ -28,9 +28,12 @@ beforeEach(async () => {
 });
 
 describe("a build's weights", () => {
-  it("come from the link alone, skill levels as the gate", async () => {
+  it("come from the link alone", async () => {
     expect(await setBuildWeights("c", "b", link)).toBeUndefined();
-    expect((await build()).weights?.gate?.statId).toBe("explicit.stat_1202301673");
+    expect((await build()).weights).toMatchObject({
+      url: link,
+      query: { stats: [{ type: "weight" }, {}] },
+    });
   });
 
   it("keep their readings when only conditions change, and start a new ladder otherwise", async () => {
@@ -62,7 +65,7 @@ describe("a build's weights", () => {
 
 describe("market readings", () => {
   it("only ever add up, and one can be taken back", async () => {
-    const rung = { weightsId: "w", league: "L", step: 2, score: 250, price };
+    const rung = { weightsId: "w", league: "L", score: 250, price };
     await addRung("c", "b", rung);
     await addRung("c", "b", { ...rung, score: 270 });
     const [first] = (await build()).ladder ?? [];

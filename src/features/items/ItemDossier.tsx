@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Item } from "@/domain/batch";
-import { itemCostSnapshotId, itemProfit } from "@/domain/item";
+import { itemActive, itemCostSnapshotId, itemProfit } from "@/domain/item";
 import { type Money, toDivine } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { useCraft } from "@/features/crafts/craft.repo";
@@ -9,8 +9,10 @@ import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
 import { useGradingWeights } from "@/features/grading/weights.repo";
 import { PriceGuidePanel } from "@/features/pricing/PriceGuidePanel";
+import { weightedBuild } from "@/features/pricing/points";
 import { basisOf, usePriceGuide } from "@/features/pricing/usePriceGuide";
 import { useAllVariants } from "@/features/variants/variant.repo";
+import { useKnowledge } from "@/knowledge/ready";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { useGuarded } from "@/ui/toast";
@@ -67,6 +69,11 @@ export function ItemDossier({
   const weights = useGradingWeights();
   const guide = usePriceGuide(item, craft);
   const guarded = useGuarded();
+  // Points only while it can still be priced: a sold item keeps the grade it sold with.
+  const ready = useKnowledge();
+  const build = ready && itemActive(item) ? weightedBuild(craft, variant) : undefined;
+  const [showGrade, setShowGrade] = useState(false);
+  const byWeights = showGrade ? undefined : build;
   // A market reading was just taken: once the suggestion rests on it, the price comes next.
   const [readId, setReadId] = useState<string>();
   const justRead = craft?.builds?.some((b) => b.ladder?.some((r) => r.id === readId)) ?? false;
@@ -155,6 +162,7 @@ export function ItemDossier({
           <CaptureHistory
             item={item}
             rules={craft && rulesFor(craft, variant)}
+            build={byWeights}
             onRemove={
               mode === "crafting" ? (capturedAt) => removeCapture(item.id, capturedAt) : undefined
             }
@@ -194,11 +202,27 @@ export function ItemDossier({
                 · capture {captures}
               </span>
             )}
+            {build && item.grade && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                style={{ marginLeft: "auto" }}
+                title={
+                  showGrade
+                    ? `Show what each modifier is worth to ${build.name}`
+                    : "Show the wish list's classes and grade; tag a modifier there"
+                }
+                onClick={() => setShowGrade((g) => !g)}
+              >
+                {showGrade ? "Weights" : "Grade"}
+              </button>
+            )}
           </div>
           {item.result ? (
             <ItemDetail
               item={item.result}
               grade={item.grade}
+              build={byWeights}
               onTag={
                 craft
                   ? (mod, cls) => tagModifier(craft, variant, item, mod, cls, weights, newId)

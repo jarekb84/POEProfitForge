@@ -1,10 +1,10 @@
-// A build's weights on the Builds tab: the link they come from, what each modifier is worth, the gate, the conditions, the readings so far.
+// A build's weights on the Builds tab: the link they come from, what each modifier is worth, the conditions, the readings so far.
 import { useState } from "react";
-import type { Build, BuildWeights, Gate } from "@/domain/craft";
+import type { Build, BuildWeights } from "@/domain/craft";
 import { TIER_COLUMNS } from "@/features/builds/searchReading";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { useKnowledge } from "@/knowledge/ready";
-import { shortStat, statName } from "@/knowledge/trade-describe";
+import { statName } from "@/knowledge/trade-describe";
 import { IconExternal, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid } from "@/ui/money";
@@ -18,7 +18,7 @@ const PROBLEMS = {
   unreadable:
     "That link doesn't carry a search the app can read. Copy the whole address of the trade page.",
   "no weights":
-    "That search has no weighted sum. Export one from Solved Exile, or add one on the site.",
+    "That search has no weighted sum: add one on the trade site (Weighted Sum), or use a tool that exports it.",
 };
 
 /** Heaviest modifiers shown before "all". */
@@ -60,8 +60,8 @@ function LinkInput({ craftId, build }: { craftId: string; build: Build }) {
         className="input input--sm grow"
         placeholder={
           build.weights
-            ? "Paste a newer weighted link to replace these weights"
-            : "Paste a weighted trade link — Solved Exile’s, for a character playing this build"
+            ? "Paste a newer weighted search to replace these weights"
+            : "Paste a trade search that has a weighted sum — how much each modifier is worth to this build"
         }
         value={text}
         // biome-ignore lint/a11y/noAutofocus: opened to paste a link when there is none yet
@@ -134,12 +134,6 @@ function Weights({
         )}
       </div>
       <div className="stack">
-        <GateEditor
-          key={weights.gate?.statId ?? "none"}
-          gate={weights.gate}
-          choices={mods.map((f) => f.id)}
-          onChange={(gate) => patch({ gate })}
-        />
         {conditions.length > 0 && (
           <div>
             <div
@@ -174,7 +168,6 @@ function Weights({
         {readings.slice(0, READINGS).map((r) => (
           <div key={r.id} className="row weights__rung">
             <span className="num">{r.score}+</span>
-            {r.step > 0 && <span className="dim">+{r.step}</span>}
             <MoneyAsPaid money={r.price} />
             <span className="lrow__meta">{relativeTime(r.at)}</span>
             <button
@@ -188,64 +181,6 @@ function Weights({
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** The must-have modifier and its steps: "+1" and "+2" are priced apart. */
-function GateEditor({
-  gate,
-  choices,
-  onChange,
-}: {
-  gate: Gate | undefined;
-  choices: string[];
-  onChange: (g: Gate | undefined) => void;
-}) {
-  const [steps, setSteps] = useState(gate?.steps.join(", ") ?? "1");
-  const commit = () => {
-    const next = [...new Set((steps.match(/\d+(?:\.\d+)?/g) ?? []).map(Number))]
-      .filter((n) => n > 0)
-      .sort((a, b) => a - b);
-    if (gate && next.length > 0 && next.join() !== gate.steps.join())
-      onChange({ ...gate, steps: next });
-    else setSteps(gate?.steps.join(", ") ?? "");
-  };
-  return (
-    <div>
-      <div
-        className="label mb"
-        title="The modifier buyers won't do without. Each step is its own market: a +1 is never priced from a +2."
-      >
-        Must-have
-      </div>
-      <span className="row" style={{ gap: 6 }}>
-        <select
-          className="input input--sm"
-          value={gate?.statId ?? ""}
-          onChange={(e) =>
-            onChange(e.target.value ? { statId: e.target.value, steps: [1] } : undefined)
-          }
-        >
-          <option value="">None</option>
-          {choices.map((id) => (
-            <option key={id} value={id}>
-              {shortStat(statName(id))}
-            </option>
-          ))}
-        </select>
-        {gate && (
-          <input
-            className="input input--sm"
-            style={{ width: 90 }}
-            title="Its steps, lowest first: “1, 2”"
-            value={steps}
-            onChange={(e) => setSteps(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => e.key === "Enter" && commit()}
-          />
-        )}
-      </span>
     </div>
   );
 }

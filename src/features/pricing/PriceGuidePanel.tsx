@@ -18,6 +18,7 @@ import { useGuarded, useToast } from "@/ui/toast";
 import { aimCheck, checkFor, dropCheck } from "./checkTarget";
 import { checkSearch } from "./conditions";
 import { readMarket } from "./market";
+import { partsText } from "./score";
 import { repriceCut } from "./suggest";
 import type { BuildGuide, PriceGuide } from "./usePriceGuide";
 import { addRung } from "./weights.repo";
@@ -67,7 +68,6 @@ export function PriceGuidePanel({
       const id = await addRung(craft.id, b.build.id, {
         weightsId: b.weights.id,
         league,
-        step: b.step,
         score: b.check,
         price: freeze(price, snapshot.rates, snapshot.id),
         ...more,
@@ -196,7 +196,7 @@ function BuildLine({
   onPrice: (price: Money) => void;
   onUse: (price: Money) => void;
 }) {
-  const { build, score, step, parts, view, suggestion, check } = guide;
+  const { build, score, parts, view, suggestion, check } = guide;
   const url = useCheckUrl(guide);
   const [price, setPrice] = useState<Money>({ amount: 0, currency: DIVINE });
   const input = useRef<HTMLInputElement>(null);
@@ -209,18 +209,9 @@ function BuildLine({
       <span className="guide__name">{build.name}</span>
       <span
         className="guide__score"
-        title={
-          parts.length === 0
-            ? "None of its modifiers count for this build"
-            : parts
-                .map(
-                  (p) => `${Math.round(p.points * 10) / 10} = ${p.value} × ${p.weight}  ${p.ref}`,
-                )
-                .join("\n")
-        }
+        title={parts.length === 0 ? "None of its modifiers count for this build" : partsText(parts)}
       >
         <Pill tone={lead ? "gold" : "default"}>{score}</Pill>
-        {step > 0 && <span className="dim"> +{step}</span>}
       </span>
       {suggestion && (
         <button
@@ -262,7 +253,7 @@ function BuildLine({
               <LeagueLink
                 url={url}
                 className={`btn btn--sm ${suggestion ? "btn--ghost" : ""}`}
-                title={`Everything scoring ${check} or more${step > 0 ? ` with +${step} or better` : ""}, cheapest first. Then select the results, copy, and paste here`}
+                title={`Everything scoring ${check} or more, cheapest first. Then select the results, copy, and paste here`}
               >
                 <IconExternal /> Check {check}+
               </LeagueLink>
@@ -287,16 +278,16 @@ function BuildLine({
 }
 
 /** The build's search at this item's score; ready a moment after the row opens. */
-function useCheckUrl({ weights, check, step }: BuildGuide): string | undefined {
+function useCheckUrl({ weights, check }: BuildGuide): string | undefined {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let live = true;
-    void encodeTradeLink(weights.url, checkSearch(weights, check, step)).then((u) => {
+    void encodeTradeLink(weights.url, checkSearch(weights, check)).then((u) => {
       if (live) setUrl(u);
     });
     return () => {
       live = false;
     };
-  }, [weights, check, step]);
+  }, [weights, check]);
   return url;
 }

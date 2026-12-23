@@ -113,11 +113,10 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   // The build's weights come out of the link: nothing is typed.
   await page.goto("/#/craft/c/builds");
   await page.getByRole("button", { name: "Weights" }).click();
-  await page.locator("input[placeholder^='Paste a weighted']").fill(link);
+  await page.locator("input[placeholder^='Paste a trade search']").fill(link);
   await page.keyboard.press("Enter");
   const weights = page.locator(".weights");
   await expect(weights).toContainText("# to Level of all Projectile Skills");
-  await expect(weights.locator("select")).toHaveValue("explicit.stat_1202301673");
   // The character's own evasion is off; the item's category is on.
   const condition = (name: RegExp) => weights.getByRole("button", { name });
   await expect(condition(/^evasion 150/)).toHaveAttribute("aria-pressed", "false");
@@ -154,7 +153,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await page.keyboard.type("15");
   await page.keyboard.press("Enter");
 
-  // +1 is another market. The results page, copied and pasted anywhere, is its reading.
+  // A much lower score: nothing near it yet. The results page, copied and pasted anywhere, is its reading.
   await expect(open).toContainText("Low Grip");
   await expect(open.getByPlaceholder("3rd price")).toBeFocused();
   const results = (total: number, sums: number[]) =>
@@ -175,9 +174,9 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
     return items.map((i: { expected: Array<Record<string, unknown>> }) => i.expected.at(-1));
   });
   expect(kept).toMatchObject([
-    { price: { amount: 5 }, basis: { build: "Ice Shot", step: 1, score: 153, accepted: true } },
+    { price: { amount: 5 }, basis: { build: "Ice Shot", score: 153, accepted: true } },
     { price: { amount: 15 }, basis: { suggested: 18, accepted: false } },
-    { price: { amount: 18 }, basis: { suggested: 18, accepted: true, step: 2 } },
+    { price: { amount: 18 }, basis: { suggested: 18, accepted: true } },
   ]);
 
   await page.getByRole("button", { name: "Close batch" }).click();

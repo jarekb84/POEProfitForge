@@ -4,7 +4,7 @@
  * and crafted lines together; implicits, runes and enchants stay out; flat
  * damage is the average of its two numbers. Pure; needs the modifier data.
  */
-import type { ModifierKind, ParsedItem } from "@/domain/item-text/types";
+import type { ModifierKind, ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 import { knowledge } from "@/knowledge";
 
 export interface StatLine {
@@ -25,15 +25,17 @@ const NOT_EXPLICIT: ReadonlySet<ModifierKind> = new Set([
 ]);
 
 export function statLines(item: ParsedItem): StatLine[] {
-  return [...item.implicits, ...item.modifiers].flatMap((m) =>
-    m.lines.flatMap((l) => {
-      const ref = knowledge.statByTemplateText(l.template)?.ref;
-      if (!ref) return [];
-      return [
-        { ref, text: l.text, kind: m.kind, value: lineValue(l.template, l.values, m.increasedPct) },
-      ];
-    }),
-  );
+  return [...item.implicits, ...item.modifiers].flatMap(modifierLines);
+}
+
+export function modifierLines(m: ParsedModifier): StatLine[] {
+  return m.lines.flatMap((l) => {
+    const ref = knowledge.statByTemplateText(l.template)?.ref;
+    if (!ref) return [];
+    return [
+      { ref, text: l.text, kind: m.kind, value: lineValue(l.template, l.values, m.increasedPct) },
+    ];
+  });
 }
 
 function lineValue(template: string, values: number[], increasedPct = 0): number {
