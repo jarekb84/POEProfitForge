@@ -47,6 +47,19 @@ export function shortDate(iso: string | undefined): string {
   return SHORT_DATE.format(new Date(iso));
 }
 
+const SHORT_MOMENT = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** "Dec 23, 02:27 PM": a moment to the minute, or nothing when it isn't one. */
+export function shortMoment(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : SHORT_MOMENT.format(d);
+}
+
 /** "45s", "12m", "1h 05m": time spent working, to the minute once it is one. */
 export function clockText(ms: number): string {
   const s = Math.round(ms / 1000);

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Profit Forge: trade results
 // @namespace    profit-forge
-// @version      1.0.0
-// @description  A button that copies the trade results already loaded on the page, for Profit Forge.
+// @version      1.1.0
+// @description  A button that copies the trade results, or your sales, already loaded on the page, for Profit Forge.
 // @match        https://www.pathofexile.com/trade2/*
 // @grant        none
 // @run-at       document-idle
@@ -66,12 +66,35 @@
     };
   };
 
+  // Merchant History, as worded there: "Sold: <item> For: 65x <currency> <4 minutes ago>", the exact time in the last one's title.
+  const readSales = () => {
+    const rows = [...document.querySelectorAll(".filter-title-clickable")].filter((el) =>
+      textOf(el).startsWith("Sold:"),
+    );
+    return {
+      profitForge: "trade-history",
+      copiedAt: new Date().toISOString(),
+      league: textOf(rows[0]?.closest(".filter-group")?.querySelector(".multiselect__single")),
+      sales: rows.map((row) => {
+        const [item, currency, when] = row.querySelectorAll(":scope > span");
+        return {
+          item: textOf(item),
+          price: / For: (\S+x) /.exec(textOf(row))?.[1],
+          currency: textOf(currency),
+          time: when?.title.replace(/\s+/g, " "),
+          ago: textOf(when),
+        };
+      }),
+    };
+  };
+
   const LABEL = "Copy for Profit Forge";
   const button = document.createElement("button");
   button.type = "button";
   button.id = "profit-forge-copy";
   button.textContent = LABEL;
-  button.title = "Copies the results loaded so far. Scroll first to load more.";
+  button.title =
+    "Copies what the page has loaded: results (scroll first for more), or your sales on Merchant History.";
   button.style.cssText =
     "position:fixed;right:18px;bottom:18px;z-index:9999;padding:9px 14px;border:1px solid #c9a55a;" +
     "border-radius:3px;background:#17130e;color:#ecd08a;font:600 13px sans-serif;cursor:pointer";
@@ -83,15 +106,24 @@
       button.textContent = LABEL;
     }, 3000);
   };
-  button.addEventListener("click", async () => {
-    const page = readPage();
-    if (page.listings.length === 0) return say("No results loaded yet");
+  const copy = async (page, copied) => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(page));
-      say(`Copied ${page.listings.length} of ${page.total ?? page.listings.length}`);
+      say(copied);
     } catch {
       say("The browser refused the clipboard");
     }
+  };
+  button.addEventListener("click", () => {
+    // The site changes pages without reloading: which one this is, is asked at each click.
+    if (location.pathname.startsWith("/trade2/history")) {
+      const page = readSales();
+      if (page.sales.length === 0) return say("No sales loaded yet");
+      return copy(page, `Copied ${page.sales.length} sales`);
+    }
+    const page = readPage();
+    if (page.listings.length === 0) return say("No results loaded yet");
+    return copy(page, `Copied ${page.listings.length} of ${page.total ?? page.listings.length}`);
   });
   document.body.append(button);
 })();

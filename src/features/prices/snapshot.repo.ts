@@ -8,7 +8,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { NO_QUERY, sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Rates } from "@/domain/money";
+import { type CurrencyName, type Rates, rateOf } from "@/domain/money";
 import type { PriceSnapshot, SnapshotSource } from "@/domain/snapshot";
 import { useLeague } from "@/features/settings/settings.repo";
 
@@ -19,6 +19,23 @@ export async function latestSnapshot(
   if (!league) return undefined;
   const ofLeague = await db.snapshots.where("league").equals(league).sortBy("takenAt");
   return ofLeague.at(-1);
+}
+
+/** Every snapshot of `league`, for figures that belong to past moments. */
+export const snapshotsIn = (league: string): Promise<PriceSnapshot[]> =>
+  db.snapshots.where("league").equals(league).toArray();
+
+/** The one taken nearest to `at` that knows `currency`: what it was worth around then. */
+export function nearestSnapshot(
+  snapshots: readonly PriceSnapshot[],
+  at: string,
+  currency: CurrencyName,
+): PriceSnapshot | undefined {
+  const away = (s: PriceSnapshot) => Math.abs(Date.parse(s.takenAt) - Date.parse(at));
+  let best: PriceSnapshot | undefined;
+  for (const s of snapshots)
+    if (rateOf(s.rates, currency) !== undefined && (!best || away(s) < away(best))) best = s;
+  return best;
 }
 
 export interface CommitSnapshotInput {

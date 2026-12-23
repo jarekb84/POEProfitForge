@@ -142,11 +142,21 @@ export function itemAgeDays(item: Item, now = Date.now()): number {
   return (now - new Date(listedAt(item)).getTime()) / DAY_MS;
 }
 
-/** Days from listing to sale. */
+/** Days from listing to sale. None at all when it sold before it was priced here: that quick. */
 export function daysToSell(item: Item): number | undefined {
   if (!item.sale) return undefined;
-  return (new Date(item.sale.soldAt).getTime() - new Date(listedAt(item)).getTime()) / DAY_MS;
+  return Math.max(0, daysBetween(listedAt(item), item.sale.soldAt));
 }
+
+/** Days from the last price cut to the sale; undefined when it sold at its first price. */
+export function daysSinceReprice(item: Item): number | undefined {
+  if (!item.sale) return undefined;
+  const { soldAt } = item.sale;
+  const last = item.expected?.slice(1).findLast((e) => e.at <= soldAt);
+  return last && daysBetween(last.at, soldAt);
+}
+
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY_MS;
 
 /** Items split by `key`, in first-seen order. */
 export function bucketBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, Item[]> {

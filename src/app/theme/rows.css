@@ -98,3 +98,26 @@
 .speed-hint--stale {
   color: var(--warn);
 }
+
+/* The sales import: its button shares the tabs' line, its questions line up in columns. */
+.sales-import__line {
+  position: relative;
+}
+.sales-import__button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.sales-import__ask {
+  margin-top: 10px;
+  color: var(--gold);
+}
+.sales-import__check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}

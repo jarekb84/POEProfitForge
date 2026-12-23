@@ -5,7 +5,7 @@ const SCRIPTS = [
   {
     file: "trade.user.js",
     site: "Trade site",
-    does: "A button, bottom right: copies the results loaded so far. Paste them on the item you are pricing.",
+    does: "A button, bottom right: copies the results loaded so far. Paste them on the item you are pricing. On Merchant History it copies your sales: paste them on Inventory.",
   },
   {
     file: "poe-ninja.user.js",

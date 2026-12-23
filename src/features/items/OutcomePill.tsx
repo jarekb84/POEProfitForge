@@ -2,7 +2,7 @@
 import type { Item } from "@/domain/batch";
 import { itemProfit, itemTotalCost } from "@/domain/item";
 import { columnAmountText } from "@/domain/money";
-import { daysToSell, projectRange } from "@/features/summary/profit";
+import { daysSinceReprice, daysToSell, projectRange } from "@/features/summary/profit";
 import { useProjectionFloor } from "@/features/summary/projectionFloor";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
@@ -12,11 +12,12 @@ import { currentExpected } from "./expected";
 /** ", in 45m": how long a sale took, the first thing that says whether the price was right. */
 export function TimeToSell({ item }: { item: Item }) {
   const days = daysToSell(item);
-  if (days === undefined || days < 0) return null;
+  if (days === undefined) return null;
+  const repriced = daysSinceReprice(item);
   return (
     <span
       className="dim"
-      title="From its first asking price (its capture, if it had none) until the sale was recorded here"
+      title={`From its first asking price (its capture, if it had none) until ${item.sale?.exact ? "it sold, by the trade site" : "the sale was recorded here"}${repriced === undefined ? "" : `; ${durationText(repriced)} after its last price change`}`}
     >
       , in {durationText(days)}
     </span>

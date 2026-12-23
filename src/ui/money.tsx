@@ -14,6 +14,7 @@ import {
 import { asPaidReadings, type PaidMoney } from "@/features/prices/readings";
 import { useRates, useSnapshot } from "@/features/prices/snapshot.repo";
 import { CurrencyIcon } from "./primitives";
+import { shortMoment } from "./time";
 import { useClickOutside } from "./useClickOutside";
 
 /**
@@ -131,17 +132,7 @@ function ratioTitle(divine: number, shownIn: CurrencyName, rates: Rates | undefi
   return parts.join(" · ");
 }
 
-const STAMP_FORMAT = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function shortStamp(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "an earlier snapshot" : STAMP_FORMAT.format(d);
-}
+const shortStamp = (iso: string): string => shortMoment(iso) || "an earlier snapshot";
 
 /**
  * An amount exactly as it was paid or received ("4 c"), never re-converted.

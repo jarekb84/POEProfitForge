@@ -19,6 +19,8 @@ import { InventoryFilterBar } from "./InventoryFilterBar";
 import { InventoryRow } from "./InventoryRow";
 import { filterChoices, type InventoryTab, NO_FILTERS, onTab, passes } from "./inventoryFilters";
 import { focusFirstSaleCell, SaleColumnsHeader } from "./SaleEntry";
+import { SalesImportPanel } from "./SalesImportPanel";
+import { useSalesImport } from "./useSalesImport";
 
 type Tab = InventoryTab;
 
@@ -71,6 +73,7 @@ export function InventoryPage() {
     [items, toast, rows.open],
   );
   usePageItemPaste(onPaste);
+  const imported = useSalesImport();
 
   // The filters offer what this tab holds: a batch sold out isn't offered on Unsold.
   const tabItems = useMemo(() => (items ?? []).filter((i) => onTab(tab, i)), [items, tab]);
@@ -146,17 +149,28 @@ export function InventoryPage() {
             allLeagues={all}
           />
         </div>
-        <Tabs<Tab>
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { id: "unsold", label: "Unsold", count: unsoldCount },
-            { id: "sold", label: "Sold", count: soldCount },
-            ...(scrappedCount > 0
-              ? [{ id: "scrapped" as const, label: "Scrapped", count: scrappedCount }]
-              : []),
-          ]}
-        />
+        <div className="sales-import__line">
+          <button
+            type="button"
+            className="btn btn--sm sales-import__button"
+            title="Records the sales the trade site lists, at their exact times, and corrects the times of those already here. Copy them on its Merchant History with the Profit Forge button (Settings, Scripts), then click here or press Ctrl+V."
+            onClick={imported.fromClipboard}
+          >
+            Import sales
+          </button>
+          <Tabs<Tab>
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: "unsold", label: "Unsold", count: unsoldCount },
+              { id: "sold", label: "Sold", count: soldCount },
+              ...(scrappedCount > 0
+                ? [{ id: "scrapped" as const, label: "Scrapped", count: scrappedCount }]
+                : []),
+            ]}
+          />
+        </div>
+        {imported.current && <SalesImportPanel current={imported.current} context={context} />}
         {filtered.length === 0 && (
           <Empty
             title={

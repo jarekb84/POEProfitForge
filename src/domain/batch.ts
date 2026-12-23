@@ -50,6 +50,8 @@ export interface MaterialApplication {
 interface Sale {
   price: FrozenMoney;
   soldAt: Timestamp;
+  /** `soldAt` is the trade site's own time. Absent: when it was recorded here, so it sold no later. */
+  exact?: true;
 }
 
 /**
