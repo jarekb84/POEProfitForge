@@ -1,0 +1,433 @@
+English Português Brasileiro Русский ไทย Deutsch Français Español 日本語 한국어
+
+Search Listed Items
+Bulk Item Exchange
+About
+Settings
+History
+Search Items...
+PoE2 - Conquerors of Wraeclast
+Instant Buyout
+ 
+Showing 16 results
+
+
+socket
+Glyph Grip
+Grand Bracers
+Gloves
+Quality: +21%
+Evasion Rating: 255
+Item Level: 81
+Requires: Level 70, 87 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+36% increased Evasion Rating
++41 to maximum Life
+25% increased Projectile Speed
++2 to Level of all Projectile Skills
+Gain 73 Life per enemy killed
++84% Surpassing chance to Pierce a target
+Adds 9 to 15 Physical Damage to Attacks
+Sum: 276.5
+~b/o 17 divine
+Evasion255
+Asking Price: 
+17×divineDivine Orb
+Fee:  46,134
+seller1#0001 listed 2 hours ago
+
+socket
+Miracle Nails
+Grand Bracers
+Gloves
+Evasion Rating: 205
+Item Level: 82
+Requires: Level 70, 87 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+Gain Deflection Rating equal to 17% of Evasion Rating
+32% increased Evasion Rating
+Adds 17 to 22 Physical Damage to Attacks
+Adds 12 to 19 Fire damage to Attacks
++29 to maximum Life
++2 to Level of all Projectile Skills
++89% Surpassing chance to Pierce a target
+Sum: 276.1
+~b/o 28 divine
+Evasion246
+Asking Price: 
+28×divineDivine Orb
+Fee:  33,218
+seller2#0002 listed 12 hours ago
+
+socket
+Hate Palm
+Barbed Bracers
+Gloves
+Evasion Rating: 272
+Item Level: 80
+Requires: Level 75, 94 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+Gain 5 Life per Enemy Hit with Attacks
+67% increased Evasion Rating
+Adds 8 to 16 Physical Damage to Attacks
++2 to Level of all Projectile Skills
++48% Surpassing chance to Pierce a target
+Adds 3 to 51 Lightning damage to Attacks
+Sum: 275.3
+~b/o 100 divine
+Evasion327
+Asking Price: 
+100×divineDivine Orb
+Fee:  34,376
+seller3#0003 listed 4 minutes ago
+
+socket
+socket
+Vengeance Talons
+Stalking Bracers
+Gloves
+Evasion Rating: 172
+Item Level: 81
+Requires: Level 65, 80 Dex
++1 Suffix Modifier allowed
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+Gain 3 Life per Enemy Hit with Attacks
+Adds 11 to 20 Physical Damage to Attacks
+Adds 2 to 49 Lightning damage to Attacks
++2 to Level of all Projectile Skills
++7% to Lightning Resistance
++52% Surpassing chance to Pierce a target
+16% increased Evasion Rating
++18 to maximum Life
+Sum: 274.9
+~b/o 33 divine
+Evasion206
+Asking Price: 
+33×divineDivine Orb
+Fee:  28,889
+seller4#0004 listed 9 hours ago
+
+socket
+Beast Fingers
+War Wraps
+Gloves
+Quality: +20%
+Evasion Rating: 169
+Energy Shield: 52
+Item Level: 82
+Requires: Level 65, 44 Dex, 44 Int
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+50% increased Evasion and Energy Shield
+Adds 9 to 15 Physical Damage to Attacks
+22% increased Projectile Speed
++2 to Level of all Projectile Skills
++81% Surpassing chance to Pierce a target
+Projectiles have 79% chance for an additional Projectile when Forking
+Sum: 270
+Corrupted
+~b/o 100 divine
+Evasion169
+Energy Shield52
+Asking Price: 
+100×divineDivine Orb
+Fee:  45,800
+seller5#0005 listed yesterday
+
+socket
+Skull Fingers
+Engraved Bracers
+Gloves
+Quality: +29%
+Evasion Rating: 325
+Item Level: 82
+Requires: Level 61, 76 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+81% increased Evasion Rating
+Adds 10 to 15 Physical Damage to Attacks
+Adds 13 to 19 Fire damage to Attacks
++2 to Level of all Projectile Skills
++24 to Dexterity
++44% Surpassing chance to Pierce a target
+Sum: 268.2
+~b/o 20 divine
+Evasion325
+Asking Price: 
+20×divineDivine Orb
+Fee:  43,981
+seller6#0006 listed 8 hours ago
+
+socket
+Glyph Touch
+Barbed Bracers
+Gloves
+Evasion Rating: 217
+Item Level: 81
+Requires: Level 75, 94 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+33% increased Evasion Rating
+Adds 11 to 17 Physical Damage to Attacks
++38 to maximum Life
++2 to Level of all Projectile Skills
++29 to Dexterity
++76% Surpassing chance to Pierce a target
+Adds 15 to 22 Cold damage to Attacks
+Sum: 266.4
+~b/o 19 divine
+Evasion260
+Asking Price: 
+19×divineDivine Orb
+Fee:  32,888
+seller7#0007 listed 3 hours ago
+
+socket
+socket
+Doom Nails
+Polished Bracers
+Gloves
+Quality: +20%
+Evasion Rating: 443
+Item Level: 83
+Requires: Level 80, 75 Dex
+18% increased Armour, Evasion and Energy Shield
+Can roll Marksman modifiers
+Bonded: +20 to maximum Life
+Bonded: +20 to maximum Mana
+Bonded: 20% increased Projectile Damage
+25% reduced Attribute Requirements
++82% Surpassing chance to Pierce a target
+99% increased Evasion Rating
++493 to Accuracy Rating
+28% increased Projectile Speed
++2 to Level of all Projectile Skills
+Sum: 264.4
+~b/o 35 divine
+Evasion443
+Asking Price: 
+35×divineDivine Orb
+Fee:  65,242
+seller8#0008 listed 4 hours ago
+
+socket
+Kraken Grip
+Secured Wraps
+Gloves
+Quality: +20%
+Evasion Rating: 158
+Energy Shield: 49
+Item Level: 82
+Requires: Level 80, 55 Dex, 55 Int
+Break 10% increased Armour
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+29% increased Projectile Damage
+40% increased Evasion and Energy Shield
++46 to maximum Life
++101 to maximum Mana
++2 to Level of all Projectile Skills
++97% Surpassing chance to Pierce a target
+18% increased Rarity of Items found
+Sum: 263
+Corrupted
+~b/o 250 divine
+Evasion158
+Energy Shield49
+Asking Price: 
+250×divineDivine Orb
+Fee:  48,310
+seller9#0009 listed 2 days ago
+
+socket
+Blood Grip
+Runeforged Engraved Bracers
+Gloves
+Quality: +20%
+Evasion Rating: 305
+Runic Ward: 58
+Item Level: 81
+Requires: Level 61, 76 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
++126 to Evasion Rating
+Adds 14 to 23 Fire damage to Attacks
++117 to maximum Life
++2 to Level of all Projectile Skills
+Gain Deflection Rating equal to 23% of Evasion Rating
++43% Surpassing chance to Pierce a target
+Sum: 260.2
+Corrupted
+~b/o 65 divine
+Evasion305
+Ward58
+Asking Price: 
+65×divineDivine Orb
+Fee:  35,088
+seller10#0010 listed 14 hours ago
+
+socket
+socket
+Dread Fingers
+Grand Bracers
+Gloves
+Quality: +20%
+Evasion Rating: 262
+Item Level: 81
+Requires: Level 70, 87 Dex
++18% to Fire Resistance
+Can roll Marksman modifiers
+Bonded: +20 to maximum Life
+Bonded: +20 to maximum Mana
+Bonded: 20% increased Projectile Damage
+41% increased Evasion Rating
++43 to maximum Life
++2 to Level of all Projectile Skills
+Gain Deflection Rating equal to 21% of Evasion Rating
++78% Surpassing chance to Pierce a target
+37% increased Effect of your Mark Skills
+Adds 17 to 31 Physical Damage to Attacks
+Sum: 259.5
+~b/o 69 divine
+Evasion262
+Asking Price: 
+69×divineDivine Orb
+Fee:  51,311
+seller11#0011 listed 2 hours ago
+
+socket
+Fate Talons
+Polished Bracers
+Gloves
+Evasion Rating: 170
+Item Level: 81
+Requires: Level 80, 101 Dex
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
+Adds 11 to 17 Physical Damage to Attacks
+Adds 22 to 34 Fire damage to Attacks
++1 to Level of all Projectile Skills
+10% increased Attack Speed
++25% Surpassing chance to Pierce a target
+Adds 2 to 42 Lightning damage to Attacks
+Sum: 255
+~b/o 60 divine
+Evasion204
+Asking Price: 
+60×divineDivine Orb
+Fee:  32,419
+seller12#0012 listed 10 hours ago
+
+socket
+socket
+Hate Grip
+Barbed Bracers
+Gloves
+Evasion Rating: 372
+Item Level: 80
+Requires: Level 75, 94 Dex
++1 Suffix Modifier allowed
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
++95 to Evasion Rating
+44% increased Evasion Rating
+Adds 7 to 17 Physical Damage to Attacks
++2 to Level of all Projectile Skills
+17% increased Critical Hit Chance
++34% Surpassing chance to Pierce a target
++35% Surpassing chance to fire an additional Projectile
+Sum: 254.9
+Corrupted
+~b/o 29 divine
+Evasion372
+Asking Price: 
+29×divineDivine Orb
+Fee:  41,682
+seller4#0004 listed 12 hours ago
+
+socket
+socket
+Doom Vise
+Engraved Bracers
+Gloves
+Evasion Rating: 200
+Item Level: 79
+Requires: Level 61, 76 Dex
++1 Suffix Modifier allowed
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
++61 to Evasion Rating
+Adds 5 to 11 Physical Damage to Attacks
+Adds 3 to 5 Cold damage to Attacks
++2 to Level of all Projectile Skills
+26% increased Critical Hit Chance
++22 to Dexterity
++92% Surpassing chance to Pierce a target
+Sum: 252.9
+Corrupted
+~b/o 14 divine
+Evasion200
+Asking Price: 
+14×divineDivine Orb
+Fee:  29,548
+seller13#0013 listed 10 hours ago
+
+socket
+socket
+Doom Grip
+War Wraps
+Gloves
+Quality: +20%
+Evasion Rating: 197
+Energy Shield: 62
+Item Level: 82
+Requires: Level 65, 44 Dex, 44 Int
++12 to Intelligence
+Can roll Marksman modifiers
+Bonded: +20 to maximum Life
+Bonded: +20 to maximum Mana
+Bonded: 20% increased Projectile Damage
++240 to Accuracy Rating
++70 to Evasion Rating
++23 to maximum Energy Shield
+Adds 18 to 25 Cold damage to Attacks
++2 to Level of all Projectile Skills
++73% Surpassing chance to Pierce a target
++40% Surpassing chance to fire an additional Projectile
+Sum: 248.5
+~b/o 70 divine
+Evasion197
+Energy Shield62
+Asking Price: 
+70×divineDivine Orb
+Fee:  41,650
+seller14#0014 listed 18 hours ago
+
+socket
+Dusk Nails
+Secured Wraps
+Gloves
+Evasion Rating: 209
+Energy Shield: 64
+Item Level: 81
+Requires: Level 80, 55 Dex, 55 Int
+Can roll Marksman modifiers
+Bonded: 20% increased Projectile Damage
++34% Surpassing chance to Pierce a target
+122% increased Evasion and Energy Shield
+Adds 7 to 13 Cold damage to Attacks
++26 to maximum Life
++2 to Level of all Projectile Skills
+Projectiles have 16% chance to Chain an additional time from terrain
+Sum: 240.2
+~b/o 22 divine
+Evasion250
+Energy Shield77
+Asking Price: 
+22×divineDivine Orb
+Fee:  45,333
+seller3#0003 listed 15 minutes ago

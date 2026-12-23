@@ -61,6 +61,24 @@ export type ItemStatus = "base" | "crafted" | "sold" | "scrapped";
 export interface ExpectedPrice {
   price: FrozenMoney;
   at: Timestamp;
+  /** What the app suggested at the time, and why. Absent = it had nothing to go on. */
+  basis?: PriceBasis;
+}
+
+/** Why an item was priced as it was, kept for repricing and to see whether suggestions beat guesses. */
+export interface PriceBasis {
+  /** In divines, at the asking price's snapshot. */
+  suggested: number;
+  /** True when the suggestion was taken as it stood. */
+  accepted: boolean;
+  buildId: Id;
+  /** The build's name then: it may be renamed or removed since. */
+  build: string;
+  weightsId: Id;
+  score: number;
+  step: number;
+  /** The market readings it rests on (`LadderRung.id`). */
+  rungs: Id[];
 }
 
 /** A result as it stood before a later re-paste replaced it, with the grade it had then. */

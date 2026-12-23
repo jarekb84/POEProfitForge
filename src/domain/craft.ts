@@ -6,6 +6,7 @@
  */
 import type { Id, Timestamp } from "./common";
 import type { CurrencyName, FrozenMoney, Money } from "./money";
+import type { TradeQuery } from "./trade-query";
 
 /**
  * What a saved link is for. "base": a trade search used to buy bases (shown
@@ -73,8 +74,13 @@ export interface OutcomeTier {
   /** "2 prefixes + 2 suffixes + rarity" */
   name: string;
   tradeUrl?: string;
-  /** Last price seen on the market for this tier, frozen at observation time. */
-  observed?: { price: FrozenMoney; at: Timestamp };
+  /** True when `name` was written from the link; it follows the link until typed over. */
+  autoName?: boolean;
+  /**
+   * Last price seen on the market for this tier, frozen at observation
+   * time; `url` the link it was seen on, when recorded since links are read.
+   */
+  observed?: { price: FrozenMoney; at: Timestamp; url?: string };
   /** Grade score at or above which a result is suggested to be this tier. */
   minScore?: number;
   /** How many listings the trade search matched when last checked: market depth. */
@@ -112,6 +118,59 @@ export interface Build {
    * grade against it when their variant is bound to this build.
    */
   desiredMods?: DesiredModifier[];
+  /** What each modifier is worth to this build, from a weighted trade link. Optional and additive. */
+  weights?: BuildWeights;
+  /** Market readings for this build's scores, oldest first. Only ever appended to; also its price history. */
+  ladder?: LadderRung[];
+}
+
+/**
+ * A weighted trade search (Solved Exile writes one from a character) kept as
+ * what a build pays for. An item's score is the site's own weighted sum, so
+ * the two can be compared.
+ */
+export interface BuildWeights {
+  /** New whenever the weights change: a score only compares with others from the same ones. */
+  id: Id;
+  at: Timestamp;
+  /** The link as pasted. */
+  url: string;
+  /** The search it carries: the weights, and every condition it came with. */
+  query: TradeQuery;
+  /**
+   * Conditions switched on or off by hand, by key (pricing/conditions.ts).
+   * One not named here follows the default: a character's own needs are off.
+   */
+  conditions?: Record<string, boolean>;
+  /** The must-have modifier whose level sets the price more than its weight says. */
+  gate?: Gate;
+}
+
+/** "+1, +2 to projectile levels": below a step, an item sells in the step beneath's market. */
+export interface Gate {
+  /** Its trade id: "explicit.stat_1202301673". */
+  statId: string;
+  /** Ascending. */
+  steps: number[];
+}
+
+/** What the market asked, once, for this score or better. */
+export interface LadderRung {
+  id: Id;
+  at: Timestamp;
+  /** The `BuildWeights.id` its score was worked out with. */
+  weightsId: Id;
+  league: string;
+  /** The gate step the search required; 0 without one. */
+  step: number;
+  /** The least score the search asked for. */
+  score: number;
+  /** The third-cheapest listing: the first two are often mistakes or gone. */
+  price: FrozenMoney;
+  /** How many listings matched. */
+  listings?: number;
+  /** The cheapest listings when the results were pasted, cheapest first. */
+  seen?: Array<{ price: Money; sum?: number; listed: string }>;
 }
 
 export interface Craft {

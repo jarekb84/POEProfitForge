@@ -1,0 +1,140 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { BuildWeights } from "@/domain/craft";
+import { parseItemText } from "@/domain/item-text/parse";
+import { parseTradeResults } from "@/domain/item-text/trade-results";
+import type { ParsedItem } from "@/domain/item-text/types";
+import { activeGroups, type TradeQuery } from "@/domain/trade-query";
+import { knowledge } from "@/knowledge";
+import { decodeTradeLink } from "@/knowledge/trade-link";
+import { checkSearch, conditionsOf } from "./conditions";
+import { matchSearch } from "./match";
+import { scoreItem } from "./score";
+
+const LEVELS = "explicit.stat_1202301673";
+const PIERCE = "explicit.stat_2321178454";
+const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
+const page = parseTradeResults(readFileSync("src/test/fixtures/trade-results.txt", "utf8"));
+
+let weights: BuildWeights;
+beforeAll(async () => {
+  await knowledge.load();
+  const query = (await decodeTradeLink(link)) as TradeQuery;
+  weights = { id: "w", at: "", url: link, query, gate: { statId: LEVELS, steps: [1, 2] } };
+});
+
+/** Lines as an in-game copy marks them; the site's page doesn't say which are runes. */
+const item = (lines: string[], extra = ""): ParsedItem =>
+  parseItemText(
+    `Item Class: Gloves\nRarity: Rare\nX\nPolished Bracers\n--------\n${extra}Item Level: 81\n--------\n${lines
+      .map((l) => (/^(Bonded|Can roll)/.test(l) ? `${l} (rune)` : l))
+      .join("\n")}`,
+  );
+
+describe("an item's score", () => {
+  it("is the sum the trade site shows, on every listing of a real page", () => {
+    for (const l of page.listings) {
+      // Its first line is a corruption's or an implicit's, which the page can't tell us.
+      const lines = l.name === "Doom Nails" ? l.modifiers.slice(1) : l.modifiers;
+      expect(scoreItem(item(lines), weights).score, l.name).toBeCloseTo(l.sum as number, 0);
+    }
+  });
+
+  it("counts fractured and desecrated lines, never runes, enchants or implicits", () => {
+    const score = (line: string) => scoreItem(item([line]), weights).score;
+    expect(score("10% increased Attack Speed")).toBe(48);
+    expect(score("10% increased Attack Speed (fractured)")).toBe(48);
+    expect(score("10% increased Attack Speed (desecrated)")).toBe(48);
+    expect(score("10% increased Attack Speed (rune)")).toBe(0);
+    expect(score("10% increased Attack Speed (enchant)")).toBe(0);
+    expect(score("10% increased Attack Speed (implicit)")).toBe(0);
+    expect(score("10% reduced Attack Speed")).toBe(-48);
+  });
+
+  it("explains itself, and reads the gate step", () => {
+    const own = page.listings.find((l) => l.name === "Fate Talons");
+    const s = scoreItem(item(own?.modifiers ?? []), weights);
+    expect(s.step).toBe(1);
+    expect(s.parts[0]).toEqual({
+      ref: "# to Level of all Projectile Skills",
+      value: 1,
+      weight: 105,
+      points: 105,
+    });
+    expect(scoreItem(item(["10% increased Attack Speed"]), weights).step).toBe(0);
+  });
+});
+
+describe("the search a check opens", () => {
+  it("asks for the score and the gate step, without the character's own needs", () => {
+    const labels = conditionsOf(weights).map((c) => [c.key, c.on]);
+    expect(labels).toEqual([
+      ["type_filters.category", true],
+      ["type_filters.rarity", true],
+      ["equipment_filters.ev", false],
+      [`stat:1:${PIERCE}`, true],
+    ]);
+    const q = checkSearch(weights, 250, 2);
+    const groups = activeGroups(q);
+    expect(groups[0]).toMatchObject({ type: "weight", value: { min: 250 } });
+    expect(groups[0]?.value).not.toHaveProperty("max");
+    expect(groups.slice(1).flatMap((g) => g.filters)).toEqual([
+      expect.objectContaining({ id: PIERCE }),
+      { id: LEVELS, value: { min: 2 } },
+    ]);
+    expect(Object.keys(q.filters ?? {})).toEqual(["type_filters"]);
+  });
+
+  it("puts back a condition switched on by hand", () => {
+    const q = checkSearch({ ...weights, conditions: { "equipment_filters.ev": true } }, 100, 0);
+    expect(q.filters?.equipment_filters?.filters).toEqual({ ev: { min: 150 } });
+  });
+
+  it("drops a missing resistance the character's link asks for", () => {
+    const query: TradeQuery = {
+      stats: [
+        ...weights.query.stats.slice(0, 1),
+        { type: "and", filters: [{ id: "explicit.stat_3372524247", value: { min: 11 } }] },
+      ],
+    };
+    const character = { ...weights, query };
+    expect(conditionsOf(character)).toEqual([
+      { key: "stat:1:explicit.stat_3372524247", label: "fire res 11+", on: false },
+    ]);
+    expect(checkSearch(character, 100, 0).stats).toHaveLength(1);
+  });
+});
+
+describe("which saved searches an item turns up in", () => {
+  const gloves = () =>
+    item(
+      ["Adds 11 to 17 Physical Damage to Attacks", "+2 to Level of all Projectile Skills"],
+      "Evasion Rating: 170\n--------\n",
+    );
+  const search = (min: number, ev: number, extra: TradeQuery["stats"] = []): TradeQuery => ({
+    stats: [{ type: "and", filters: [{ id: LEVELS, value: { min } }] }, ...extra],
+    filters: { equipment_filters: { filters: { ev: { min: ev } } } },
+  });
+
+  it("checks modifiers and defences the way the site does", () => {
+    expect(matchSearch(gloves(), search(2, 200))).toBe("yes"); // 170 is 204 at 20% quality
+    expect(matchSearch(gloves(), search(2, 205))).toBe("no");
+    expect(matchSearch(gloves(), search(3, 0))).toBe("no");
+  });
+
+  it("counts, and says maybe when the site knows something the app can't", () => {
+    const count = (min: number) => [
+      {
+        type: "count",
+        value: { min },
+        filters: [{ id: "explicit.stat_3032590688" }, { id: "explicit.stat_681332047" }],
+      },
+    ];
+    expect(matchSearch(gloves(), search(1, 0, count(1)))).toBe("yes");
+    expect(matchSearch(gloves(), search(1, 0, count(2)))).toBe("no");
+    const unknown = [
+      { type: "and", filters: [{ id: "pseudo.pseudo_number_of_empty_affix_mods" }] },
+    ];
+    expect(matchSearch(gloves(), search(1, 0, unknown))).toBe("maybe");
+  });
+});
