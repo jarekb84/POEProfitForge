@@ -42,6 +42,8 @@
 | 2026-12-17 | [Restocking from what crafting used, and "worth a second look" by recency](prds/2026-12-17/restock-and-recent-second-looks.md) | implemented |
 | 2026-12-17 | [A faster pricing pass, a price check, time spent per phase, the variant you're working in](prds/2026-12-17/pricing-flow-price-check-and-time-spent.md) | implemented |
 | 2026-12-19 | [Inventory filters that follow the tab, a variant's base searches on its build, small fixes](prds/2026-12-19/filters-base-searches-and-small-fixes.md) | implemented |
+| 2026-12-22 | [Idea: pricing high-value items, and where AI can help](ideas/pricing-high-value-items.md) | idea |
+| 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | proposed |
 
 ## Living records
 
