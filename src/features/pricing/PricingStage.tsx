@@ -11,6 +11,7 @@ import { useKnowledge } from "@/knowledge/ready";
 import { Empty, Panel } from "@/ui/primitives";
 import { VirtualList } from "@/ui/VirtualList";
 import { PricingRow } from "./PricingRow";
+import { useBuildMarkets, useOwnForSale } from "./useBuildMarkets";
 import { type BuildGuide, buildGuides } from "./usePriceGuide";
 
 const itemKey = (r: PricedRow) => r.item.id;
@@ -31,20 +32,22 @@ export function PricingStage({
 }) {
   const ready = useKnowledge();
   const rates = useLatestSnapshot(batch.league)?.rates;
+  const markets = useBuildMarkets(craft, batch.league, rates);
+  const own = useOwnForSale();
   const weighted = craft.builds?.find((b) => b.weights);
   const rows = useMemo(() => {
     const now = Date.now();
     const scored = items.filter(itemActive).flatMap((item): PricedRow[] => {
       if (!item.result) return [];
       const builds =
-        ready && rates ? buildGuides(craft, item.result, batch.league, rates, now) : [];
+        ready && rates ? buildGuides(craft, item.result, markets, own, rates, now) : [];
       return [{ item, builds }];
     });
     // One build's scale for the order: scores of different builds don't compare.
     const rank = (r: PricedRow) =>
       r.builds.find((b) => b.build.id === weighted?.id)?.score ?? r.item.grade?.score ?? 0;
     return scored.sort((a, b) => rank(b) - rank(a));
-  }, [items, craft, batch.league, rates, ready, weighted?.id]);
+  }, [items, craft, markets, own, rates, ready, weighted?.id]);
 
   const isPriced = (r: PricedRow) => currentExpected(r.item) !== undefined;
   const priced = rows.filter(isPriced).length;

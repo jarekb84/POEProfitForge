@@ -1,11 +1,11 @@
 /**
  * The price to ask: under what buyers can already get at the item's score,
  * in a round number. A cut from the last ask when nothing newer is known.
- * Pure; the readings are ladder.ts's.
+ * Pure; what the market says is marketView.ts's.
  */
 import type { ExpectedPrice } from "@/domain/batch";
 import { DIVINE, denominationFor, type Money, type Rates, rateOf } from "@/domain/money";
-import type { LadderView } from "./ladder";
+import type { MarketView } from "./marketView";
 
 /** How far under the market's third-cheapest to list. */
 const UNDERCUT = 0.9;
@@ -13,9 +13,7 @@ const UNDERCUT = 0.9;
 export interface Suggestion {
   price: Money;
   divine: number;
-  /** What something better goes for, when it is more: the most this could be worth. */
-  upTo?: number;
-  /** The readings it rests on. */
+  /** The pages it rests on. */
   rungs: string[];
 }
 
@@ -36,19 +34,10 @@ function inDivines(m: Money, rates: Rates | undefined): number {
   return m.amount * ((rates && rateOf(rates, m.currency)) ?? 1);
 }
 
-export function suggestPrice(view: LadderView, rates: Rates | undefined): Suggestion | undefined {
+export function suggestPrice(view: MarketView, rates: Rates | undefined): Suggestion | undefined {
   if (!view.at) return undefined;
-  const at = view.at.price.divine;
-  const above = view.above?.price.divine;
-  // Something better for less: that is the price to beat, whatever this score's own reading says.
-  const capped = above !== undefined && above < at;
-  const price = roundPrice(Math.min(at, above ?? at) * UNDERCUT, rates);
-  return {
-    price,
-    divine: inDivines(price, rates),
-    upTo: above !== undefined && above > at ? above : undefined,
-    rungs: [view.at.id, ...(capped && view.above ? [view.above.id] : [])],
-  };
+  const price = roundPrice(view.at.divine * UNDERCUT, rates);
+  return { price, divine: inDivines(price, rates), rungs: [view.at.page.id] };
 }
 
 const HOUR = 3_600_000;

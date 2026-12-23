@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * Shared by the e2e tests: prices without the network, and an in-game
@@ -59,4 +59,38 @@ export async function pasteItem(page: Page, text: string) {
       new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }),
     );
   }, text);
+}
+
+/**
+ * A userscript on a page of its site, which is never contacted: `html` is
+ * served in its place. `act` clicks what copies; returns the clipboard.
+ */
+export async function runScript(
+  page: Page,
+  script: string,
+  url: string,
+  html: string,
+  act: (site: Page) => Promise<unknown>,
+): Promise<string> {
+  const site = await page.context().newPage();
+  await site.route("**/*", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: `<!doctype html><body>${html}</body>`,
+    }),
+  );
+  await site.goto(url);
+  await site.evaluate(() => navigator.clipboard.writeText(""));
+  await site.addScriptTag({ content: script });
+  await act(site);
+  const copied = await expectCopied(site);
+  await site.close();
+  return copied;
+}
+
+/** The scripts copy when they are done reading: wait for the text itself. */
+async function expectCopied(site: Page): Promise<string> {
+  const clipboard = () => site.evaluate(() => navigator.clipboard.readText());
+  await expect.poll(clipboard).toContain('{"profitForge"');
+  return clipboard();
 }

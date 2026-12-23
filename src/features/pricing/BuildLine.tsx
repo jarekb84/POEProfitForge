@@ -4,11 +4,11 @@ import { DIVINE, type Money } from "@/domain/money";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { encodeTradeLink } from "@/knowledge/trade-link";
 import { IconExternal } from "@/ui/icons";
-import { MoneyAsPaid, MoneyText } from "@/ui/money";
+import { MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
-import { CopyScriptButton } from "./CopyScriptButton";
 import { checkSearch } from "./conditions";
+import { checkScore } from "./marketView";
 import { partsText } from "./score";
 import type { BuildGuide } from "./usePriceGuide";
 
@@ -32,7 +32,7 @@ export function BuildLine({
   onPaste: () => void;
   onUse: (price: Money) => void;
 }) {
-  const { build, score, parts, view, suggestion, check } = guide;
+  const { build, score, site, parts, view, suggestion, check } = guide;
   const url = useCheckUrl(guide);
   // Nothing to suggest: Enter opens the check, once its link is ready.
   const checkLink = useRef<HTMLSpanElement>(null);
@@ -45,7 +45,11 @@ export function BuildLine({
       <span className="guide__name">{build.name}</span>
       <span
         className="guide__score"
-        title={parts.length === 0 ? "None of its modifiers count for this build" : partsText(parts)}
+        title={
+          parts.length === 0
+            ? "None of its modifiers count for this build"
+            : `${partsText(parts)}${site === score ? "" : `\n\nThe trade site's sum: ${site}`}`
+        }
       >
         <Pill tone={lead ? "gold" : "default"}>{score}</Pill>
       </span>
@@ -54,35 +58,38 @@ export function BuildLine({
           type="button"
           className={`btn btn--sm ${lead ? "btn--primary" : ""}`}
           onClick={() => onUse(suggestion.price)}
-          title="A tenth under the third-cheapest listing that scores at least as well"
+          title="A tenth under the third-cheapest listing that is as good by your weights"
         >
           Ask {suggestion.price.amount} <MoneyUnit money={suggestion.price} />
         </button>
-      )}
-      {suggestion?.upTo !== undefined && (
-        <span className="lrow__meta" title="What something better goes for">
-          better ones from <MoneyText divine={suggestion.upTo} />
-        </span>
       )}
       {reading ? (
         <span
           className={`lrow__meta ${view.at ? "" : "stale"}`}
           title={[
-            `Third-cheapest scoring ${reading.score} or more${reading.listings ? `, of ${reading.listings} listed` : ""}`,
-            ...(reading.seen ?? []).map(
-              (s) =>
-                `${s.price.amount} ${s.price.currency}${s.sum === undefined ? "" : `, scoring ${s.sum}`}, listed ${s.listed}`,
+            `As good by your weights (${checkScore(score)} or more), cheapest first:`,
+            ...reading.offers.map(
+              (o) =>
+                `${o.listing.price?.amount} ${o.listing.price?.currency}, scoring ${o.score}, listed ${o.listing.listed}`,
             ),
           ].join("\n")}
         >
-          {view.at ? "market" : "was"} <MoneyAsPaid money={reading.price} /> at {reading.score}+ ·{" "}
-          {relativeTime(reading.at)}
+          {view.at ? "market" : "was"} <MoneyText divine={reading.divine} /> for {checkScore(score)}
+          + · {relativeTime(reading.page.at)}
           {!view.at && ", check again"}
+        </span>
+      ) : view.over ? (
+        <span
+          className="lrow__meta"
+          title="Load more results on the trade page and copy it again, or check for a higher sum"
+        >
+          {view.over.found || "none"} of those up to <MoneyText divine={view.over.divine} />{" "}
+          {view.over.found === 1 ? "is" : "are"} as good: too few to price it
         </span>
       ) : (
         score > 0 && <span className="lrow__meta">no price near this score yet</span>
       )}
-      {score > 0 && (
+      {check > 0 && (
         <span className="guide__check">
           {url && (
             <span
@@ -94,13 +101,12 @@ export function BuildLine({
               <LeagueLink
                 url={url}
                 className={`btn btn--sm ${suggestion ? "btn--ghost" : ""}`}
-                title={`Everything scoring ${check} or more, cheapest first. Run the script there, or select and copy the results; then paste them here`}
+                title={`Everything the site sums to ${check} or more, cheapest first. Copy it there with the Profit Forge button (Settings, Scripts), then paste it here`}
               >
                 <IconExternal /> Check {check}+
               </LeagueLink>
             </span>
           )}
-          <CopyScriptButton />
           <button
             type="button"
             className="btn btn--sm"
@@ -116,7 +122,7 @@ export function BuildLine({
 }
 
 /** The build's search at this item's score; ready a moment after the row opens. */
-function useCheckUrl({ weights, check, defences }: BuildGuide): string | undefined {
+function useCheckUrl({ build: { weights }, check, defences }: BuildGuide): string | undefined {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let live = true;

@@ -1,7 +1,6 @@
-// A build's weights and the market readings taken with them. Both live on the build, in the craft's record.
+// A build's weights, taken from a weighted trade link. They live on the build, in the craft's record.
 import { newId, now } from "@/db/ids";
-import { db } from "@/db/schema";
-import type { BuildWeights, LadderRung } from "@/domain/craft";
+import type { BuildWeights } from "@/domain/craft";
 import type { TradeQuery } from "@/domain/trade-query";
 import { updateBuild } from "@/features/builds/build.repo";
 import { knowledge } from "@/knowledge";
@@ -13,8 +12,8 @@ export type WeightsProblem = "unreadable" | "no weights";
 
 /**
  * Takes the weights out of a weighted trade link. The same weights again
- * (only conditions changed) keep their id, so readings taken with them still
- * count; new ones start a new ladder, since their scores are on another scale.
+ * (only conditions changed) keep their id, so pages read with them still
+ * speak for its items; new ones start afresh, since their sums are on another scale.
  */
 export async function setBuildWeights(
   craftId: string,
@@ -49,7 +48,7 @@ function weightsKey(query: TradeQuery): string {
     .join("|");
 }
 
-/** Switches a condition; the weights and their readings stay. */
+/** Switches a condition; the weights and the pages read with them stay. */
 export async function patchBuildWeights(
   craftId: string,
   buildId: string,
@@ -60,28 +59,7 @@ export async function patchBuildWeights(
   );
 }
 
-/** The build stops being priced by weights; its readings stay with it. */
+/** The build stops being priced by weights; its pages stay. */
 export async function removeBuildWeights(craftId: string, buildId: string): Promise<void> {
   await updateBuild(craftId, buildId, ({ weights: _, ...b }) => b);
-}
-
-export async function addRung(
-  craftId: string,
-  buildId: string,
-  rung: Omit<LadderRung, "id" | "at">,
-): Promise<string> {
-  const added: LadderRung = { ...rung, id: newId(), at: now() };
-  await updateBuild(craftId, buildId, (b) => ({ ...b, ladder: [...(b.ladder ?? []), added] }));
-  return added.id;
-}
-
-/** Takes back a reading, and the page it was read from: a mistyped price, or results from the wrong search. */
-export async function removeRung(craftId: string, buildId: string, rungId: string): Promise<void> {
-  await db.transaction("rw", [db.crafts, db.marketPages], async () => {
-    await updateBuild(craftId, buildId, (b) => ({
-      ...b,
-      ladder: (b.ladder ?? []).filter((r) => r.id !== rungId),
-    }));
-    await db.marketPages.delete(rungId);
-  });
 }

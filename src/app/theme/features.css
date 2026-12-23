@@ -24,9 +24,6 @@
   margin-left: 3px;
   font-size: 0.8em;
 }
-.table td.notes .dim {
-  font-style: italic;
-}
 
 /* Sales: orb icons over the three amount columns, aligned to the row actions. */
 .sale-head {

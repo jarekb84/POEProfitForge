@@ -13,12 +13,8 @@ import {
 } from "@/domain/item-text/types";
 import { ClassMark, ClassPicker } from "@/features/grading/ClassPicker";
 import { rollPosition } from "@/features/grading/grade";
-import {
-  type ItemPoints,
-  pointsOf,
-  type WeightedBuild,
-  worthShowing,
-} from "@/features/pricing/points";
+import { type ItemPoints, pointsOf, worthShowing } from "@/features/pricing/points";
+import type { WeightedBuild } from "@/features/pricing/score";
 import { IconCopy } from "@/ui/icons";
 import { AffixTag, type LineSlot, Pill, SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
@@ -243,7 +239,7 @@ export function ItemDetail({
   /** When given, an unlisted line can be filed on the wish list from here. */
   onTag?: TagModifier;
 }) {
-  const points = build && pointsOf(item, build.weights);
+  const points = build && pointsOf(item, build);
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {

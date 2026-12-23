@@ -1,40 +1,39 @@
-// What else a buyer could have, under a build's price line: how many beat the item, and the plot of them all.
-import { useState } from "react";
+// What else a buyer could have, under a build's price line: how many beat the item, then all of them as a plot or a table.
+import { useMemo, useState } from "react";
 import type { ParsedItem } from "@/domain/item-text/types";
-import type { Rates } from "@/domain/money";
 import { MoneyText } from "@/ui/money";
-import { betterForLess, rivals } from "./compete";
+import { ListingsTable } from "./ListingsTable";
 import { MarketPlot } from "./MarketPlot";
-import { useRecentPages } from "./market.repo";
+import { betterForLess, competing } from "./offers";
 import type { BuildGuide } from "./usePriceGuide";
+
+/** Listed longer ago than this, a page no longer says what is for sale. */
+const SHOWN_HOURS = 24;
+
+type View = "plot" | "table";
 
 export function Competition({
   guide,
-  league,
-  rates,
   own,
   ask,
   startOpen,
 }: {
   guide: BuildGuide;
-  league: string;
-  rates: Rates;
   /** The user's own items for sale: never their own competition. */
-  own: ParsedItem[];
+  own: readonly ParsedItem[];
   /** In divines. */
   ask?: number;
   startOpen: boolean;
 }) {
-  const [open, setOpen] = useState(startOpen);
-  const pages = useRecentPages(guide.build.id);
-  const all = rivals(pages ?? [], {
-    weightsId: guide.weights.id,
-    league,
-    rates,
-    defences: guide.defences,
-    own,
-    now: Date.now(),
-  });
+  const [view, setView] = useState<View | undefined>(startOpen ? "plot" : undefined);
+  const { offers, defences } = guide;
+  const all = useMemo(() => {
+    const since = new Date(Date.now() - SHOWN_HOURS * 3_600_000).toISOString();
+    return competing(
+      offers.filter((o) => o.page.at >= since),
+      { defences, own },
+    );
+  }, [offers, defences, own]);
   if (all.length === 0) return null;
   const better = betterForLess(all, guide.score, ask ?? Infinity);
   const cheapest = Math.min(...better.map((r) => r.divine));
@@ -56,16 +55,20 @@ export function Competition({
             </>
           )}
         </span>
-        <button
-          type="button"
-          className="btn btn--ghost btn--sm"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? "Hide plot" : "Plot"}
-        </button>
+        {(["plot", "table"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={`btn btn--sm ${view === v ? "" : "btn--ghost"}`}
+            aria-expanded={view === v}
+            onClick={() => setView((now) => (now === v ? undefined : v))}
+          >
+            {v === "plot" ? "Plot" : "Table"}
+          </button>
+        ))}
       </div>
-      {open && <MarketPlot rivals={all} score={guide.score} ask={ask} />}
+      {view === "plot" && <MarketPlot offers={all} item={guide.score} ask={ask} />}
+      {view === "table" && <ListingsTable offers={all} item={guide.score} />}
     </div>
   );
 }

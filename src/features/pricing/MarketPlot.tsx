@@ -1,9 +1,9 @@
-// The competition as dots: score across, price up (each step a multiple), the item's own score and ask as lines.
+// Listings as dots: score across, price up (each step a multiple); an item's own score and ask as lines, own sales in green.
 import { useRef, useState } from "react";
 import { MoneyText } from "@/ui/money";
 import { durationText } from "@/ui/time";
 import { useWidth } from "@/ui/useWidth";
-import type { Rival } from "./compete";
+import type { Offer } from "./offers";
 
 const HEIGHT = 210;
 const PAD = { top: 16, right: 12, bottom: 24, left: 40 };
@@ -17,7 +17,7 @@ const FADE: Array<[hours: number, opacity: number]> = [
 ];
 const FAINTEST = 0.3;
 
-const opacityOf = (r: Rival) =>
+const opacityOf = (r: Offer) =>
   r.hours === undefined ? 1 : (FADE.find(([h]) => (r.hours ?? 0) <= h)?.[1] ?? FAINTEST);
 
 /** Whole, round steps: about six ticks between `lo` and `hi`. */
@@ -31,30 +31,34 @@ function scoreTicks(lo: number, hi: number): number[] {
 }
 
 export function MarketPlot({
-  rivals,
-  score,
+  offers: rivals,
+  item: score,
   ask,
+  sold = [],
 }: {
-  rivals: Rival[];
-  /** The item's own. */
-  score: number;
+  offers: readonly Offer[];
+  /** The score of the item being priced, if one is. */
+  item?: number;
   /** Its asking price in divines, once it has one. */
   ask?: number;
+  /** The user's own sales, to see the asks against. */
+  sold?: ReadonlyArray<{ id: string; name: string; score: number; divine: number }>;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box);
-  const [hover, setHover] = useState<Rival>();
-  const sums = [...rivals.map((r) => r.score), score];
+  const [hover, setHover] = useState<Offer>();
+  const sums = [...rivals, ...sold].map((r) => r.score).concat(score ?? []);
   const pad = Math.max(4, (Math.max(...sums) - Math.min(...sums)) * 0.05);
   const lo = Math.min(...sums) - pad;
   const hi = Math.max(...sums) + pad;
-  const prices = [...rivals.map((r) => r.divine), ...(ask ? [ask] : [])];
+  const prices = [...rivals, ...sold].map((r) => r.divine).concat(ask || []);
   const bottom = Math.log(Math.min(...prices) / 1.25);
   const top = Math.log(Math.max(...prices) * 1.25);
   const x = (s: number) => PAD.left + ((s - lo) / (hi - lo)) * (width - PAD.left - PAD.right);
   const y = (d: number) =>
     PAD.top + ((top - Math.log(d)) / (top - bottom)) * (HEIGHT - PAD.top - PAD.bottom);
-  const beats = (r: Rival) => r.score >= score && (ask === undefined || r.divine < ask);
+  const beats = (r: Offer) =>
+    score !== undefined && r.score >= score && (ask === undefined || r.divine < ask);
 
   // Nearest dot within 24px: no need to land on one.
   const nearest = (px: number, py: number) => {
@@ -62,7 +66,7 @@ export function MarketPlot({
     const best = by.sort((a, b) => a.d - b.d)[0];
     setHover(best && best.d <= 24 ? best.r : undefined);
   };
-  const label = `${rivals.length} listings by score and price; this item scores ${score}`;
+  const label = `${rivals.length} listings by score and price${score === undefined ? "" : `; this item scores ${score}`}`;
   return (
     <div ref={box} className="market-plot">
       {width > 0 && (
@@ -96,16 +100,20 @@ export function MarketPlot({
               {t}
             </text>
           ))}
-          <line
-            className="market-plot__own"
-            x1={x(score)}
-            x2={x(score)}
-            y1={PAD.top}
-            y2={HEIGHT - PAD.bottom}
-          />
-          <text x={x(score)} y={10} textAnchor="middle" className="market-plot__label">
-            this item {score}
-          </text>
+          {score !== undefined && (
+            <>
+              <line
+                className="market-plot__own"
+                x1={x(score)}
+                x2={x(score)}
+                y1={PAD.top}
+                y2={HEIGHT - PAD.bottom}
+              />
+              <text x={x(score)} y={10} textAnchor="middle" className="market-plot__label">
+                this item {score}
+              </text>
+            </>
+          )}
           {ask !== undefined && (
             <>
               <line
@@ -127,7 +135,7 @@ export function MarketPlot({
           )}
           {rivals.map((r) => (
             <circle
-              key={`${r.listing.name}|${r.score}|${r.divine}`}
+              key={r.key}
               cx={x(r.score)}
               cy={y(r.divine)}
               r={hover === r ? 6 : 4.5}
@@ -136,6 +144,22 @@ export function MarketPlot({
               stroke="var(--bg-2)"
               strokeWidth={1.5}
             />
+          ))}
+          {sold.map((s) => (
+            <circle
+              key={s.id}
+              className="market-plot__sold"
+              cx={x(s.score)}
+              cy={y(s.divine)}
+              r={4}
+              fill="none"
+              stroke="var(--gain)"
+              strokeWidth={2}
+            >
+              <title>
+                {s.name}, scoring {s.score}: sold
+              </title>
+            </circle>
           ))}
         </svg>
       )}
@@ -173,14 +197,22 @@ export function MarketPlot({
         </div>
       )}
       <div className="market-plot__legend">
-        <span>
-          <i style={{ background: "var(--gold-bright)" }} />
-          as good or better{ask !== undefined && ", for less"}
-        </span>
+        {score !== undefined && (
+          <span>
+            <i style={{ background: "var(--gold-bright)" }} />
+            as good or better{ask !== undefined && ", for less"}
+          </span>
+        )}
         <span>
           <i style={{ background: "var(--text-muted)" }} />
-          the rest
+          {score === undefined ? "for sale" : "the rest"}
         </span>
+        {sold.length > 0 && (
+          <span>
+            <i style={{ border: "2px solid var(--gain)" }} />
+            you sold
+          </span>
+        )}
         <span>fainter: listed over a day, over three</span>
       </div>
     </div>

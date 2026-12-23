@@ -1,4 +1,4 @@
-// Settings: league and prices, backup, grading weights, projections, about.
+// Settings: league and prices, backup, browser scripts, grading weights, projections, about.
 import { useState } from "react";
 import { backupFileName, exportBackup, importBackup, resetAllData } from "@/db/backup";
 import { db } from "@/db/schema";
@@ -13,6 +13,7 @@ import { PageTitle, Panel } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { GradingWeightsPanel } from "./GradingWeightsPanel";
 import { ProjectionsPanel } from "./ProjectionsPanel";
+import { ScriptsPanel } from "./ScriptsPanel";
 
 /** The modifier list is the file that follows game patches. */
 const MODIFIER_DATA_COMMIT = VERSION.files["renderer/public/data/en/stats.ndjson"];
@@ -24,7 +25,7 @@ export function SettingsPage() {
 
   const doExport = async () => {
     const file = await exportBackup(db);
-    const blob = new Blob([JSON.stringify(file, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(file)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -111,6 +112,8 @@ export function SettingsPage() {
           </div>
         </Panel>
       </div>
+
+      <ScriptsPanel />
 
       <GradingWeightsPanel />
 

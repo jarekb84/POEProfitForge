@@ -1,5 +1,5 @@
 /**
- * The results page as pricing/page-script.js copies it: the same listings as
+ * The results page as public/scripts/trade.user.js copies it: the same listings as
  * the copied text, plus what the text loses (each modifier's kind and tier,
  * the league, the site's own order). Comes off the clipboard, so every field
  * is checked.
@@ -40,6 +40,7 @@ export function parseTradePage(text: string): TradeResults {
   return {
     total: num(page.total),
     league: str(page.league),
+    url: str(page.url),
     byPrice: typeof page.byPrice === "boolean" ? page.byPrice : undefined,
     listings: list(page.listings).flatMap(readListing),
   };

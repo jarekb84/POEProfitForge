@@ -12,17 +12,14 @@ import type { MarketPage } from "@/domain/market";
 import type { TradeQuery } from "@/domain/trade-query";
 import { knowledge } from "@/knowledge";
 import { decodeTradeLink } from "@/knowledge/trade-link";
-import { betterForLess, listedHours, rivals } from "./compete";
 import { defencesOf, leastDefences, speaksFor } from "./defences";
-import { type MarketQuery, readMarket } from "./market";
+import { betterForLess, competing, listedHours, offersOf } from "./offers";
+import { type PageQuery, readPage } from "./readPage";
 
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
 const results = parseTradeResults(readFileSync("src/test/fixtures/trade-results.txt", "utf8"));
 const rates = { "Divine Orb": 1, "Chaos Orb": 0.02 };
 const mine = { name: "Fate Talons", baseType: "Polished Bracers" } as ParsedItem;
-const cheapestFirst = [...results.listings].sort(
-  (a, b) => (a.price?.amount ?? 0) - (b.price?.amount ?? 0),
-);
 
 let weights: BuildWeights;
 beforeAll(async () => {
@@ -30,54 +27,69 @@ beforeAll(async () => {
   weights = { id: "w", at: "", url: link, query: (await decodeTradeLink(link)) as TradeQuery };
 });
 
-const read = (page: TradeResults, over: Partial<MarketQuery> = {}) => {
-  const r = readMarket(page, { rates, weights, league: "L", minScore: 240, own: [], ...over });
+const read = (page: TradeResults, over: Partial<PageQuery> = {}) => {
+  const r = readPage(page, {
+    rates,
+    scale: { weights },
+    league: "L",
+    item: mine,
+    asked: 240,
+    own: [mine],
+    ...over,
+  });
   if ("problem" in r) throw new Error(r.problem);
   return r;
 };
 
-describe("a copied results page as a reading", () => {
-  it("takes the third-cheapest, whatever order the page was in, leaving out the user's own", () => {
-    const r = read(results, { own: [mine] });
-    expect(r.price).toEqual({ amount: 19, currency: "Divine Orb" });
-    expect(r.listings).toBe(15);
-    expect(r.seen.map((s) => s.price.amount)).toEqual([14, 17, 19, 20, 22]);
-    expect(r.own[0]?.sum).toBe(255);
+describe("a copied results page", () => {
+  it("is kept whole, its prices frozen, the user's own told apart", () => {
+    const { page, own } = read(results);
+    expect(page).toMatchObject({ weightsId: "w", asked: 240, total: 16, cheapest: true });
+    expect(page.listings).toHaveLength(16);
+    expect(page.listings.every((l) => (l.divine ?? 0) > 0)).toBe(true);
+    expect(own[0]?.sum).toBe(255);
   });
 
-  it("gives no price from part of a page unless it is the cheapest part", () => {
-    expect(read({ ...results, total: 40 }).price).toBeUndefined();
-    expect(read({ ...results, total: 40 }).note).toContain("sort by price");
-    expect(read({ total: 40, listings: cheapestFirst }).price?.amount).toBe(19);
+  it("counts as the cheapest only when it is, by the site's order of currencies", () => {
+    expect(read({ ...results, total: 40 }).page.cheapest).toBe(false);
+    expect(read({ ...results, total: 40, byPrice: true }).page.cheapest).toBe(true);
     // The site puts 48 chaos before 0.9 div; by our rates it is a little dearer. Still in order.
-    const [first, second, third] = cheapestFirst;
-    const mixed = [
+    const [first, second] = results.listings;
+    const listings = [
       { ...first, price: { amount: 48, currency: "Chaos Orb" } },
       { ...second, price: { amount: 0.9, currency: "Divine Orb" } },
-      { ...third, price: { amount: 2, currency: "Divine Orb" } },
     ] as typeof results.listings;
-    expect(read({ total: 40, listings: mixed }).price?.amount).toBe(2);
+    expect(read({ total: 40, listings }).page.cheapest).toBe(true);
   });
 
-  it("counts only what competes: the score, and the defences when they matter", () => {
-    const evasion = (ev: number) => read(results, { defences: { ev } });
-    expect(evasion(230).listings).toBeLessThan(16);
-    expect(evasion(5000).price).toBeUndefined();
-    expect(evasion(5000).listings).toBe(0);
-    expect(read(results, { minScore: 270 }).seen.every((s) => (s.sum ?? 0) >= 269)).toBe(true);
+  it("says what its search asked for when it carries it", () => {
+    const query: TradeQuery = {
+      ...weights.query,
+      stats: weights.query.stats.map((g) =>
+        g.type.startsWith("weight") ? { ...g, value: { min: 310 } } : g,
+      ),
+      filters: {
+        equipment_filters: { filters: { ev: { min: 120 } } },
+        trade_filters: { filters: { price: { max: 30, option: "divine" } } },
+      },
+    };
+    const { page } = read(results, { query });
+    expect(page).toMatchObject({ asked: 310, defences: { ev: 120 }, capped: true });
   });
 
-  it("refuses another league's page, and one whose sums aren't this build's", () => {
+  it("refuses another league's page and another kind of item; another search's sums aren't trusted", () => {
     const [l] = results.listings;
     const line = { text: "+2 to Level of all Projectile Skills", kind: "explicit" as const };
-    const page = (sum: number, league = "L"): TradeResults => ({
+    const page = (sum: number | undefined, league = "L", base = "Grand Bracers"): TradeResults => ({
       league,
-      listings: l ? [{ ...l, sum, modifiers: [line] }] : [],
+      listings: l ? [{ ...l, base, sum, modifiers: [line] }] : [],
     });
-    expect(read(page(210), { minScore: 200 }).price).toBeDefined();
+    expect(read(page(210)).page.weightsId).toBe("w");
+    expect(read(page(340)).page.weightsId).toBeUndefined();
+    expect(read(page(undefined)).page.weightsId).toBeUndefined();
     expect(() => read(page(210, "Standard"))).toThrow("Standard");
-    expect(() => read(page(340))).toThrow("other weights");
-    expect(() => read({ listings: l ? [{ ...l, sum: undefined }] : [] })).toThrow("No sums");
+    expect(() => read(page(210, "L", "Topaz Ring"))).toThrow("Ring");
+    expect(() => read({ listings: l ? [{ ...l, sum: undefined }] : [] })).toThrow("no sums");
   });
 });
 
@@ -114,11 +126,10 @@ describe("what else is for sale", () => {
     ...over,
   });
   const seen = (pages: MarketPage[]) =>
-    rivals(pages, { weightsId: "w", league: "L", rates, own: [mine], now });
+    competing(offersOf(pages, { weights }, { league: "L", rates, now }), { own: [mine] });
 
   it("is every recent listing once, never the user's own", () => {
     expect(seen([page(1), page(3)])).toHaveLength(15);
-    expect(seen([page(25)])).toEqual([]);
     expect(seen([page(1, { weightsId: "old" }), page(1, { league: "Other" })])).toEqual([]);
     // Listed 2 hours before the page was read, 3 hours ago.
     expect(seen([page(3)]).find((r) => r.listing.name === "Glyph Grip")?.hours).toBe(5);

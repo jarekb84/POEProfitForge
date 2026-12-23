@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { mockPrices, pasteItem } from "./support";
+import { mockPrices, pasteItem, runScript } from "./support";
 
 /**
  * Pricing a batch by weights: a weighted link gives a build its weights; the
@@ -12,6 +12,7 @@ import { mockPrices, pasteItem } from "./support";
 const shot = process.env.PRICING_SHOTS;
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
 const row = readFileSync("src/test/fixtures/trade-row.txt", "utf8");
+const script = readFileSync("public/scripts/trade.user.js", "utf8");
 
 const gloves = (name: string, lines: string[]) => `Item Class: Gloves
 Rarity: Rare
@@ -137,10 +138,9 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
     "href",
     /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Standard\/H4sI/,
   );
-  await open.getByRole("button", { name: "Script" }).click();
-  const script = await page.evaluate(() => navigator.clipboard.readText());
 
-  // The script is no results page; the copied results are, one button from a suggestion.
+  // Anything else on the clipboard is no results page; copied results are, one button from a suggestion.
+  await page.evaluate(() => navigator.clipboard.writeText("something else"));
   await open.getByRole("button", { name: "Paste results" }).click();
   await expect(page.locator(".toast--error")).toContainText("No trade results");
   const results = (total: number, seen: Array<[sum: number, div: number]>) =>
@@ -201,20 +201,16 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
     { price: { amount: 18 }, basis: { suggested: 18, accepted: true } },
   ]);
 
-  // The trade page's script, on a listing as the site draws it: what it copies is read the same way.
-  const trade = await page.context().newPage();
-  await trade.setContent(
+  // The trade page's script, on a listing as the site draws it: what its button copies is read the same way.
+  const copied = await runScript(
+    page,
+    script,
+    "https://trade.test/trade2/search/poe2/Standard/abc",
     `<div>Showing 100 results (927 matched)</div><div class="resultset">${row}</div>`,
+    (site) => site.getByRole("button", { name: "Copy for Profit Forge" }).click(),
   );
-  const copied = await trade.evaluate((script) => {
-    let text = "";
-    Object.assign(window, { copy: (t: string) => (text = t) });
-    // biome-ignore lint/security/noGlobalEval: the script is run as the console would run it
-    window.eval(script);
-    return text;
-  }, script);
-  await trade.close();
   expect(JSON.parse(copied)).toMatchObject({
+    league: "Standard",
     total: 927,
     byPrice: true,
     listings: [
@@ -240,6 +236,15 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await expect(open).toContainText("Best Grip");
   await pasteItem(page, copied);
   await expect(open).toContainText("1 of 8 seen score 258 or more for less than your 18");
+
+  // Why each listing scores what it does: the same ones as a table, capped by price.
+  await open.getByRole("button", { name: "Table" }).click();
+  await expect(open.locator(".listings__row")).toHaveCount(8);
+  await open.locator(".listings__row", { hasText: "Maelström Talons" }).click();
+  await expect(open.locator(".listings")).toContainText("2 × 105");
+  await open.locator(".listings input").fill("5");
+  await page.keyboard.press("Enter");
+  await expect(open.locator(".listings__row")).toHaveCount(2);
   if (shot) await page.screenshot({ path: `${shot}/4-script.png`, fullPage: true });
 
   await page.getByRole("button", { name: "Close batch" }).click();

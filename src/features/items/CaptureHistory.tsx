@@ -9,12 +9,8 @@ import {
 } from "@/domain/item-text/types";
 import { type GradeRules, gradeItem, rollPosition } from "@/features/grading/grade";
 import { useGradingWeights } from "@/features/grading/weights.repo";
-import {
-  type ItemPoints,
-  pointsOf,
-  type WeightedBuild,
-  worthShowing,
-} from "@/features/pricing/points";
+import { type ItemPoints, pointsOf, worthShowing } from "@/features/pricing/points";
+import type { WeightedBuild } from "@/features/pricing/score";
 import { IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { AffixTag, SlotPill } from "@/ui/primitives";
@@ -78,7 +74,7 @@ export function CaptureHistory({
       const mod = m.landedAffix === "implicit" ? undefined : p.modifiers[m.modifierIndex];
       if (mod) matches.set(mod, m);
     }
-    return { matches, points: build && pointsOf(p, build.weights) };
+    return { matches, points: build && pointsOf(p, build) };
   };
   const baseMarks = marksOn(item.base, baseGrade);
   const baseMods = realModifiers(item.base);

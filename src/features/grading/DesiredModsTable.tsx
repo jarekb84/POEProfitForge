@@ -1,7 +1,9 @@
-// The wish-list table: modifier, affix, build %, class, notes. Keyboard-first.
+// The wish-list table: modifier, affix, build %, class, who it helps. Keyboard-first.
 import type { DesiredModifier } from "@/domain/craft";
+import { UsePicker } from "@/features/worth/UsePicker";
+import { useModifierUses } from "@/features/worth/uses";
 import { IconX } from "@/ui/icons";
-import { InlineText, moveFocusInColumn, NumberField } from "@/ui/inputs";
+import { moveFocusInColumn, NumberField } from "@/ui/inputs";
 import { InfoTip, Pill } from "@/ui/primitives";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { ClassPicker } from "./ClassPicker";
@@ -49,6 +51,7 @@ export function DesiredModsTable({
   onTabOut: () => void;
 }) {
   const { sorted, sort, toggle } = useSort(mods, SORTERS);
+  const { usesOf, setUses } = useModifierUses();
   const head = { sort, onSort: toggle };
 
   return (
@@ -58,7 +61,7 @@ export function DesiredModsTable({
         <col style={{ width: 90 }} />
         <col style={{ width: 110 }} />
         <col style={{ width: 120 }} />
-        <col style={{ width: "30%" }} />
+        <col style={{ width: 110 }} />
         <col style={{ width: 40 }} />
       </colgroup>
       <thead>
@@ -78,14 +81,17 @@ export function DesiredModsTable({
             <SortHeader label="Class" column="class" {...head} />
             <InfoTip text="Premium: what you go out of your way for — several together make the item. Good: many builds use it. Filler: attributes, tolerated. Trash: adds nothing. The tier it lands at walks a class down: a T3 premium counts as good, a T5 good as filler." />
           </th>
-          <th>Notes</th>
+          <th>
+            For
+            <InfoTip text="Who it helps: attacks, spells, minions. Guessed from the wording; click a letter to correct it, once for every craft." />
+          </th>
           <th />
         </tr>
       </thead>
       <tbody onKeyDown={moveFocusInColumn}>
         {sorted.map((m) => (
           <tr key={m.id} className={m.class === "trash" ? "dim" : undefined}>
-            <td className="mod">
+            <td className="mod" title={m.notes || undefined}>
               {m.template}
               {!m.statRef && (
                 <span
@@ -134,12 +140,10 @@ export function DesiredModsTable({
             <td>
               <ClassPicker value={m.class} onChange={(cls) => onPatch(m.id, { class: cls })} />
             </td>
-            <td className="notes">
-              <InlineText
-                value={m.notes ?? ""}
-                placeholder="add note"
-                className="subtle"
-                onCommit={(notes) => onPatch(m.id, { notes })}
+            <td>
+              <UsePicker
+                uses={usesOf(m.statRef ?? m.template)}
+                onChange={(uses) => setUses(m.statRef ?? m.template, uses)}
               />
             </td>
             <td>

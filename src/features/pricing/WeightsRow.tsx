@@ -1,18 +1,17 @@
-// A build's weights on the Builds tab: the link they come from, what each modifier is worth, the conditions, the readings so far.
+// A build's weights on the Builds tab: the link they come from, what each modifier is worth, the conditions.
 import { useState } from "react";
 import type { Build, BuildWeights } from "@/domain/craft";
 import { TIER_COLUMNS } from "@/features/builds/searchReading";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { useKnowledge } from "@/knowledge/ready";
-import { statName } from "@/knowledge/trade-describe";
+import { weightName } from "@/knowledge/trade-describe";
 import { IconExternal, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
-import { MoneyAsPaid } from "@/ui/money";
-import { relativeTime, shortDate } from "@/ui/time";
+import { shortDate } from "@/ui/time";
 import { useGuarded, useToast } from "@/ui/toast";
 import { conditionsOf } from "./conditions";
 import { weightGroup } from "./score";
-import { patchBuildWeights, removeBuildWeights, removeRung, setBuildWeights } from "./weights.repo";
+import { patchBuildWeights, removeBuildWeights, setBuildWeights } from "./weights.repo";
 
 const PROBLEMS = {
   unreadable:
@@ -23,8 +22,6 @@ const PROBLEMS = {
 
 /** Heaviest modifiers shown before "all". */
 const TOP = 8;
-/** Newest readings shown. */
-const READINGS = 8;
 
 export function WeightsRow({ craftId, build }: { craftId: string; build: Build }) {
   const ready = useKnowledge();
@@ -83,7 +80,7 @@ function LinkInput({ craftId, build }: { craftId: string; build: Build }) {
           <span className="lrow__meta">added {shortDate(build.weights.at)}</span>
           <ConfirmButton
             className="btn btn--ghost btn--sm btn--icon btn--danger"
-            title="Remove these weights; the readings taken with them stay"
+            title="Remove these weights; the pages read with them stay"
             confirmText="Remove?"
             onConfirm={() => removeBuildWeights(craftId, build.id)}
           >
@@ -109,18 +106,20 @@ function Weights({
     (a, b) => (b.value?.weight ?? 0) - (a.value?.weight ?? 0),
   );
   const conditions = conditionsOf(weights);
-  const readings = (build.ladder ?? []).filter((r) => r.weightsId === weights.id).reverse();
   const patch = (p: Parameters<typeof patchBuildWeights>[2]) =>
     void patchBuildWeights(craftId, build.id, p);
   return (
     <div className="weights__cols">
       <div>
-        <div className="label mb" title="Points for each 1 of the modifier's value">
+        <div
+          className="label mb"
+          title="Points for each 1 of the modifier's value, as the link has them. Yours are on the Modifiers tab."
+        >
           Weights
         </div>
         {(all ? mods : mods.slice(0, TOP)).map((f) => (
           <div key={f.id} className="weights__mod" title={f.id}>
-            <span className="num">{f.value?.weight ?? 0}</span> {statName(f.id)}
+            <span className="num">{f.value?.weight ?? 0}</span> {weightName(f.id)}
           </div>
         ))}
         {mods.length > TOP && (
@@ -157,29 +156,6 @@ function Weights({
             </span>
           </div>
         )}
-      </div>
-      <div>
-        <div className="label mb" title="What the market asked for a score or better, newest first">
-          Price readings
-        </div>
-        {readings.length === 0 && (
-          <div className="dim">None yet. Each check while pricing adds one.</div>
-        )}
-        {readings.slice(0, READINGS).map((r) => (
-          <div key={r.id} className="row weights__rung">
-            <span className="num">{r.score}+</span>
-            <MoneyAsPaid money={r.price} />
-            <span className="lrow__meta">{relativeTime(r.at)}</span>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm btn--icon"
-              title="Take this reading back"
-              onClick={() => removeRung(craftId, build.id, r.id)}
-            >
-              <IconX />
-            </button>
-          </div>
-        ))}
       </div>
     </div>
   );

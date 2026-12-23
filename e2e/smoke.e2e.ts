@@ -81,7 +81,9 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await modRows.nth(0).locator("input").first().press("Enter");
   await modRows.nth(0).locator(".class-picker__cell", { hasText: "P" }).click();
   await modRows.nth(1).locator(".class-picker__cell", { hasText: "F" }).click();
-  await expect(modRows.nth(0).locator("[aria-pressed='true']")).toHaveText("P");
+  await expect(
+    modRows.nth(0).locator(".class-picker:not(.use-picker) [aria-pressed='true']"),
+  ).toHaveText("P");
 
   await page.click("button.tab:has-text('Variants')");
   await page.fill("input[placeholder^='New variant']", "Regal it");

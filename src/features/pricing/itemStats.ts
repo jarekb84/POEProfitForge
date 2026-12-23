@@ -101,10 +101,13 @@ export function statValue(lines: StatLine[], id: string): number | undefined {
   }
   const ref = knowledge.statByTradeStatId(id)?.ref;
   if (!ref) return undefined;
-  return sum(lines, (l) => {
-    if (l.ref !== ref) return 0;
-    return (scope === "explicit" ? !NOT_EXPLICIT.has(l.kind) : l.kind === scope) ? 1 : 0;
-  });
+  if (scope === "explicit") return refValue(lines, ref);
+  return sum(lines, (l) => (l.ref === ref && l.kind === scope ? 1 : 0));
+}
+
+/** What the item has of a modifier by its wording, counted as an "explicit." search does. */
+export function refValue(lines: StatLine[], ref: string): number {
+  return sum(lines, (l) => (l.ref === ref && !NOT_EXPLICIT.has(l.kind) ? 1 : 0));
 }
 
 function sum(lines: StatLine[], times: (l: StatLine) => number): number {

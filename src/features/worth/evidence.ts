@@ -1,0 +1,76 @@
+/**
+ * What prices say about a score: a line is drawn through (score, price), and
+ * a modifier whose items sit above it is worth more than its points, below
+ * it less. Prices are compared as multiples. Works on asks and on own sales;
+ * says how sure it is, and never changes a weight by itself. Pure.
+ */
+
+export interface Sample {
+  score: number;
+  divine: number;
+  /** What it has of each modifier. */
+  has: ReadonlyMap<string, number>;
+}
+
+export interface Evidence {
+  /** 1.2: items with it go for 1.2 times what their score says, next to those without. */
+  times: number;
+  /** How many standard errors that is from 1: under 2 is noise. */
+  sigmas: number;
+  /** Items with it, and without. */
+  count: number;
+  without: number;
+  /** The points for each 1 that would explain it, on top of today's. Only when it is sure. */
+  extra?: number;
+}
+
+/** Fewer than this many on either side say nothing. */
+const FEWEST = 6;
+const SAMPLES = 20;
+/** Standard errors before evidence counts: a table of twenty modifiers has one at 2 by luck. */
+const SURE = 2.5;
+export const isSure = (e: Evidence | undefined): boolean =>
+  e !== undefined && Math.abs(e.sigmas) >= SURE;
+
+const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/** Undefined when there is too little to draw a line through. */
+export function weighEvidence(
+  samples: readonly Sample[],
+): ((refs: readonly string[]) => Evidence | undefined) | undefined {
+  const usable = samples.filter((s) => s.divine > 0);
+  if (usable.length < SAMPLES) return undefined;
+  const x = usable.map((s) => s.score);
+  const y = usable.map((s) => Math.log(s.divine));
+  const mx = mean(x);
+  const my = mean(y);
+  const spread = x.reduce((n, v) => n + (v - mx) ** 2, 0);
+  if (spread === 0) return undefined;
+  const slope = x.reduce((n, v, i) => n + (v - mx) * ((y[i] ?? 0) - my), 0) / spread;
+  const off = usable.map((s, i) => (y[i] ?? 0) - my - slope * (s.score - mx));
+  const slopeError = Math.sqrt(off.reduce((n, r) => n + r * r, 0) / (off.length - 2) / spread);
+
+  return (refs) => {
+    const has = (s: Sample) => refs.every((r) => (s.has.get(r) ?? 0) !== 0);
+    const withIt = off.filter((_, i) => has(usable[i] as Sample));
+    const without = off.filter((_, i) => !has(usable[i] as Sample));
+    if (withIt.length < FEWEST || without.length < FEWEST) return undefined;
+    const a = mean(withIt);
+    const b = mean(without);
+    const left =
+      withIt.reduce((n, r) => n + (r - a) ** 2, 0) + without.reduce((n, r) => n + (r - b) ** 2, 0);
+    const error = Math.sqrt((left / (off.length - 2)) * (1 / withIt.length + 1 / without.length));
+    const sigmas = error > 0 ? (a - b) / error : 0;
+    const [ref] = refs;
+    const rolls = usable.flatMap((s) => (ref && has(s) ? [s.has.get(ref) ?? 0] : []));
+    // Points only mean something where the score moves the price at all.
+    const known = refs.length === 1 && Math.abs(sigmas) >= SURE && slope > SURE * slopeError;
+    return {
+      times: Math.exp(a - b),
+      sigmas,
+      count: withIt.length,
+      without: without.length,
+      extra: known ? (a - b) / slope / mean(rolls) : undefined,
+    };
+  };
+}

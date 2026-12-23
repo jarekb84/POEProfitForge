@@ -1,6 +1,8 @@
 // One variant's "still profitable?" card: its cost now (left) against its searches, by build (right).
 import { href } from "@/app/router";
 import type { Craft } from "@/domain/craft";
+import { isWeighted } from "@/features/pricing/points";
+import { ScoreBuckets } from "@/features/pricing/ScoreBuckets";
 import { HitChanceInput, HitTarget, SimulationButtons } from "@/features/variants/HitEstimate";
 import { hitSentence } from "@/features/variants/projectedCost";
 import { BuildPill } from "@/features/variants/VariantCard";
@@ -67,7 +69,10 @@ export function SpreadCard({ craft, spread: s }: { craft: Craft; spread: Variant
                 {sec.tiers.map((t) => (
                   <SpreadTierRow key={t.tier.id} t={t} />
                 ))}
-                {sec.build && sec.tiers.length === 0 && (
+                {sec.build && isWeighted(sec.build) && (
+                  <ScoreBuckets craft={craft} build={sec.build} cost={against(sec)} />
+                )}
+                {sec.build && !isWeighted(sec.build) && sec.tiers.length === 0 && (
                   <tr>
                     <td colSpan={SPREAD_COLUMNS} className="dim">
                       No result searches yet.

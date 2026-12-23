@@ -97,7 +97,7 @@ export function BuildRow({
               onClick={onToggleWeights}
               title={
                 build.weights
-                  ? `What each modifier is worth to this build, from ${shortDate(build.weights.at)}, and the prices read with it`
+                  ? `What each modifier is worth to this build, from ${shortDate(build.weights.at)}`
                   : "Paste a weighted trade link: items are then scored and priced for this build"
               }
             >
@@ -113,7 +113,7 @@ export function BuildRow({
             </button>
             <ConfirmButton
               className="btn btn--ghost btn--sm btn--icon btn--danger"
-              title={`Remove this build — its searches stay, as the craft's own; its variants craft for every build${build.desiredMods ? "; its own wish list goes" : ""}${build.weights ? "; its weights and price readings go" : ""}`}
+              title={`Remove this build — its searches stay, as the craft's own; its variants craft for every build${build.desiredMods ? "; its own wish list goes" : ""}${build.weights ? "; its weights and captured pages go" : ""}`}
               confirmText="Remove?"
               onConfirm={onRemove}
             >

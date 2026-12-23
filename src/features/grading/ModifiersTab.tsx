@@ -4,6 +4,7 @@ import type { Craft, Variant } from "@/domain/craft";
 import { updateBuild } from "@/features/builds/build.repo";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { setGrade } from "@/features/items/item.repo";
+import { WorthPanel } from "@/features/worth/WorthPanel";
 import { IconPlus } from "@/ui/icons";
 import { useToast } from "@/ui/toast";
 import { GradingPanels } from "./GradingPanels";
@@ -80,6 +81,7 @@ export function ModifiersTab({
 
   return (
     <>
+      <WorthPanel craft={craft} items={items} focus={focus} />
       {lists.map((list) => {
         const k = keyOf(list.buildId);
         const build = craft.builds?.find((b) => b.id === list.buildId);

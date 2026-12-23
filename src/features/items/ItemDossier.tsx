@@ -10,6 +10,7 @@ import { tagModifier } from "@/features/grading/tag.repo";
 import { useGradingWeights } from "@/features/grading/weights.repo";
 import { PriceGuidePanel } from "@/features/pricing/PriceGuidePanel";
 import { weightedBuild } from "@/features/pricing/points";
+import { useOwnForSale } from "@/features/pricing/useBuildMarkets";
 import { basisOf, usePriceGuide } from "@/features/pricing/usePriceGuide";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { useKnowledge } from "@/knowledge/ready";
@@ -67,17 +68,19 @@ export function ItemDossier({
   const craft = useCraft(item.craftId);
   const variant = useAllVariants()?.find((v) => v.id === item.variantId);
   const weights = useGradingWeights();
-  const guide = usePriceGuide(item, craft);
+  const own = useOwnForSale();
+  const guide = usePriceGuide(item, craft, own);
   const guarded = useGuarded();
   // Points only while it can still be priced: a sold item keeps the grade it sold with.
   const ready = useKnowledge();
   const build = ready && itemActive(item) ? weightedBuild(craft, variant) : undefined;
   const [showGrade, setShowGrade] = useState(false);
   const byWeights = showGrade ? undefined : build;
-  // A market reading was just taken: once the suggestion rests on it, the price comes next.
+  // A trade page was just kept: once it gives a suggestion, the price comes next.
   const [readId, setReadId] = useState<string>();
-  const justRead = craft?.builds?.some((b) => b.ladder?.some((r) => r.id === readId)) ?? false;
   const lead = guide?.builds[0];
+  const justRead =
+    guide?.builds.some((b) => b.suggestion && b.pages.some((p) => p.id === readId)) ?? false;
   const toPrice = focus === "projected" && craft !== undefined;
   const checkFirst =
     toPrice &&
@@ -144,6 +147,7 @@ export function ItemDossier({
           item={item}
           craft={craft}
           guide={guide}
+          own={own}
           pricing={pricing}
           focusCheck={checkFirst}
           onUse={ask}

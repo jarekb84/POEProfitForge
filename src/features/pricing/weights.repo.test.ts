@@ -4,10 +4,9 @@ import { db } from "@/db/schema";
 import type { Build, Craft } from "@/domain/craft";
 import type { TradeQuery } from "@/domain/trade-query";
 import { decodeTradeLink, encodeTradeLink } from "@/knowledge/trade-link";
-import { addRung, patchBuildWeights, removeRung, setBuildWeights } from "./weights.repo";
+import { patchBuildWeights, setBuildWeights } from "./weights.repo";
 
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
-const price = { amount: 19, currency: "Divine Orb", divine: 19, snapshotId: "s" };
 
 const build = async () => (await db.crafts.get("c"))?.builds?.[0] as Build;
 
@@ -36,7 +35,7 @@ describe("a build's weights", () => {
     });
   });
 
-  it("keep their readings when only conditions change, and start a new ladder otherwise", async () => {
+  it("stay the same ones when only conditions change", async () => {
     await setBuildWeights("c", "b", link);
     await patchBuildWeights("c", "b", { conditions: { "equipment_filters.ev": true } });
     const first = (await build()).weights;
@@ -60,16 +59,5 @@ describe("a build's weights", () => {
     expect(await setBuildWeights("c", "b", plain ?? "")).toBe("no weights");
     expect(await setBuildWeights("c", "b", "https://example.com")).toBe("unreadable");
     expect((await build()).weights?.url).toBe(link);
-  });
-});
-
-describe("market readings", () => {
-  it("only ever add up, and one can be taken back", async () => {
-    const rung = { weightsId: "w", league: "L", score: 250, price };
-    await addRung("c", "b", rung);
-    await addRung("c", "b", { ...rung, score: 270 });
-    const [first] = (await build()).ladder ?? [];
-    await removeRung("c", "b", first?.id ?? "");
-    expect((await build()).ladder?.map((r) => r.score)).toEqual([270]);
   });
 });

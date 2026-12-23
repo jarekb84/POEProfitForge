@@ -8,6 +8,7 @@ import type { Id, Timestamp } from "./common";
 import type { Defences } from "./market";
 import type { CurrencyName, FrozenMoney, Money } from "./money";
 import type { TradeQuery } from "./trade-query";
+import type { BuildWorth, PremiumReading, UsageReading, Use } from "./worth";
 
 /**
  * What a saved link is for. "base": a trade search used to buy bases (shown
@@ -62,6 +63,7 @@ export interface DesiredModifier {
   /** Share of researched builds that use it, 0–100. Added to the class points. */
   buildPct?: number;
   class: ModifierClass;
+  /** Typed before 1.17; still shown on hover. */
   notes?: string;
 }
 
@@ -121,7 +123,12 @@ export interface Build {
   desiredMods?: DesiredModifier[];
   /** What each modifier is worth to this build, from a weighted trade link. Optional and additive. */
   weights?: BuildWeights;
-  /** Market readings for this build's scores, oldest first. Only ever appended to; also its price history. */
+  /** The user's own say over those weights: what items and listings are scored by. */
+  worth?: BuildWorth;
+  /** Who plays it: evidence about modifiers it has no use for is set aside. */
+  focus?: Use;
+  usage?: UsageReading;
+  /** Readings from 1.14 to 1.16, kept for the record. Prices are read off the pages in `marketPages` now. */
   ladder?: LadderRung[];
 }
 
@@ -145,8 +152,8 @@ export interface BuildWeights {
   conditions?: Record<string, boolean>;
 }
 
-/** What the market asked, once, for this score or better. */
-export interface LadderRung {
+/** What the market asked, once, for this score or better. No longer written. */
+interface LadderRung {
   id: Id;
   at: Timestamp;
   /** The `BuildWeights.id` its score was worked out with. */
@@ -176,6 +183,8 @@ export interface Craft {
   outcomeTiers: OutcomeTier[];
   /** Optional builds the searches sit under, in display order. */
   builds?: Build[];
+  /** What sits on dear items of this kind, one per page copied. */
+  premium?: PremiumReading[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
   archived: boolean;

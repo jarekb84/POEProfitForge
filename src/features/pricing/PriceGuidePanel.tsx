@@ -2,10 +2,9 @@
 import { useEffect } from "react";
 import type { Item } from "@/domain/batch";
 import type { Craft } from "@/domain/craft";
-import { itemActive } from "@/domain/item";
+import type { ParsedItem } from "@/domain/item-text/types";
 import type { Money } from "@/domain/money";
 import { currentExpected } from "@/features/items/expected";
-import { useAllItems } from "@/features/items/item.repo";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { relativeTime, shortDate } from "@/ui/time";
@@ -23,6 +22,7 @@ export function PriceGuidePanel({
   item,
   craft,
   guide,
+  own,
   pricing,
   focusCheck,
   onUse,
@@ -31,17 +31,18 @@ export function PriceGuidePanel({
   item: Item;
   craft: Craft;
   guide: PriceGuide;
+  /** The user's own items for sale. */
+  own: readonly ParsedItem[];
   /** Opened to be priced: the competition shows at once. */
   pricing: boolean;
   /** Nothing fresh to suggest: put the focus on the check. */
   focusCheck: boolean;
   /** Ask this price. */
   onUse: (price: Money) => void;
-  /** A reading was just taken (its id): the price is next. */
-  onRead: (rungId: string) => void;
+  /** A page was just kept (its id): the price is next. */
+  onRead: (pageId: string) => void;
 }) {
-  const items = useAllItems();
-  const { snapshot, builds, searches, league } = guide;
+  const { snapshot, builds, searches } = guide;
   const lead = builds.find((b) => !b.suggestion && b.score > 0) ?? builds[0];
   const leadId = lead?.build.id;
   const itemId = item.id;
@@ -50,8 +51,6 @@ export function PriceGuidePanel({
     if (leadId && !checkFor(itemId)) aimCheck({ itemId, buildId: leadId });
     return () => dropCheck(itemId);
   }, [itemId, leadId]);
-
-  const own = (items ?? []).flatMap((i) => (itemActive(i) && i.result ? [i.result] : []));
 
   const paste = useMarketPaste({ item, craft, guide, own, onRead });
 
@@ -80,8 +79,6 @@ export function PriceGuidePanel({
         <Competition
           key={rivalsOf.build.id}
           guide={rivalsOf}
-          league={league}
-          rates={snapshot.rates}
           own={own}
           ask={asked?.price.divine}
           startOpen={pricing}

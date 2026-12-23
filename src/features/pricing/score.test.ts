@@ -8,9 +8,10 @@ import { activeGroups, type TradeQuery } from "@/domain/trade-query";
 import { knowledge } from "@/knowledge";
 import { decodeTradeLink } from "@/knowledge/trade-link";
 import { checkSearch, conditionsOf } from "./conditions";
+import { statLines } from "./itemStats";
 import { matchSearch } from "./match";
 import { pointsOf } from "./points";
-import { scoreItem } from "./score";
+import { scoreItem, siteScore } from "./score";
 
 const LEVELS = "explicit.stat_1202301673";
 const PIERCE = "explicit.stat_2321178454";
@@ -39,12 +40,12 @@ describe("an item's score", () => {
       const lines = (l.name === "Doom Nails" ? l.modifiers.slice(1) : l.modifiers).map(
         (m) => m.text,
       );
-      expect(scoreItem(item(lines), weights).score, l.name).toBeCloseTo(l.sum as number, 0);
+      expect(scoreItem(item(lines), { weights }).score, l.name).toBeCloseTo(l.sum as number, 0);
     }
   });
 
   it("counts fractured and desecrated lines, never runes, enchants or implicits", () => {
-    const score = (line: string) => scoreItem(item([line]), weights).score;
+    const score = (line: string) => scoreItem(item([line]), { weights }).score;
     expect(score("10% increased Attack Speed")).toBe(48);
     expect(score("10% increased Attack Speed (fractured)")).toBe(48);
     expect(score("10% increased Attack Speed (desecrated)")).toBe(48);
@@ -56,11 +57,12 @@ describe("an item's score", () => {
 
   it("explains itself", () => {
     const own = page.listings.find((l) => l.name === "Fate Talons");
-    const s = scoreItem(item((own?.modifiers ?? []).map((m) => m.text)), weights);
+    const s = scoreItem(item((own?.modifiers ?? []).map((m) => m.text)), { weights });
     expect(s.parts[0]).toEqual({
       ref: "# to Level of all Projectile Skills",
       value: 1,
       weight: 105,
+      times: 1,
       points: 105,
     });
   });
@@ -71,9 +73,72 @@ describe("an item's score", () => {
       "Adds 13 to 23 Fire damage to Attacks",
       "+155 to Accuracy Rating",
     ]);
-    const { score, of } = pointsOf(own, weights);
+    const { score, of } = pointsOf(own, { weights });
     expect([...of.values()].map((p) => p.points)).toEqual([210, 30.8, 0]);
     expect(score).toBe(240.8);
+  });
+});
+
+describe("the user's own weights", () => {
+  const LEVEL = "# to Level of all Projectile Skills";
+  const SPEED = "#% increased Attack Speed";
+  const RARITY = "#% increased Rarity of Items found";
+  const lines = [
+    "+2 to Level of all Projectile Skills",
+    "10% increased Attack Speed",
+    "17% increased Rarity of Items found",
+  ];
+  const mods = [
+    { ref: SPEED, weight: 2 },
+    { ref: RARITY, weight: 3 },
+  ];
+
+  it("replace the link's, and count what the link leaves out; the site's sum stays", () => {
+    const own = item(lines);
+    expect(scoreItem(own, { weights }).score).toBe(258);
+    expect(scoreItem(own, { weights, worth: { mods, together: [] } }).score).toBe(210 + 20 + 51);
+    expect(siteScore(statLines(own), weights.query)).toBe(258);
+  });
+
+  it("value a site total as the site does, whoever set its weight", () => {
+    const id = "pseudo.pseudo_total_fire_resistance";
+    const query: TradeQuery = {
+      stats: [{ type: "weight", filters: [{ id, value: { weight: 2.95 } }] }],
+    };
+    const totals = { ...weights, query };
+    const own = item(["20% to Fire Resistance", "10% to all Elemental Resistances"]);
+    const [part] = scoreItem(own, { weights: totals }).parts;
+    expect(part?.points).toBeCloseTo(88.5);
+    const worth = { mods: [{ ref: part?.ref ?? "", weight: 1 }], together: [] };
+    expect(scoreItem(own, { weights: totals, worth }).score).toBe(30);
+  });
+
+  it("keep a base's own cast speed apart from the modifier when the link does", () => {
+    const query: TradeQuery = {
+      stats: [
+        {
+          type: "weight",
+          filters: [
+            { id: "explicit.stat_2891184298", value: { weight: 7 } },
+            { id: "implicit.stat_2891184298", value: { weight: 5 } },
+          ],
+        },
+      ],
+    };
+    const scale = { weights: { ...weights, query } };
+    const own = item(["10% increased Cast Speed (implicit)", "20% increased Cast Speed"]);
+    expect(scoreItem(own, scale).score).toBe(190);
+    const mods = [{ ref: "#% increased Cast Speed", weight: 1 }];
+    expect(scoreItem(own, { ...scale, worth: { mods, together: [] } }).score).toBe(70);
+  });
+
+  it("count a pair over, only with both there, and line by line as in the sum", () => {
+    const together = [{ id: "t", refs: [LEVEL, RARITY], times: 1.5 }];
+    const worth = { mods, together };
+    const { score, of } = pointsOf(item(lines), { weights, worth });
+    expect(score).toBe((210 + 51) * 1.5 + 20);
+    expect([...of.values()].reduce((n, p) => n + p.points, 0)).toBe(score);
+    expect(scoreItem(item(lines.slice(0, 2)), { weights, worth }).score).toBe(230);
   });
 });
 

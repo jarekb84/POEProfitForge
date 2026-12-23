@@ -24,6 +24,10 @@ export const SETTING_KEYS = {
   projectionFloor: "projectionFloor",
   /** The Variants tab lists the most-used variants first (`features/variants/VariantsTab.tsx`). */
   variantsByBatches: "variantsByBatches",
+  /** Who a modifier helps, where the guess was corrected (`features/worth/uses.ts`). */
+  modifierUses: "modifierUses",
+  /** How many score buckets a build is split into (`features/pricing/ScoreBuckets.tsx`). */
+  scoreBuckets: "scoreBuckets",
   /** The currency exchange page's inputs, per league (`features/exchange/exchangeState.ts`). */
   exchange: "exchange",
 } as const;

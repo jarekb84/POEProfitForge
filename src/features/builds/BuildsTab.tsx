@@ -3,6 +3,9 @@ import type { Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
+import { CapturedMarket } from "@/features/pricing/CapturedMarket";
+import { isWeighted } from "@/features/pricing/points";
+import { BucketCount } from "@/features/pricing/ScoreBuckets";
 import { Empty, Panel } from "@/ui/primitives";
 import { SearchesPanel } from "./SearchesPanel";
 import { SpreadCard } from "./SpreadCard";
@@ -11,7 +14,7 @@ import { resultTiers, variantSpread } from "./spread";
 /**
  * Builds and their trade searches (top), then "given current prices, does
  * this craft still make money?": cost now (left) against what each search
- * last fetched (right), as a multiple, with both sides' observation dates so
+ * last fetched and what its scores ask (right), as a multiple, with both sides' observation dates so
  * either rotting is visible.
  */
 export function BuildsTab({
@@ -50,20 +53,24 @@ export function BuildsTab({
     [variants],
   );
 
+  const weighted = (craft.builds ?? []).some(isWeighted);
+
   return (
     <>
       <SearchesPanel craft={craft} variants={variants} />
+      <CapturedMarket craft={craft} />
       <Panel
         flourish
         title="Still profitable?"
         right={
           <div className="row row--wrap" style={{ gap: 8 }}>
+            {weighted && <BucketCount />}
             <MaterialPrices currencies={materialCurrencies} />
           </div>
         }
       >
         {variants.length === 0 && <Empty title="No variants to price" />}
-        {resultTiers(craft).length === 0 && variants.length > 0 && (
+        {resultTiers(craft).length === 0 && !weighted && variants.length > 0 && (
           <div className="warn mb" style={{ fontSize: 12.5 }}>
             Add trade searches with observed prices above to see the spread.
           </div>

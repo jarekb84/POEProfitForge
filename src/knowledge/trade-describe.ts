@@ -24,6 +24,15 @@ export function statName(id: string): string {
   return knowledge.statByTradeStatId(id)?.ref ?? id;
 }
 
+/**
+ * The same, told apart by where it sits: a link can weigh cast speed once as
+ * a modifier and once, differently, as the base's own.
+ */
+export function weightName(id: string): string {
+  const scope = id.split(".")[0];
+  return scope === "explicit" || scope === "pseudo" ? statName(id) : `${statName(id)} (${scope})`;
+}
+
 /** A modifier's wording cut to what tells it apart: "projectile levels", "flat fire", "cold res". */
 export function shortStat(ref: string): string {
   const s = ref

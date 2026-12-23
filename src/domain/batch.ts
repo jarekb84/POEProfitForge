@@ -76,8 +76,9 @@ export interface PriceBasis {
   /** The build's name then: it may be renamed or removed since. */
   build: string;
   weightsId: Id;
+  /** By the build's own weights since 1.17; the site's sum before. */
   score: number;
-  /** The market readings it rests on (`LadderRung.id`). */
+  /** The trade pages it rests on (`MarketPage.id`). */
   rungs: Id[];
 }
 

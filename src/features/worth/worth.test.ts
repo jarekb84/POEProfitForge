@@ -1,0 +1,168 @@
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import { looksLikeSiteData, parseSiteData } from "@/domain/site-data";
+import type { TradeQuery } from "@/domain/trade-query";
+import type { PremiumReading } from "@/domain/worth";
+import type { WeightedBuild } from "@/features/pricing/score";
+import { knowledge } from "@/knowledge";
+import { modPool } from "@/knowledge/modpool";
+import { decodeTradeLink } from "@/knowledge/trade-link";
+import { type Sample, weighEvidence } from "./evidence";
+import { premiumOf } from "./premium";
+import { guessUses } from "./uses";
+import { topRolls, worthRows } from "./worthRows";
+
+const LEVELS = "# to Level of all Projectile Skills";
+const RARITY = "#% increased Rarity of Items found";
+
+beforeAll(async () => {
+  await Promise.all([knowledge.load(), modPool.load()]);
+});
+
+/** Bracers on 2026-12-23: [name, under the line, over it]. */
+const BRACERS: PremiumReading = {
+  at: "",
+  url: "u",
+  title: "Bracers",
+  mods: [
+    ["#% to Fire Resistance", 5963, 99],
+    ["#% to Cold Resistance", 6156, 96],
+    ["#% to Lightning Resistance", 6086, 94],
+    [LEVELS, 51, 74],
+    ["# to Level of all Melee Skills", 1121, 70],
+    [RARITY, 2307, 65],
+    ["# to Dexterity", 4119, 51],
+    ["#% increased Area of Effect for Attacks", 2, 2],
+  ].map(([text, below, above]) => ({ text, below, above })) as PremiumReading["mods"],
+};
+
+describe("what sits on dear items", () => {
+  it("puts the jackpot first, not the long bars, and a handful of items below it", () => {
+    const by = premiumOf([BRACERS]);
+    const of = (ref: string) => by.get(ref)?.times ?? 0;
+    expect([...by].sort((a, b) => b[1].times - a[1].times)[0]?.[0]).toBe(LEVELS);
+    expect(of(LEVELS)).toBeGreaterThan(20);
+    expect(of("#% to Fire Resistance")).toBeLessThan(1);
+    expect(of("#% increased Area of Effect for Attacks")).toBeLessThan(5);
+  });
+});
+
+describe("what prices say about a score", () => {
+  /** Price doubles every 50 points; `lift` on top for those with rarity; a little spread. */
+  const market = (lift: number, count = 60): Sample[] =>
+    Array.from({ length: count }, (_, i) => {
+      const score = 200 + ((i * 37) % 100);
+      const rare = i % 3 === 0;
+      const noise = 1 + (((i * 7) % 11) - 5) / 50;
+      return {
+        score,
+        divine: 2 ** (score / 50) * noise * (rare ? lift : 1),
+        has: new Map(rare ? [[RARITY, 15]] : []),
+      };
+    });
+
+  it("finds a modifier the score undervalues, and the weight that would put it right", () => {
+    const found = weighEvidence(market(1.5))?.([RARITY]);
+    expect(found?.times).toBeCloseTo(1.5, 1);
+    // 1.5 times is log2(1.5) × 50 points, over a roll of 15.
+    expect(found?.extra).toBeCloseTo((Math.log2(1.5) * 50) / 15, 0);
+  });
+
+  it("stays quiet when there is nothing to find, or too little to go on", () => {
+    const none = weighEvidence(market(1))?.([RARITY]);
+    expect(Math.abs(none?.sigmas ?? 9)).toBeLessThan(2.5);
+    expect(none?.extra).toBeUndefined();
+    expect(weighEvidence(market(1.5, 12))).toBeUndefined();
+    expect(weighEvidence(market(1.5))?.(["# to Strength"])).toBeUndefined();
+  });
+});
+
+describe("a build's modifiers", () => {
+  it("list the link's, the user's and what other sites know, set aside when of no use", async () => {
+    const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
+    const query = (await decodeTradeLink(link)) as TradeQuery;
+    const build: WeightedBuild = {
+      id: "b",
+      name: "Ice Shot",
+      weights: { id: "w", at: "", url: link, query },
+      worth: { mods: [{ ref: RARITY, weight: 2 }], together: [] },
+      focus: "attack",
+      usage: {
+        at: "",
+        title: "Gloves Mods",
+        mods: [{ text: "#% increased Cast Speed", pct: 12.5 }],
+      },
+    };
+    const rows = worthRows({
+      build,
+      premium: [BRACERS],
+      base: "Polished Bracers",
+      // An influence's modifier: the base alone doesn't say how high it goes.
+      seen: [
+        {
+          has: new Map([
+            [LEVELS, 2],
+            ["#% increased Exposure Effect", 0],
+          ]),
+        },
+      ],
+      usesOf: guessUses,
+      asks: undefined,
+      sales: undefined,
+    });
+    const row = (ref: string) => rows.find((r) => r.ref === ref);
+    expect(rows[0]).toMatchObject({ ref: LEVELS, link: 105, weight: 105, top: 2 });
+    // Never seen: no top roll, rather than one of 0.
+    expect(row("#% increased Exposure Effect")?.top).toBeUndefined();
+    expect(row(RARITY)).toMatchObject({ own: 2, weight: 2 });
+    expect(row(RARITY)?.link).toBeUndefined();
+    expect(row("#% increased Cast Speed")).toMatchObject({ usage: 12.5, useful: false });
+  });
+
+  it("know the best roll on the base", () => {
+    expect(topRolls("Topaz Ring").get("#% to Fire Resistance")).toBe(45);
+    expect(topRolls("No such base").size).toBe(0);
+  });
+
+  it("are guessed to help who they name, else everyone", () => {
+    expect(guessUses("Adds # to # Physical Damage to Attacks")).toEqual(["attack"]);
+    expect(guessUses("#% increased Critical Hit Chance for Spells")).toEqual(["spell"]);
+    expect(guessUses("Minions deal #% increased Damage")).toEqual(["minion"]);
+    expect(guessUses("#% to Fire Resistance")).toHaveLength(3);
+  });
+});
+
+describe("what the site scripts copy", () => {
+  const list = (over: object) =>
+    JSON.stringify({
+      profitForge: "ninja-list",
+      dimension: "itemmods-Ring",
+      title: "Ring Mods",
+      ...over,
+    });
+
+  it("is taken field by field, and a list of something else is turned down", () => {
+    const text = list({
+      characters: 5686,
+      mods: [{ text: "# to Strength", pct: 14.3 }, { pct: 3 }, null],
+    });
+    expect(looksLikeSiteData(text)).toBe(true);
+    expect(parseSiteData(text)).toEqual({
+      usage: {
+        title: "Ring Mods",
+        url: undefined,
+        characters: 5686,
+        mods: [{ text: "# to Strength", pct: 14.3 }],
+      },
+    });
+    expect(parseSiteData(list({ dimension: "skills", mods: [] }))).toHaveProperty("problem");
+    expect(parseSiteData(text.slice(0, -4))).toHaveProperty("problem");
+    const counts = [
+      { text: "A", below: -1, above: 2 },
+      { text: "B", below: 4, above: 2 },
+    ];
+    expect(
+      parseSiteData(JSON.stringify({ profitForge: "premium-page", url: "u", mods: counts })),
+    ).toMatchObject({ premium: { url: "u", mods: [{ text: "B" }] } });
+  });
+});

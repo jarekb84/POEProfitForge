@@ -39,6 +39,8 @@ export interface TradeResults {
   total?: number;
   /** Known from the page's address, so only from the script. */
   league?: string;
+  /** The page's address, which carries its search: only from the script. */
+  url?: string;
   /** Sorted by price, cheapest first, by the site's own word. */
   byPrice?: boolean;
   listings: TradeListing[];

@@ -7,7 +7,7 @@
 }
 .weights__cols {
   display: grid;
-  grid-template-columns: minmax(260px, 1.3fr) minmax(220px, 1fr) minmax(240px, 1fr);
+  grid-template-columns: minmax(260px, 1fr) minmax(220px, 1fr);
   gap: 28px;
 }
 .weights__mod {
@@ -22,9 +22,6 @@
 .weights__off {
   color: var(--text-dim);
   text-decoration: line-through;
-}
-.weights__rung {
-  gap: 10px;
 }
 /* The searches table keeps its cells on one line; this panel is prose and lists. */
 .tiers .weights {
@@ -102,4 +99,33 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+}
+
+/* Captured listings as a table: a row opens into what its score is made of. */
+.listings {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.listings__row {
+  cursor: pointer;
+}
+
+/* What modifiers are worth: weights beside the evidence, one line each. */
+.worth .btn--sm {
+  padding: 0 6px;
+}
+.worth .input--sm {
+  padding-block: 1px;
+}
+.worth td .row {
+  justify-content: flex-end;
+}
+.worth__pair {
+  gap: 12px;
+}
+/* Letters lit for everyone it helps: quieter than a class, which is a judgement. */
+.use-picker .class-picker__cell[aria-pressed="true"] {
+  color: var(--text);
+  text-shadow: none;
 }
