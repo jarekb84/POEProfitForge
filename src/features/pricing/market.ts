@@ -10,6 +10,8 @@ import { type Money, type Rates, rateOf, toDivine } from "@/domain/money";
 
 /** The two cheapest are often mistakes, or gone already. */
 const NTH = 3;
+/** The site orders currencies by its own rates: this far out of order by ours is still in order. */
+const ORDER_SLACK = 0.8;
 /** How many of the cheapest a reading keeps. */
 const KEEP = 5;
 
@@ -45,7 +47,9 @@ export function readMarket(
       problem: `Those results go down to ${Math.min(...sums)}; this check is for ${minScore} and up. Open it with Check, or type the price.`,
     };
   const total = results.total ?? priced.length;
-  const ascending = priced.every((p, i) => i === 0 || p.divine >= (priced[i - 1]?.divine ?? 0));
+  const ascending = priced.every(
+    (p, i) => i === 0 || p.divine >= (priced[i - 1]?.divine ?? 0) * ORDER_SLACK,
+  );
   if (total > results.listings.length && !ascending)
     return {
       problem: `Copied ${results.listings.length} of ${total} results, and not in price order. Sort by price, or scroll to load them all.`,

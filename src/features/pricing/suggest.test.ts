@@ -113,5 +113,14 @@ describe("a copied results page as a reading", () => {
       ),
     };
     expect(readMarket(cheapestFirst, { rates, minScore: 240, own: [] })).toHaveProperty("price");
+    // The site puts 48 chaos before 0.9 div; by our rates it is a little dearer. Still in order.
+    const [first, second] = cheapestFirst.listings;
+    const mixed = [
+      { ...first, price: { amount: 48, currency: "Chaos Orb" } },
+      { ...second, price: { amount: 0.9, currency: "Divine Orb" } },
+    ] as typeof results.listings;
+    expect(
+      readMarket({ total: 40, listings: mixed }, { rates, minScore: 240, own: [] }),
+    ).toHaveProperty("price");
   });
 });

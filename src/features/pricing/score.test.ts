@@ -122,6 +122,16 @@ describe("which saved searches an item turns up in", () => {
     expect(matchSearch(gloves(), search(3, 0))).toBe("no");
   });
 
+  it("holds a weighted search to both its ends", () => {
+    // The sample asks for 240 to 280; +2 and 14 physical come to 234.
+    const [weighted] = weights.query.stats;
+    const between = (min: number, max: number): TradeQuery => ({
+      stats: weighted ? [{ ...weighted, value: { min, max } }] : [],
+    });
+    expect(matchSearch(gloves(), between(230, 240))).toBe("yes");
+    expect(matchSearch(gloves(), between(200, 230))).toBe("no");
+  });
+
   it("counts, and says maybe when the site knows something the app can't", () => {
     const count = (min: number) => [
       {

@@ -9,6 +9,7 @@ import {
   activeGroups,
   type TradeQuery,
   type TradeStatFilter,
+  type TradeStatGroup,
 } from "@/domain/trade-query";
 import { type StatLine, statLines, statValue } from "./itemStats";
 
@@ -18,7 +19,7 @@ export type Match = "yes" | "no" | "maybe";
 export function matchSearch(item: ParsedItem, query: TradeQuery): Match {
   const lines = statLines(item);
   const checks = [
-    ...activeGroups(query).map((g) => groupMatch(lines, g.type, g.value?.min, g.filters)),
+    ...activeGroups(query).map((g) => groupMatch(lines, g)),
     ...activeFilters(query).map((f) => filterMatch(item, f)),
   ];
   return checks.includes("no") ? "no" : checks.includes("maybe") ? "maybe" : "yes";
@@ -32,25 +33,20 @@ function statMatch(lines: StatLine[], f: TradeStatFilter): Match {
   return v !== 0 && v >= (min ?? -Infinity) && v <= (max ?? Infinity) ? "yes" : "no";
 }
 
-function groupMatch(
-  lines: StatLine[],
-  type: string,
-  min: number | undefined,
-  filters: TradeStatFilter[],
-): Match {
+function groupMatch(lines: StatLine[], { type, value, filters }: TradeStatGroup): Match {
   if (type.startsWith("weight")) {
     const sum = filters.reduce(
       (n, f) => n + (statValue(lines, f.id) ?? 0) * (f.value?.weight ?? 0),
       0,
     );
-    return sum >= (min ?? 0) ? "yes" : "no";
+    return sum >= (value?.min ?? 0) && sum <= (value?.max ?? Infinity) ? "yes" : "no";
   }
   const each = filters.map((f) => statMatch(lines, f));
   const yes = each.filter((m) => m === "yes").length;
   const maybe = each.filter((m) => m === "maybe").length;
   if (type === "not") return yes > 0 ? "no" : maybe > 0 ? "maybe" : "yes";
   if (type !== "and" && type !== "count") return "maybe";
-  const need = type === "and" ? filters.length : (min ?? 1);
+  const need = type === "and" ? filters.length : (value?.min ?? 1);
   return yes >= need ? "yes" : yes + maybe >= need ? "maybe" : "no";
 }
 

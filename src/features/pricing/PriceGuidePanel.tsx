@@ -89,7 +89,7 @@ export function PriceGuidePanel({
     const mine = read.own.find((l) => l.sum !== undefined && l.name === item.result?.name);
     if (mine?.sum !== undefined && Math.abs(mine.sum - b.score) > Math.max(1, b.score * 0.01))
       toast.warn(
-        `The site scores this item ${mine.sum}, the app ${b.score}. Its price may be off: tell Claude which modifiers it has.`,
+        `The site scores this item ${mine.sum}, the app ${b.score}. The suggestion may be off for it.`,
       );
     void record(b, read.price, { listings: read.listings, seen: read.seen });
   });
