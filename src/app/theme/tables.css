@@ -61,6 +61,22 @@
   font-weight: 600;
   color: var(--text-strong);
 }
+/* The link, or while the build is edited the grip in its place: one box, centred on name and description. */
+.tiers td:first-child > * {
+  vertical-align: middle;
+}
+.tiers .drag-grip {
+  width: 26px;
+  height: 26px;
+  color: var(--text-muted);
+}
+.tiers .drag-grip:hover {
+  color: var(--gold);
+}
+.tiers .drag-grip svg {
+  width: 18px;
+  height: 18px;
+}
 /* What a search looks for, read from its link, under the name it was given. */
 .tiers__search {
   display: -webkit-box;

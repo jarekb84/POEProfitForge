@@ -44,7 +44,7 @@ export function BuildRow({
             <button
               type="button"
               className="tiers__group-name tiers__group-name--edit"
-              title="Rename build, update its character count"
+              title="Rename build, update its character count, reorder its searches"
               onClick={onEdit}
             >
               {build.name}
@@ -106,7 +106,7 @@ export function BuildRow({
             <button
               type="button"
               className="btn btn--ghost btn--sm btn--icon"
-              title="Rename build, update its character count"
+              title="Rename build, update its character count, reorder its searches"
               onClick={onEdit}
             >
               <IconEdit />
@@ -127,15 +127,18 @@ export function BuildRow({
 }
 
 /**
- * Name → Tab → characters; Enter or leaving the row commits, Escape cancels.
+ * Name → Tab → characters; Enter, Done or leaving the row commits, Escape cancels.
  * An empty name removes the build; an empty count keeps the last reading.
  */
 export function BuildEditRow({
   build,
+  keepOpen,
   onDone,
   onCancel,
 }: {
   build: Build;
+  /** Its searches can be reordered meanwhile: only Done, Enter, Cancel or Escape end the edit. */
+  keepOpen: boolean;
   onDone: (name: string, p: Partial<Build>) => void;
   onCancel: () => void;
 }) {
@@ -155,10 +158,12 @@ export function BuildEditRow({
           style={{ gap: 6 }}
           role="presentation"
           onBlur={(e) => {
-            if (cancelled.current || e.currentTarget.contains(e.relatedTarget as Node)) return;
+            if (keepOpen || cancelled.current || e.currentTarget.contains(e.relatedTarget as Node))
+              return;
             done();
           }}
           onKeyDown={(e) => {
+            if ((e.target as HTMLElement).tagName !== "INPUT") return;
             if (e.key === "Enter") {
               e.preventDefault();
               cancelled.current = true;
@@ -185,6 +190,17 @@ export function BuildEditRow({
             placeholder={build.characters ? formatListings(build.characters) : "characters"}
             title="How many characters play it (poe.ninja)"
           />
+          {keepOpen && (
+            <>
+              <button type="button" className="btn btn--sm btn--primary" onClick={done}>
+                Done
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={onCancel}>
+                Cancel
+              </button>
+              <span className="dim">drag the searches to reorder them</span>
+            </>
+          )}
         </span>
       </td>
     </tr>

@@ -1,5 +1,5 @@
 // A trade search being named, linked, counted and priced in one pass.
-import { type KeyboardEvent, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, useState } from "react";
 import type { Build, OutcomeTier } from "@/domain/craft";
 import type { Money } from "@/domain/money";
 import { knowledge } from "@/knowledge";
@@ -16,11 +16,14 @@ import { CountInput, formatListings, NO_PRICE, TIER_COLUMNS, useReading } from "
  */
 export function TierEditRow({
   tier,
+  rowProps,
   builds,
   onDone,
   onCancel,
 }: {
   tier: OutcomeTier;
+  /** Another search can be dropped past this one while it is edited. */
+  rowProps?: ComponentProps<"tr">;
   builds: Build[];
   onDone: (p: Partial<OutcomeTier> & { name: string }) => void;
   onCancel: () => void;
@@ -59,7 +62,7 @@ export function TierEditRow({
     if (e.key === "Escape") onCancel();
   };
   return (
-    <tr>
+    <tr {...rowProps}>
       <td colSpan={TIER_COLUMNS}>
         <span className="row row--wrap" style={{ gap: 6 }} onKeyDown={keys} role="presentation">
           <input

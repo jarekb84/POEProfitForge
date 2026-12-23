@@ -29,9 +29,9 @@ export function TierRow({
   tier: OutcomeTier;
   /** What its link looks for, when the link says. */
   search?: SearchDescription;
-  /** Drag to reorder within its build: the row's drop target, and its handle. */
+  /** Drag to reorder within its build: the row's drop target, and its handle while the build is edited. */
   rowProps: ComponentProps<"tr">;
-  grip: ComponentProps<typeof DragGrip>;
+  grip?: ComponentProps<typeof DragGrip>;
   craftId: string;
   /** For a base search: the variants starting from it. */
   variants?: Variant[];
@@ -72,8 +72,10 @@ export function TierRow({
   return (
     <tr {...rowProps}>
       <td>
-        <DragGrip {...grip} title="Drag to reorder within this build" />
-        {tier.tradeUrl ? (
+        {grip ? (
+          // In the link's place, at its size: the names don't move.
+          <DragGrip {...grip} title="Drag to reorder" />
+        ) : tier.tradeUrl ? (
           <LeagueLink
             url={tier.tradeUrl}
             className="btn btn--sm btn--icon"

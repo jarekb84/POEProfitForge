@@ -100,6 +100,8 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
                 (build.id === editingBuildId ? (
                   <BuildEditRow
                     build={build}
+                    // A grip takes the focus from the name: leaving it can't end the edit then.
+                    keepOpen={rows.length > 1}
                     onDone={(name, p) => {
                       if (name) patchBuild(build.id, { ...p, name });
                       else removeBuild(craft.id, build.id);
@@ -136,11 +138,14 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
               <SearchRows
                 rows={rows}
                 queries={queries}
+                // Under a build, its pencil; the craft's own searches have no heading, so any of theirs.
+                editing={build ? build.id === editingBuildId : rows.some((t) => t.id === editingId)}
                 onMove={(from, to) => setTiers(moveInSection(craft.outcomeTiers, rows, from, to))}
-                renderEditor={(t) =>
+                renderEditor={(t, rowProps) =>
                   t.id === editingId && (
                     <TierEditRow
                       key={t.id}
+                      rowProps={rowProps}
                       tier={t}
                       builds={builds}
                       onDone={(p) => {
@@ -173,19 +178,21 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
   );
 }
 
-/** One build's searches: each named from its link too, dragged into order within the build. */
+/** One build's searches: each named from its link too, and dragged into order while the build is edited. */
 function SearchRows({
   rows,
   queries,
+  editing,
   onMove,
   renderEditor,
   rowFor,
 }: {
   rows: OutcomeTier[];
   queries: Map<string, TradeQuery>;
+  editing: boolean;
   onMove: (from: number, to: number) => void;
   /** The search's editor in place of its row, while it is being edited. */
-  renderEditor: (t: OutcomeTier) => ReactNode;
+  renderEditor: (t: OutcomeTier, rowProps: ComponentProps<"tr">) => ReactNode;
   rowFor: (t: OutcomeTier) => Omit<ComponentProps<typeof TierRow>, "search" | "rowProps" | "grip">;
 }) {
   const named = useKnowledge();
@@ -193,13 +200,13 @@ function SearchRows({
   return rows.map((t, i) => {
     const query = named ? queries.get(t.tradeUrl ?? "") : undefined;
     return (
-      renderEditor(t) || (
+      renderEditor(t, drag.row(i)) || (
         <TierRow
           key={t.id}
           {...rowFor(t)}
           search={query && describeSearch(query)}
           rowProps={drag.row(i)}
-          grip={drag.grip(i)}
+          grip={editing && rows.length > 1 ? drag.grip(i) : undefined}
         />
       )
     );
