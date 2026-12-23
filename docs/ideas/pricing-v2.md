@@ -9,6 +9,8 @@ supersedes: the model in docs/ideas/pricing-high-value-items.md (its evidence an
 
 # Pricing, v2
 
+> **New session? Read [Picking this up](#picking-this-up) at the end first:** where things stand, what to ask for, what to do next.
+
 ## The short version
 
 **Your last idea is the answer.** The trade site doesn't have to judge items, only fetch them. Ask it for candidates
@@ -56,6 +58,16 @@ import; only the judge changed.
 | A T1 roll is worth more than its percentages | **Not shown.** 1.14 times at the same total, but anywhere from 0.9 to 1.5 fits |
 | Rarity is premium once the rest is great | **Maybe.** 1.9 times on your better rings (1.0 to 3.0) against 1.2 on the weaker ones. Only ten good rings had it, so I was too quick to call it "not premium" |
 
+**Where 2.3 for chaos comes from.** Your sold rings, not a planner. On the 142 rings with both manas, each 1% of chaos went with a price
+about 6.7% higher and each 1% of elemental about 3%, with the other modifiers, the league and the week held constant; 6.7 to 3 is about 2.3. Only
+28 of them had chaos, so the likely range is 1.8 to 2.8. The planner's link says the opposite (chaos 0.7, fire 2.95), because it measures one
+character's survival, not what buyers pay.
+
+**Rarity needs dearer items than we have looked at** (your point, and a fair one). All 20 rings you imported had rarity, because the search asked
+for it, and they were the cheapest of 122. So they can't say what rarity adds. Your sales can barely say either: ten good rings had it, and the
+three dearest this league (50, 25 and 13 div) did not. If rarity pays off as the *last* good modifier, it shows at 50 to 200 div.
+[The test](#a-test-for-rarity) is below.
+
 **Multiplying is good news.** A weighted sum can carry it, if a point means a share of the price instead of damage. Two modifiers
 worth three times each then make nine without a special rule. Weights fitted to your sales already work this way.
 
@@ -73,6 +85,20 @@ Don't pick a weight. Answer a question you do know: **how many times more is the
 These points are for weights fitted to sales. For your **gloves** link, going by the best sums each budget bought tonight, the
 price doubles about every 50 points. So 1.5 times is about 30 points, or 1.5 per 1% of rarity. Your "call it 2" is close enough
 to start with.
+
+## A test for rarity
+
+Compare like with like, at more than one level, with no price cap and sorted by price:
+
+1. Take the usual must-haves, and a weighted sum with **rarity left out of it**. Otherwise rarity lifts the sum and hides its own effect.
+2. Pick three minimum sums: ordinary, good, excellent. The excellent one should start around 50 div or more.
+3. At each, search twice: once requiring rarity 15% or more, once **excluding** rarity (a "Not" group). Import the first page or two of both.
+4. At each level, compare the third to tenth cheapest of the two. Dear with rarity ÷ dear without = "how many times more".
+5. Weight per 1% = 100 × ln(times more) ÷ the usual roll. 1.5 times on a 17% roll is 2.4.
+
+If the ratio grows from ordinary to excellent, you were right that rarity is premium only on top of a great item. One weight can't say that, but scoring
+at home can: a bonus for rarity when the rest scores high. Six imports answer it, and the same test works for movement speed or
+Surpassing chance. These are asks, so check how long the dear ones have sat.
 
 ## Which modifiers go in the search?
 
@@ -148,3 +174,69 @@ Step 1 is worth doing whatever tomorrow shows. Step 2 is worth it if the ring li
 - The 0.73 is on rings held back from the fit. The gloves figure used weights that never saw your sales, but there are only 12.
 - On the one glove search you imported whole (61 pairs, 8 to 20 div), nothing predicted the asks well: not the sum, not every modifier
   fitted separately. Inside a band that narrow, asks are mostly noise.
+
+## Picking this up
+
+Written 2026-12-23 for a session that knows nothing else.
+
+### Where things stand
+
+- **1.16.0 is live** (pushed by the user). After it there is only this document, committed locally and not pushed. Pushing to `main` deploys, so ask.
+- **In the app today:** a build takes weights from a weighted trade link. An item shows its points per modifier, **Check**, **Copy script**,
+  **Paste results**, a suggested price, and a plot of the imported listings. Pages are kept whole in the `marketPages` table.
+- **Not built:** everything under "What I would build". The app still scores only by the pasted link's weights, so its suggestions have the flaw
+  shown under "Your ring, judged both ways".
+- **What happens next:** the user runs a batch of Arc mana rings, to see how the mechanism holds up rather than to earn the most. The aim is a sale
+  within 1 to 2 hours. They were going to read this document first.
+
+### Ask the user for
+
+1. **A fresh backup** after the batch (they export to `Downloads`). Backups are private: they stay on this machine.
+2. **Did the nine-weight ring link load on the site?** It has never been opened there. It uses total elemental and total chaos resistance
+   inside a weighted sum.
+3. **Which suggestions felt wrong**, which way, and why.
+4. **What sold within five minutes**, and what hasn't sold after a day.
+5. **The rarity test**, if they are willing to do six imports.
+6. **A weighted link for an Ice Shot character**, still wanted for the gloves.
+
+### Then work out
+
+1. Per item from the batch: suggested, asked, sold and hours to sell. `item.expected[]` has each ask with its `basis` (suggestion, score,
+   `weightsId`), and `item.sale` has the price and time. Did suggestions or gut feeling come closer?
+2. Rank the new sales by the planner's weights, the sales weights and the grade. **These are the first sales the ring weights haven't seen**, so
+   they are the honest test of the 0.73.
+3. Refit with the new sales, and see whether rarity, chaos and the T1 bonus firm up.
+4. Offer step 1, scoring imported listings at home. The user suggested it but hasn't said "build it" yet.
+
+### How the numbers were made
+
+- **Rows:** items of the craft "Arc Mana Ring" with a `sale` and a `result`. Price is `sale.price.divine`; the league is the batch's.
+- **Values:** one per kind of modifier, summed over lines and implicits, runes left out, catalyst quality applied (`increasedPct`), flat ranges averaged.
+  Elemental resistance is the total, so "all elemental" counts three times.
+- **Fit:** ridge regression (penalty 3 on standardised values; 2 for the weights table) on the logarithm of the price, plus a level and a
+  weekly trend for each league. A weight is 100 × the coefficient.
+- **"Both manas":** flat mana of 100 or more, and any increased maximum mana.
+- **Checks:** ten-fold hold-out for the ranking; 200 to 300 resamples for the ranges. Rankings are Spearman correlations.
+- The scripts were throwaway and are gone. Numpy isn't installed here; plain Node did it in seconds.
+
+### Questions the build has to answer
+
+- **Two sets of weights on one build:** the link's (for the site) and our own (for judging). Which number does the item show? Suggestion: ours, with
+  the site's sum on hover, so a pasted page can still be recognised as this build's.
+- **Points mean price:** if they are shares of the price, "how many times more?" is the natural way to enter one. How do a planner's damage points
+  convert? The gloves' "price doubles every 50 points" is a rough reading of one evening.
+- **What should replace the third-cheapest?** Perhaps the third-cheapest *that is as good by our score*, leaning on listings that have sat for hours, since
+  a five-minute-old bargain will be gone.
+- **Combinations:** must-haves plus multiplying covered everything tested. Add a special rule only if the rarity test shows it's needed.
+- **Sold items keep the grade they sold with.** The user doesn't want old sales regraded when weights change.
+- **Do weights replace the grade for good?** The user would like that if they prove themselves. Lists, filters and the summary still use the grade.
+
+### Small things waiting
+
+- Backups are written with indentation, about 7 MB of 25 (`SettingsPage.tsx`, `JSON.stringify(file, null, 1)`).
+- Inventory rows: the name overlaps the grade pill at about 1500 px with the toolbox open. Offered as a separate task.
+- A ring with catalysts: compare the app's score with the site's sum for the user's own listing. Not confirmed yet.
+
+### Limits that don't move
+
+No agent or automation touches the trade site. The user browses, runs the copy script by hand, and pastes. `AGENTS.md` has the rest of the rules.
