@@ -24,18 +24,22 @@ export function countReading(text: string): CountReading | undefined {
 /**
  * A check of the trade search as typed: how many listed, what it's priced
  * at. Either part may be empty and is then left as it was; the price freezes
- * against the latest snapshot.
+ * against the latest snapshot and remembers the link (`url`) it was seen on.
  */
-export function useReading(): (count: string, price: Money) => Partial<OutcomeTier> {
+export function useReading(): (
+  count: string,
+  price: Money,
+  url: string | undefined,
+) => Partial<OutcomeTier> {
   const snapshot = useLatestSnapshot();
   const toast = useToast();
-  return (count, price) => {
+  return (count, price, url) => {
     const at = new Date().toISOString();
     const p: Partial<OutcomeTier> = {};
     const listings = countReading(count);
     if (listings) p.listings = listings;
     if (price.amount > 0) {
-      if (snapshot) p.observed = { price: freeze(price, snapshot.rates, snapshot.id), at };
+      if (snapshot) p.observed = { price: freeze(price, snapshot.rates, snapshot.id), at, url };
       else toast.error("No price snapshot — refresh prices first.");
     }
     return p;

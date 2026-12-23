@@ -1,16 +1,21 @@
-import { useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Build, Craft, OutcomeTier, Variant } from "@/domain/craft";
+import type { TradeQuery } from "@/domain/trade-query";
 import { updateCraft } from "@/features/crafts/craft.repo";
+import { useKnowledge } from "@/knowledge/ready";
+import { describeSearch } from "@/knowledge/trade-describe";
+import { useDragOrder } from "@/ui/dragOrder";
 import { IconPlus } from "@/ui/icons";
 import { Empty, Panel } from "@/ui/primitives";
 import { BuildEditRow, BuildRow } from "./BuildRow";
 import { baseSearchOf } from "./bound";
 import { removeBuild } from "./build.repo";
-import { buildSections } from "./buildSections";
+import { buildSections, moveInSection } from "./buildSections";
 import { generalVariant, newBaseVariant, newBuildVariant } from "./openBuildVariant";
 import { TierEditRow } from "./TierEditRow";
 import { TierRow } from "./TierRow";
+import { useTradeQueries } from "./tradeQueries";
 
 /**
  * Trade searches: what a craft's results sell as (and, marked *base*, what it
@@ -45,6 +50,7 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
     setBuilds(builds.map((b) => (b.id === id ? { ...b, ...p } : b)));
 
   const sections = buildSections(craft.outcomeTiers, builds);
+  const queries = useTradeQueries(craft.outcomeTiers.map((t) => t.tradeUrl));
 
   return (
     <Panel
@@ -78,7 +84,7 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
         <table className="table tiers">
           <thead>
             <tr>
-              <th style={{ width: 34 }} />
+              <th style={{ width: 52 }} />
               <th>Search</th>
               <th className="r">Listed</th>
               <th>Last seen</th>
@@ -120,39 +126,75 @@ export function SearchesPanel({ craft, variants }: { craft: Craft; variants: Var
                     onRemove={() => removeBuild(craft.id, build.id)}
                   />
                 ))}
-              {rows.map((t) =>
-                t.id === editingId ? (
-                  <TierEditRow
-                    key={t.id}
-                    tier={t}
-                    builds={builds}
-                    onDone={(p) => {
-                      if (!p.name.trim()) remove(t.id);
-                      else patch(t.id, p);
-                      setEditingId(undefined);
-                    }}
-                    onCancel={() => {
-                      if (!t.name.trim()) remove(t.id);
-                      setEditingId(undefined);
-                    }}
-                  />
-                ) : (
-                  <TierRow
-                    key={t.id}
-                    tier={t}
-                    craftId={craft.id}
-                    variants={t.base ? variants.filter((v) => v.baseSearchId === t.id) : undefined}
-                    onAddVariant={t.base ? () => newBaseVariant(craft, t, variants) : undefined}
-                    onPatch={(p) => patch(t.id, p)}
-                    onEdit={() => setEditingId(t.id)}
-                    onRemove={() => remove(t.id)}
-                  />
-                ),
-              )}
+              <SearchRows
+                rows={rows}
+                queries={queries}
+                onMove={(from, to) => setTiers(moveInSection(craft.outcomeTiers, rows, from, to))}
+                renderEditor={(t) =>
+                  t.id === editingId && (
+                    <TierEditRow
+                      key={t.id}
+                      tier={t}
+                      builds={builds}
+                      onDone={(p) => {
+                        if (!p.name.trim()) remove(t.id);
+                        else patch(t.id, p);
+                        setEditingId(undefined);
+                      }}
+                      onCancel={() => {
+                        if (!t.name.trim()) remove(t.id);
+                        setEditingId(undefined);
+                      }}
+                    />
+                  )
+                }
+                rowFor={(t) => ({
+                  tier: t,
+                  craftId: craft.id,
+                  variants: t.base ? variants.filter((v) => v.baseSearchId === t.id) : undefined,
+                  onAddVariant: t.base ? () => newBaseVariant(craft, t, variants) : undefined,
+                  onPatch: (p) => patch(t.id, p),
+                  onEdit: () => setEditingId(t.id),
+                  onRemove: () => remove(t.id),
+                })}
+              />
             </tbody>
           ))}
         </table>
       )}
     </Panel>
   );
+}
+
+/** One build's searches: each named from its link too, dragged into order within the build. */
+function SearchRows({
+  rows,
+  queries,
+  onMove,
+  renderEditor,
+  rowFor,
+}: {
+  rows: OutcomeTier[];
+  queries: Map<string, TradeQuery>;
+  onMove: (from: number, to: number) => void;
+  /** The search's editor in place of its row, while it is being edited. */
+  renderEditor: (t: OutcomeTier) => ReactNode;
+  rowFor: (t: OutcomeTier) => Omit<ComponentProps<typeof TierRow>, "search" | "rowProps" | "grip">;
+}) {
+  const named = useKnowledge();
+  const drag = useDragOrder(onMove);
+  return rows.map((t, i) => {
+    const query = named ? queries.get(t.tradeUrl ?? "") : undefined;
+    return (
+      renderEditor(t) || (
+        <TierRow
+          key={t.id}
+          {...rowFor(t)}
+          search={query && describeSearch(query)}
+          rowProps={drag.row(i)}
+          grip={drag.grip(i)}
+        />
+      )
+    );
+  });
 }

@@ -1,10 +1,12 @@
 // One trade search at rest: its link, name, listings, last price, and the re-check typed on the row.
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { href } from "@/app/router";
 import type { OutcomeTier, Variant } from "@/domain/craft";
 import type { Money } from "@/domain/money";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
+import type { SearchDescription } from "@/knowledge/trade-describe";
+import { DragGrip } from "@/ui/dragOrder";
 import { IconArrowRight, IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
@@ -14,6 +16,9 @@ import { CountInput, formatListings, NO_PRICE, useReading } from "./searchReadin
 
 export function TierRow({
   tier,
+  search,
+  rowProps,
+  grip,
   craftId,
   variants = [],
   onPatch,
@@ -22,6 +27,11 @@ export function TierRow({
   onAddVariant,
 }: {
   tier: OutcomeTier;
+  /** What its link looks for, when the link says. */
+  search?: SearchDescription;
+  /** Drag to reorder within its build: the row's drop target, and its handle. */
+  rowProps: ComponentProps<"tr">;
+  grip: ComponentProps<typeof DragGrip>;
   craftId: string;
   /** For a base search: the variants starting from it. */
   variants?: Variant[];
@@ -47,7 +57,7 @@ export function TierRow({
 
   const record = () => {
     if (empty) return;
-    const p = reading(count, price);
+    const p = reading(count, price, tier.tradeUrl);
     if (!p.listings && !p.observed) return;
     return guarded(() => {
       onPatch(p);
@@ -56,9 +66,13 @@ export function TierRow({
     });
   };
 
+  // Priced on another version of the search: the figure may be for something else.
+  const outdated = tier.observed?.url !== undefined && tier.observed.url !== tier.tradeUrl;
+
   return (
-    <tr>
+    <tr {...rowProps}>
       <td>
+        <DragGrip {...grip} title="Drag to reorder within this build" />
         {tier.tradeUrl ? (
           <LeagueLink
             url={tier.tradeUrl}
@@ -77,8 +91,11 @@ export function TierRow({
           </span>
         )}
       </td>
-      <td className="tiers__name">
+      <td className="tiers__name" title={search?.lines.join("\n")}>
         {tier.name}{" "}
+        {search && search.text !== tier.name && (
+          <span className="tiers__search">{search.text}</span>
+        )}
         {tier.base && (
           <Pill tone="muted" size="xs" title="Base search — tracked here, left out of the spread">
             base
@@ -123,6 +140,12 @@ export function TierRow({
             <MoneyText divine={tier.observed.price.divine} at={tier.observed.price.snapshotId} /> ·{" "}
             {shortDate(tier.observed.at)}
             {age !== undefined && age > 3 && ` (${Math.round(age)}d old)`}
+            {outdated && (
+              <span className="warn" title="The link changed after this price was recorded">
+                {" "}
+                · older search
+              </span>
+            )}
           </span>
         ) : (
           <span className="lrow__meta warn">never</span>

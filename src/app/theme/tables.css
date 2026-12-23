@@ -61,6 +61,13 @@
   font-weight: 600;
   color: var(--text-strong);
 }
+/* What a search looks for, read from its link, under the name it was given. */
+.tiers__search {
+  display: block;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+
 /* A group heading over related tiers (and their spread rows). */
 .table tr.tiers__group td {
   padding-top: 12px;

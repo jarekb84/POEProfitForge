@@ -6,6 +6,7 @@
  */
 import type { Id } from "@/domain/common";
 import type { Build } from "@/domain/craft";
+import { moveEntry } from "@/ui/dragOrder";
 
 export interface BuildSection<T> {
   build?: Build;
@@ -30,4 +31,19 @@ export function buildSections<T extends { buildId?: Id }>(
     ...(loose ? [{ rows: loose }] : []),
     ...builds.map((build) => ({ build, rows: byBuild.get(build.id) ?? [] })),
   ];
+}
+
+/**
+ * Every row with one section's reordered: the row at `from` within `section`
+ * moved to `to`. The other sections' rows keep their places.
+ */
+export function moveInSection<T extends { id: Id }>(
+  rows: T[],
+  section: T[],
+  from: number,
+  to: number,
+): T[] {
+  const moved = moveEntry(section, from, to)[Symbol.iterator]();
+  const ids = new Set(section.map((r) => r.id));
+  return rows.map((r) => (ids.has(r.id) ? (moved.next().value ?? r) : r));
 }
