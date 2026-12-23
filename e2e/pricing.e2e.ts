@@ -124,22 +124,36 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await expect(condition(/^gloves/)).toHaveAttribute("aria-pressed", "true");
   if (shot) await page.screenshot({ path: `${shot}/1-weights.png`, fullPage: true });
 
-  // Best first, open, the cursor where the market price goes: nothing to suggest yet.
+  // Best first, open, the focus on its check: nothing to suggest yet.
   await page.goto("/#/batch/b");
   await page.getByRole("button", { name: "Start pricing" }).click();
   const rows = page.locator(".lrow");
   await expect(rows).toHaveText([/Best Grip/, /Near Grip/, /Low Grip/]);
   const open = page.locator(".lrow--open");
   await expect(open).toContainText("Best Grip");
-  await expect(open.getByPlaceholder("3rd price")).toBeFocused();
-  await expect(open.getByRole("link", { name: "Check 250+" })).toHaveAttribute(
+  const check = open.getByRole("link", { name: "Check 250+" });
+  await expect(check).toBeFocused();
+  await expect(check).toHaveAttribute(
     "href",
     /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Standard\/H4sI/,
   );
+  await open.getByRole("button", { name: "Script" }).click();
+  const script = await page.evaluate(() => navigator.clipboard.readText());
 
-  // One price in, a tenth under it out, one Enter from being asked.
-  await page.keyboard.type("20");
-  await page.keyboard.press("Enter");
+  // The script is no results page; the copied results are, one button from a suggestion.
+  await open.getByRole("button", { name: "Paste results" }).click();
+  await expect(page.locator(".toast--error")).toContainText("No trade results");
+  const results = (total: number, seen: Array<[sum: number, div: number]>) =>
+    `Showing ${total} results\n${seen.map(([s, d], i) => listing(`Pair ${i}`, s, d)).join("\n")}`;
+  await page.evaluate(
+    (text) => navigator.clipboard.writeText(text),
+    results(3, [
+      [260, 18],
+      [262, 19],
+      [264, 20],
+    ]),
+  );
+  await open.getByRole("button", { name: "Paste results" }).click();
   const asking = open.locator("[data-projected-cell='Divine Orb']");
   await expect(asking).toHaveValue("18");
   await expect(asking).toBeFocused();
@@ -156,16 +170,20 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
 
   // A much lower score: nothing near it yet. The results page, copied and pasted anywhere, is its reading.
   await expect(open).toContainText("Low Grip");
-  await expect(open.getByPlaceholder("3rd price")).toBeFocused();
-  const results = (total: number, sums: number[]) =>
-    `Showing ${total} results\n${sums.map((s, i) => listing(`Pair ${i}`, s, [9, 4, 5, 6][i] ?? 9)).join("\n")}`;
-  await pasteItem(page, results(40, [240, 155, 200, 90]));
+  await expect(open.getByRole("link", { name: "Check 150+" })).toBeFocused();
+  const pairs: Array<[number, number]> = [
+    [240, 9],
+    [155, 4],
+    [200, 5],
+    [90, 6],
+  ];
+  await pasteItem(page, results(40, pairs));
   await expect(page.locator(".toast--warn")).toContainText("sort by price");
   // The same pairs, all there are: one scoring too little doesn't count.
-  await pasteItem(page, results(4, [240, 155, 200, 90]));
+  await pasteItem(page, results(4, pairs));
   await expect(asking).toHaveValue("8"); // a tenth under 9: the third of the three left
-  await expect(open).toContainText("3 of 4 seen score 153 or more, from 4");
-  await expect(open.locator(".market-plot circle")).toHaveCount(4);
+  await expect(open).toContainText("6 of 7 seen score 153 or more, from 4");
+  await expect(open.locator(".market-plot circle")).toHaveCount(7);
   if (shot) await page.screenshot({ path: `${shot}/3-pasted.png`, fullPage: true });
   await asking.press("Enter");
   await expect(page.locator("body")).toContainText("3 of 3 priced");
@@ -188,16 +206,13 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await trade.setContent(
     `<div>Showing 100 results (927 matched)</div><div class="resultset">${row}</div>`,
   );
-  const copied = await trade.evaluate(
-    (script) => {
-      let text = "";
-      Object.assign(window, { copy: (t: string) => (text = t) });
-      // biome-ignore lint/security/noGlobalEval: the script is run as the console would run it
-      window.eval(script);
-      return text;
-    },
-    readFileSync("src/features/pricing/page-script.js", "utf8"),
-  );
+  const copied = await trade.evaluate((script) => {
+    let text = "";
+    Object.assign(window, { copy: (t: string) => (text = t) });
+    // biome-ignore lint/security/noGlobalEval: the script is run as the console would run it
+    window.eval(script);
+    return text;
+  }, script);
   await trade.close();
   expect(JSON.parse(copied)).toMatchObject({
     total: 927,
@@ -224,7 +239,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await page.getByText("Best Grip").first().click();
   await expect(open).toContainText("Best Grip");
   await pasteItem(page, copied);
-  await expect(open).toContainText("1 of 5 seen score 258 or more for less than your 18");
+  await expect(open).toContainText("1 of 8 seen score 258 or more for less than your 18");
   if (shot) await page.screenshot({ path: `${shot}/4-script.png`, fullPage: true });
 
   await page.getByRole("button", { name: "Close batch" }).click();

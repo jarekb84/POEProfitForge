@@ -4,9 +4,10 @@ import { DIVINE, type Money } from "@/domain/money";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { encodeTradeLink } from "@/knowledge/trade-link";
 import { IconExternal } from "@/ui/icons";
-import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
+import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
+import { CopyScriptButton } from "./CopyScriptButton";
 import { checkSearch } from "./conditions";
 import { partsText } from "./score";
 import type { BuildGuide } from "./usePriceGuide";
@@ -20,23 +21,24 @@ export function BuildLine({
   lead,
   focusCheck,
   onOpen,
-  onPrice,
+  onPaste,
   onUse,
 }: {
   guide: BuildGuide;
   lead: boolean;
   focusCheck: boolean;
   onOpen: () => void;
-  onPrice: (price: Money) => void;
+  /** Take a results page off the clipboard for this build. */
+  onPaste: () => void;
   onUse: (price: Money) => void;
 }) {
   const { build, score, parts, view, suggestion, check } = guide;
   const url = useCheckUrl(guide);
-  const [price, setPrice] = useState<Money>({ amount: 0, currency: DIVINE });
-  const input = useRef<HTMLInputElement>(null);
+  // Nothing to suggest: Enter opens the check, once its link is ready.
+  const checkLink = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (focusCheck) input.current?.focus();
-  }, [focusCheck]);
+    if (focusCheck && url) checkLink.current?.querySelector("a")?.focus();
+  }, [focusCheck, url]);
   const reading = view.at ?? view.stale;
   return (
     <div className="guide__build">
@@ -83,28 +85,30 @@ export function BuildLine({
       {score > 0 && (
         <span className="guide__check">
           {url && (
-            <span onClickCapture={onOpen} onAuxClickCapture={onOpen} role="presentation">
+            <span
+              ref={checkLink}
+              onClickCapture={onOpen}
+              onAuxClickCapture={onOpen}
+              role="presentation"
+            >
               <LeagueLink
                 url={url}
                 className={`btn btn--sm ${suggestion ? "btn--ghost" : ""}`}
-                title={`Everything scoring ${check} or more, cheapest first. Then run the page script (Builds, Weights) or select and copy the results, and paste here`}
+                title={`Everything scoring ${check} or more, cheapest first. Run the script there, or select and copy the results; then paste them here`}
               >
                 <IconExternal /> Check {check}+
               </LeagueLink>
             </span>
           )}
-          <MoneyInput
-            size="sm"
-            value={price}
-            onChange={setPrice}
-            placeholder="3rd price"
-            inputRef={input}
-            onSubmit={() => {
-              if (price.amount <= 0) return;
-              onPrice(price);
-              setPrice({ amount: 0, currency: price.currency });
-            }}
-          />
+          <CopyScriptButton />
+          <button
+            type="button"
+            className="btn btn--sm"
+            onClick={onPaste}
+            title="Take the copied results page off the clipboard. Ctrl+V anywhere here does the same."
+          >
+            Paste results
+          </button>
         </span>
       )}
     </div>

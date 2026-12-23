@@ -30,9 +30,6 @@
 .tiers .weights {
   white-space: normal;
 }
-.weights__script {
-  margin-top: 8px;
-}
 
 /* One line per build that would buy the item: score, suggestion, and where it comes from. */
 .guide {
