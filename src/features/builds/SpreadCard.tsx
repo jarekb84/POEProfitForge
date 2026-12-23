@@ -10,8 +10,8 @@ import { Pill } from "@/ui/primitives";
 import { shortDate, stalenessClass } from "@/ui/time";
 import { BuildModifiersButton } from "./BuildModifiersButton";
 import { newBuildVariant } from "./openBuildVariant";
+import { formatListings } from "./searchReading";
 import type { CostLine, SpreadSection, TierSpread, VariantSpread } from "./spread";
-import { formatListings } from "./TierRow";
 
 const SPREAD_COLUMNS = 6;
 

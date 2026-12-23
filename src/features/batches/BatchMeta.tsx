@@ -1,7 +1,17 @@
-// A batch's labels as pills and meta text: its variant, and when it was created, started and closed.
-import type { Batch } from "@/domain/batch";
+// A batch's labels as pills and meta text: its stage, its variant, and when it was created, started and closed.
+import type { Batch, BatchStage } from "@/domain/batch";
 import { Pill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
+
+const STAGE_TONE: Record<BatchStage, "prefix" | "gold" | "muted"> = {
+  acquisition: "prefix",
+  crafting: "gold",
+  done: "muted",
+};
+
+export function StagePill({ stage }: { stage: BatchStage }) {
+  return <Pill tone={STAGE_TONE[stage]}>{stage}</Pill>;
+}
 
 /** "variant: Perfect regal" — the variant read as a label, not incidental text. */
 export function VariantLabel({ name }: { name: string | undefined }) {

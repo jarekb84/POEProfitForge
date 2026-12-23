@@ -1,86 +1,16 @@
-import { type KeyboardEvent, useState } from "react";
+// One trade search at rest: its link, name, listings, last price, and the re-check typed on the row.
+import { useState } from "react";
 import { href } from "@/app/router";
-import type { Build, CountReading, OutcomeTier, Variant } from "@/domain/craft";
-import { DIVINE, freeze, type Money } from "@/domain/money";
+import type { OutcomeTier, Variant } from "@/domain/craft";
+import type { Money } from "@/domain/money";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";
 import { IconArrowRight, IconEdit, IconExternal, IconPlus, IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyInput, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 import { ageDays, shortDate, stalenessClass } from "@/ui/time";
-import { useGuarded, useToast } from "@/ui/toast";
-
-/** One trade search at rest (link, name, listings, price, re-check) and in edit mode. */
-
-export const TIER_COLUMNS = 6;
-
-const COUNT = new Intl.NumberFormat();
-const NO_PRICE: Money = { amount: 0, currency: DIVINE };
-
-/** "1,234" */
-export function formatListings(l: CountReading): string {
-  return COUNT.format(l.count);
-}
-
-/** A count as typed ("1,234"), stamped now; undefined when nothing was typed. */
-export function countReading(text: string): CountReading | undefined {
-  const digits = text.replace(/\D/g, "");
-  return digits ? { count: Number(digits), at: new Date().toISOString() } : undefined;
-}
-
-/**
- * A check of the trade search as typed: how many listed, what it's priced
- * at. Either part may be empty and is then left as it was; the price freezes
- * against the latest snapshot.
- */
-function useReading(): (count: string, price: Money) => Partial<OutcomeTier> {
-  const snapshot = useLatestSnapshot();
-  const toast = useToast();
-  return (count, price) => {
-    const at = new Date().toISOString();
-    const p: Partial<OutcomeTier> = {};
-    const listings = countReading(count);
-    if (listings) p.listings = listings;
-    if (price.amount > 0) {
-      if (snapshot) p.observed = { price: freeze(price, snapshot.rates, snapshot.id), at };
-      else toast.error("No price snapshot — refresh prices first.");
-    }
-    return p;
-  };
-}
-
-/** A count as typed: digits only, grouping allowed. Listings by default. */
-export function CountInput({
-  value,
-  onChange,
-  onEnter,
-  placeholder = "listed",
-  title = "How many listings the trade search shows",
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  onEnter?: () => void;
-  placeholder?: string;
-  title?: string;
-}) {
-  return (
-    <input
-      className="input input--num input--sm"
-      style={{ width: 70 }}
-      inputMode="numeric"
-      placeholder={placeholder}
-      title={title}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && onEnter) {
-          e.preventDefault();
-          onEnter();
-        }
-      }}
-    />
-  );
-}
+import { useGuarded } from "@/ui/toast";
+import { CountInput, formatListings, NO_PRICE, useReading } from "./searchReading";
 
 export function TierRow({
   tier,
@@ -245,114 +175,6 @@ export function TierRow({
             onClick={onRemove}
           >
             <IconX />
-          </button>
-        </span>
-      </td>
-    </tr>
-  );
-}
-
-/**
- * Name → Tab → trade link → Tab → listed → Tab → price (→ base → build); Enter or
- * Done commits, Escape cancels. A new tier is fully recorded in one pass; on
- * an existing one, empty count and price keep the last reading.
- */
-export function TierEditRow({
-  tier,
-  builds,
-  onDone,
-  onCancel,
-}: {
-  tier: OutcomeTier;
-  builds: Build[];
-  onDone: (p: Partial<OutcomeTier> & { name: string }) => void;
-  onCancel: () => void;
-}) {
-  const reading = useReading();
-  const [name, setName] = useState(tier.name);
-  const [url, setUrl] = useState(tier.tradeUrl ?? "");
-  const [count, setCount] = useState("");
-  const [price, setPrice] = useState<Money>(NO_PRICE);
-  const [buildId, setBuildId] = useState(tier.buildId ?? "");
-  const [base, setBase] = useState(tier.base ?? false);
-  const done = () => {
-    const u = url.trim();
-    onDone({
-      name: name.trim(),
-      tradeUrl: u ? (/^https?:\/\//.test(u) ? u : `https://${u}`) : undefined,
-      buildId: buildId || undefined,
-      base: base || undefined,
-      ...reading(count, price),
-    });
-  };
-  // Only a text field's Enter commits: on the currency button it opens the menu.
-  const keys = (e: KeyboardEvent) => {
-    if ((e.target as HTMLElement).tagName !== "INPUT" || e.defaultPrevented) return;
-    if (e.key === "Enter") {
-      e.preventDefault();
-      done();
-    }
-    if (e.key === "Escape") onCancel();
-  };
-  return (
-    <tr>
-      <td colSpan={TIER_COLUMNS}>
-        <span className="row row--wrap" style={{ gap: 6 }} onKeyDown={keys} role="presentation">
-          <input
-            className="input input--sm grow"
-            placeholder="Search name — e.g. “2P2S + rarity”"
-            value={name}
-            // biome-ignore lint/a11y/noAutofocus: entering edit mode places the caret in the name
-            autoFocus
-            onChange={(e) => setName(e.target.value)}
-            style={{ minWidth: 220 }}
-          />
-          <input
-            className="input input--sm"
-            placeholder="https://www.pathofexile.com/trade2/search/…"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            style={{ width: 300 }}
-          />
-          <CountInput
-            value={count}
-            onChange={setCount}
-            placeholder={tier.listings ? formatListings(tier.listings) : "listed"}
-          />
-          <MoneyInput size="sm" value={price} onChange={setPrice} placeholder="seen at" />
-          <label
-            className="row"
-            style={{ gap: 4 }}
-            title="A search for the base itself: tracked here, left out of the profitability spread"
-          >
-            <input
-              type="checkbox"
-              checked={base}
-              onChange={(e) => setBase(e.target.checked)}
-              style={{ accentColor: "var(--gold)" }}
-            />
-            <span className="dim">base</span>
-          </label>
-          {builds.length > 0 && (
-            <select
-              className="input input--sm"
-              value={buildId}
-              title="Build this search belongs to"
-              onChange={(e) => setBuildId(e.target.value)}
-            >
-              <option value="">No build</option>
-              {builds.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <button type="button" className="btn btn--sm btn--primary" onClick={done}>
-            Done
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onCancel}>
-            Cancel
           </button>
         </span>
       </td>

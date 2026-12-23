@@ -7,7 +7,7 @@ import { IconArrowRight, IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { stalenessClass } from "@/ui/time";
 import { BuildModifiersButton } from "./BuildModifiersButton";
-import { CountInput, countReading, formatListings, TIER_COLUMNS } from "./TierRow";
+import { CountInput, countReading, formatListings, TIER_COLUMNS } from "./searchReading";
 
 export function BuildRow({
   build,

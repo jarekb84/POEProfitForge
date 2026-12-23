@@ -8,15 +8,14 @@ import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
 import { useGradingWeights } from "@/features/grading/weights.repo";
 import { useAllVariants } from "@/features/variants/variant.repo";
-import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { CurrencyIcon } from "@/ui/primitives";
 import { CaptureHistory } from "./CaptureHistory";
 import { ExpectedPriceField } from "./ExpectedPriceField";
 import { ItemCostLine } from "./ItemCost";
 import { ItemDetail } from "./ItemView";
-import { removeApplication, removeCapture, scrapItem } from "./item.repo";
+import { removeCapture, scrapItem } from "./item.repo";
+import { MaterialsApplied } from "./MaterialsApplied";
 import { PriceCell } from "./PriceCell";
 
 /**
@@ -168,39 +167,7 @@ export function ItemDossier({
         </div>
       </div>
 
-      {item.applications.length > 0 && (
-        <div>
-          <div className="label mb">Materials applied</div>
-          <table className="table table--compact" style={{ maxWidth: 620 }}>
-            <tbody>
-              {item.applications.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <CurrencyIcon currency={a.currency} size={16} /> {a.currency}
-                  </td>
-                  <td className="r">{a.qty}</td>
-                  <td className="r">
-                    <MoneyText divine={a.qty * a.divineEach} at={a.snapshotId} />
-                  </td>
-                  <td className="dim">{new Date(a.appliedAt).toLocaleString()}</td>
-                  {mode === "crafting" && (
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn--ghost btn--sm btn--icon"
-                        title="Remove"
-                        onClick={() => removeApplication(item.id, a.id)}
-                      >
-                        <IconTrash />
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <MaterialsApplied item={item} removable={mode === "crafting"} />
     </div>
   );
 }

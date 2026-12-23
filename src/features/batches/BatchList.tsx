@@ -9,7 +9,7 @@ import { ConfirmButton } from "@/ui/inputs";
 import { MoneyText } from "@/ui/money";
 import { ListRow, Pill } from "@/ui/primitives";
 import { VirtualList } from "@/ui/VirtualList";
-import { BatchTimes, VariantLabel } from "./BatchMeta";
+import { BatchTimes, StagePill, VariantLabel } from "./BatchMeta";
 import { deleteBatch } from "./batch.repo";
 import { ProjectedPill } from "./ProjectedPill";
 
@@ -87,8 +87,6 @@ export function BatchList({
       gap={4}
       renderItem={(b) => {
         const p = byBatch.get(b.id);
-        const stageTone =
-          b.stage === "acquisition" ? "prefix" : b.stage === "crafting" ? "gold" : "muted";
         return (
           <ListRow
             onActivate={() => navigate({ view: "batch", batchId: b.id })}
@@ -112,7 +110,7 @@ export function BatchList({
               Batch #{b.number}
               {b.label ? ` — ${b.label}` : ""}
             </a>
-            <Pill tone={stageTone}>{b.stage}</Pill>
+            <StagePill stage={b.stage} />
             {showVariant && <VariantLabel name={variantById.get(b.variantId)?.name} />}
             <span className="lrow__meta">
               {p

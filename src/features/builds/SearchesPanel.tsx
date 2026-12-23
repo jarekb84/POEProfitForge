@@ -9,7 +9,8 @@ import { baseSearchOf } from "./bound";
 import { removeBuild } from "./build.repo";
 import { buildSections } from "./buildSections";
 import { generalVariant, newBaseVariant, newBuildVariant } from "./openBuildVariant";
-import { TierEditRow, TierRow } from "./TierRow";
+import { TierEditRow } from "./TierEditRow";
+import { TierRow } from "./TierRow";
 
 /**
  * Trade searches: what a craft's results sell as (and, marked *base*, what it

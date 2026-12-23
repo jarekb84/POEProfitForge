@@ -16,7 +16,7 @@ import { ConfirmButton, InlineText, NotesField } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Empty, Pill } from "@/ui/primitives";
 import { AcquisitionStage } from "./AcquisitionStage";
-import { BatchTimes } from "./BatchMeta";
+import { BatchTimes, StagePill } from "./BatchMeta";
 import { deleteBatch, updateBatch, useBatch } from "./batch.repo";
 import { CraftingStage } from "./CraftingStage";
 import { batchOneOffs } from "./materialSlots";
@@ -93,8 +93,6 @@ function Header({
   // All paid in one currency: their exact sum, as paid.
   const paid = useMemo(() => basesPaid(items), [items]);
   const view = useLeagueView();
-  const stageTone =
-    batch.stage === "acquisition" ? "prefix" : batch.stage === "crafting" ? "gold" : "muted";
   return (
     <div className="row row--between row--wrap" style={{ marginBottom: 14 }}>
       <div className="row" style={{ gap: 10 }}>
@@ -111,7 +109,7 @@ function Header({
           onCommit={(label) => updateBatch(batch.id, { label })}
           className="subtle"
         />
-        <Pill tone={stageTone}>{batch.stage}</Pill>
+        <StagePill stage={batch.stage} />
         <VariantPicker batch={batch} craft={craft} variant={variant} />
         {view.selected !== undefined && batch.league !== view.selected && (
           <Pill
