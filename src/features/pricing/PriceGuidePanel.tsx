@@ -11,6 +11,7 @@ import { relativeTime, shortDate } from "@/ui/time";
 import { BuildLine, MoneyUnit } from "./BuildLine";
 import { Competition } from "./Competition";
 import { aimCheck, checkFor, dropCheck } from "./checkTarget";
+import { MustHaveRow } from "./MustHaveRow";
 import { repriceCut } from "./suggest";
 import { useMarketPaste } from "./useMarketPaste";
 import type { PriceGuide } from "./usePriceGuide";
@@ -75,6 +76,7 @@ export function PriceGuidePanel({
           onUse={onUse}
         />
       ))}
+      {rivalsOf && item.result && <MustHaveRow item={item} parsed={item.result} guide={rivalsOf} />}
       {rivalsOf && (
         <Competition
           key={rivalsOf.build.id}

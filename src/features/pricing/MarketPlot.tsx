@@ -33,12 +33,15 @@ function scoreTicks(lo: number, hi: number): number[] {
 export function MarketPlot({
   offers: rivals,
   item: score,
+  good = () => false,
   ask,
   sold = [],
 }: {
   offers: readonly Offer[];
   /** The score of the item being priced, if one is. */
   item?: number;
+  /** Which are as good as it: more than the score can go into that. */
+  good?: (o: Offer) => boolean;
   /** Its asking price in divines, once it has one. */
   ask?: number;
   /** The user's own sales, to see the asks against. */
@@ -57,8 +60,7 @@ export function MarketPlot({
   const x = (s: number) => PAD.left + ((s - lo) / (hi - lo)) * (width - PAD.left - PAD.right);
   const y = (d: number) =>
     PAD.top + ((top - Math.log(d)) / (top - bottom)) * (HEIGHT - PAD.top - PAD.bottom);
-  const beats = (r: Offer) =>
-    score !== undefined && r.score >= score && (ask === undefined || r.divine < ask);
+  const beats = (r: Offer) => (ask === undefined || r.divine < ask) && good(r);
 
   // Nearest dot within 24px: no need to land on one.
   const nearest = (px: number, py: number) => {

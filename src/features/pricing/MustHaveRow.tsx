@@ -1,0 +1,62 @@
+// What a listing must have to count as the item's competition: the build's pairs to begin with, any other of its modifiers by a click.
+import type { Item } from "@/domain/batch";
+import type { ParsedItem } from "@/domain/item-text/types";
+import type { MustHave } from "@/domain/market";
+import { setMustHaves } from "@/features/items/item.repo";
+import { shortStat } from "@/knowledge/trade-describe";
+import { leastText, needsOf, possibleNeeds, unitOf } from "./mustHaves";
+import type { BuildGuide } from "./usePriceGuide";
+
+export function MustHaveRow({
+  item,
+  parsed,
+  guide: { build, needs },
+}: {
+  item: Item;
+  parsed: ParsedItem;
+  guide: BuildGuide;
+}) {
+  const possible = possibleNeeds(parsed, build, needs);
+  if (possible.length === 0) return null;
+  const chosen = item.mustHaves?.[build.id];
+  const toggle = (id: string) => {
+    const on = needs.some((n) => n.id === id);
+    const next = needs
+      .filter((n) => n.id !== id)
+      // Only a least taken from a search is kept as it was: the rest follow the item's own roll.
+      .map((n): MustHave => chosen?.find((m) => m.id === n.id) ?? { id: n.id })
+      .concat(on ? [] : { id });
+    const usual = needsOf(parsed, build, undefined);
+    const same =
+      next.length === usual.length &&
+      next.every((m) => m.min === undefined && usual.some((n) => n.id === m.id));
+    void setMustHaves(item.id, build.id, same ? undefined : next);
+  };
+  return (
+    <div className="guide__build">
+      <span
+        className="guide__name subtle"
+        title="Only listings with these are compared with it, and the check asks for them. More of them means fewer rivals and a higher price: pick what buyers search for, not all it has."
+      >
+        Must also have
+      </span>
+      <span className="row row--wrap" style={{ gap: 4 }}>
+        {possible.map((n) => {
+          const on = needs.includes(n);
+          return (
+            <button
+              key={n.id}
+              type="button"
+              className={`btn btn--sm ${on ? "" : "btn--ghost guide__off"}`}
+              aria-pressed={on}
+              title={`${n.ref}: it has ${n.value}`}
+              onClick={() => toggle(n.id)}
+            >
+              {on ? leastText(n) : `${shortStat(n.ref)} ${n.value}${unitOf(n.ref)}`}
+            </button>
+          );
+        })}
+      </span>
+    </div>
+  );
+}

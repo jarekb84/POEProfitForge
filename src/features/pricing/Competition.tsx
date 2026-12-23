@@ -4,7 +4,7 @@ import type { ParsedItem } from "@/domain/item-text/types";
 import { MoneyText } from "@/ui/money";
 import { ListingsTable } from "./ListingsTable";
 import { MarketPlot } from "./MarketPlot";
-import { betterForLess, competing } from "./offers";
+import { asGood, betterForLess, competing, type Offer } from "./offers";
 import type { BuildGuide } from "./usePriceGuide";
 
 /** Listed longer ago than this, a page no longer says what is for sale. */
@@ -35,14 +35,18 @@ export function Competition({
     );
   }, [offers, defences, own]);
   if (all.length === 0) return null;
-  const better = betterForLess(all, guide.score, ask ?? Infinity);
+  const better = betterForLess(all, guide, ask ?? Infinity);
+  const good = (o: Offer) => asGood(o, guide);
   const cheapest = Math.min(...better.map((r) => r.divine));
   return (
     <div>
       <div className="guide__build">
         <span className="guide__name subtle">For sale</span>
-        <span className={ask !== undefined && better.length >= 3 ? "warn" : "subtle"}>
-          {better.length} of {all.length} seen score {guide.score} or more
+        <span
+          className={ask !== undefined && better.length >= 3 ? "warn" : "subtle"}
+          title={`Scoring ${guide.score} or more${guide.needs.length > 0 ? ", with what they must have" : ""}`}
+        >
+          {better.length} of {all.length} seen are as good
           {ask !== undefined && (
             <>
               {" "}
@@ -67,8 +71,8 @@ export function Competition({
           </button>
         ))}
       </div>
-      {view === "plot" && <MarketPlot offers={all} item={guide.score} ask={ask} />}
-      {view === "table" && <ListingsTable offers={all} item={guide.score} />}
+      {view === "plot" && <MarketPlot offers={all} item={guide.score} good={good} ask={ask} />}
+      {view === "table" && <ListingsTable offers={all} good={good} />}
     </div>
   );
 }

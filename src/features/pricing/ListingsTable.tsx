@@ -25,11 +25,11 @@ const keyOf = (o: Offer) => o.key;
 
 export function ListingsTable({
   offers,
-  item,
+  good = () => false,
 }: {
   offers: readonly Offer[];
-  /** The item's own score: those as good stand out. */
-  item?: number;
+  /** Those as good as the item being priced stand out. */
+  good?: (o: Offer) => boolean;
 }) {
   const [cap, setCap] = useState<number>();
   const shown = useMemo(() => offers.filter((o) => o.divine <= (cap ?? Infinity)), [offers, cap]);
@@ -55,7 +55,12 @@ export function ListingsTable({
               <SortHeader label="Score" column="score" {...head} title="By your weights" />
             </th>
             <th className="r">
-              <SortHeader label="Site" column="site" {...head} title="The trade site's sum" />
+              <SortHeader
+                label="Site"
+                column="site"
+                {...head}
+                title="The sum the trade site showed, by the weights of that search"
+              />
             </th>
             <th className="r">
               <SortHeader label="Price" column="price" {...head} />
@@ -81,9 +86,7 @@ export function ListingsTable({
                 onClick={() => rows.toggle(o.key)}
                 aria-expanded={rows.isOpen(o.key)}
               >
-                <td className={`r num ${item !== undefined && o.score >= item ? "gold-text" : ""}`}>
-                  {o.score}
-                </td>
+                <td className={`r num ${good(o) ? "gold-text" : ""}`}>{o.score}</td>
                 <td className="r num dim">{o.site}</td>
                 <td className="r">
                   {o.listing.price && (

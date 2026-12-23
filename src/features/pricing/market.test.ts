@@ -15,6 +15,7 @@ import { decodeTradeLink } from "@/knowledge/trade-link";
 import { defencesOf, leastDefences, speaksFor } from "./defences";
 import { betterForLess, competing, listedHours, offersOf } from "./offers";
 import { type PageQuery, readPage } from "./readPage";
+import { weightGroup } from "./score";
 
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
 const results = parseTradeResults(readFileSync("src/test/fixtures/trade-results.txt", "utf8"));
@@ -22,6 +23,14 @@ const rates = { "Divine Orb": 1, "Chaos Orb": 0.02 };
 const mine = { name: "Fate Talons", baseType: "Polished Bracers" } as ParsedItem;
 
 let weights: BuildWeights;
+/** The link's search from `min` up. */
+const from = (min: number, over: Partial<TradeQuery> = {}): TradeQuery => ({
+  ...weights.query,
+  stats: weights.query.stats.map((g) =>
+    g.type.startsWith("weight") ? { ...g, value: { min } } : g,
+  ),
+  ...over,
+});
 beforeAll(async () => {
   await knowledge.load();
   weights = { id: "w", at: "", url: link, query: (await decodeTradeLink(link)) as TradeQuery };
@@ -30,10 +39,9 @@ beforeAll(async () => {
 const read = (page: TradeResults, over: Partial<PageQuery> = {}) => {
   const r = readPage(page, {
     rates,
-    scale: { weights },
     league: "L",
     item: mine,
-    asked: 240,
+    check: from(240),
     own: [mine],
     ...over,
   });
@@ -44,7 +52,8 @@ const read = (page: TradeResults, over: Partial<PageQuery> = {}) => {
 describe("a copied results page", () => {
   it("is kept whole, its prices frozen, the user's own told apart", () => {
     const { page, own } = read(results);
-    expect(page).toMatchObject({ weightsId: "w", asked: 240, total: 16, cheapest: true });
+    expect(page).toMatchObject({ asked: 240, total: 16, cheapest: true });
+    expect(weightGroup(page.query as TradeQuery)?.value).toEqual({ min: 240 });
     expect(page.listings).toHaveLength(16);
     expect(page.listings.every((l) => (l.divine ?? 0) > 0)).toBe(true);
     expect(own[0]?.sum).toBe(255);
@@ -63,18 +72,14 @@ describe("a copied results page", () => {
   });
 
   it("says what its search asked for when it carries it", () => {
-    const query: TradeQuery = {
-      ...weights.query,
-      stats: weights.query.stats.map((g) =>
-        g.type.startsWith("weight") ? { ...g, value: { min: 310 } } : g,
-      ),
+    const query = from(310, {
       filters: {
         equipment_filters: { filters: { ev: { min: 120 } } },
         trade_filters: { filters: { price: { max: 30, option: "divine" } } },
       },
-    };
+    });
     const { page } = read(results, { query });
-    expect(page).toMatchObject({ asked: 310, defences: { ev: 120 }, capped: true });
+    expect(page).toMatchObject({ query, asked: 310, defences: { ev: 120 }, capped: true });
   });
 
   it("refuses another league's page and another kind of item; another search's sums aren't trusted", () => {
@@ -84,9 +89,8 @@ describe("a copied results page", () => {
       league,
       listings: l ? [{ ...l, base, sum, modifiers: [line] }] : [],
     });
-    expect(read(page(210)).page.weightsId).toBe("w");
-    expect(read(page(340)).page.weightsId).toBeUndefined();
-    expect(read(page(undefined)).page.weightsId).toBeUndefined();
+    expect(read(page(210)).page.query).toBeDefined();
+    expect(read(page(340)).page.query).toBeUndefined();
     expect(() => read(page(210, "Standard"))).toThrow("Standard");
     expect(() => read(page(210, "L", "Topaz Ring"))).toThrow("Ring");
     expect(() => read({ listings: l ? [{ ...l, sum: undefined }] : [] })).toThrow("no sums");
@@ -137,7 +141,7 @@ describe("what else is for sale", () => {
 
   it("beats an item when it scores as well for less", () => {
     const all = seen([page(1)]);
-    const better = betterForLess(all, 255, 60);
+    const better = betterForLess(all, { score: 255, needs: [] }, 60);
     expect(better.length).toBeGreaterThan(3);
     expect(better.every((r) => r.score >= 255 && r.divine < 60)).toBe(true);
   });

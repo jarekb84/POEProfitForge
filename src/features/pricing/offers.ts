@@ -1,7 +1,7 @@
 /**
  * The listings a build's captured pages hold, each once as last seen, scored
  * by the build's own weights: what a buyer could have instead. A listing a
- * newer page of the same search should show and doesn't is gone. Pure; needs
+ * newer page should show and doesn't is gone. Pure; needs
  * the modifier data.
  */
 import { parseModifierLine } from "@/domain/item-text/parse";
@@ -9,8 +9,10 @@ import type { TradeListing } from "@/domain/item-text/trade-results";
 import type { ParsedItem } from "@/domain/item-text/types";
 import type { Defences, MarketListing, MarketPage } from "@/domain/market";
 import { type Rates, rateOf, toDivine } from "@/domain/money";
+import { searchOf, wouldShow } from "./coverage";
 import { reaches } from "./defences";
 import { modifierLines, type StatLine } from "./itemStats";
+import { meets, type Need } from "./mustHaves";
 import { judge, roundPoints, type Scale, type ScorePart, siteScore } from "./score";
 
 const HOUR = 3_600_000;
@@ -18,10 +20,13 @@ const HOUR = 3_600_000;
 export interface Offer {
   key: string;
   listing: MarketListing;
+  /** The newest page it was on. */
   page: MarketPage;
+  /** Every page it was on. */
+  pages: MarketPage[];
   /** By the build's own weights. */
   score: number;
-  /** By the link's: what the site's sum says. */
+  /** The sum the site showed, by the weights that search had. */
   site: number;
   parts: ScorePart[];
   divine: number;
@@ -35,10 +40,6 @@ export interface OfferQuery {
   rates: Rates;
   now: number;
 }
-
-/** The page shows everything like it that is for sale. */
-export const isWhole = (p: MarketPage): boolean =>
-  !p.capped && p.total !== undefined && p.total <= p.listings.length;
 
 export function offersOf(
   pages: readonly MarketPage[],
@@ -59,14 +60,21 @@ export function offersOf(
       if (!scored || divine === undefined) continue;
       dearest = Math.max(dearest, divine);
       // By name, not id: the script's id is missing from copied text, and one item can be on both.
-      const key = `${l.name}|${l.base}|${Math.round(l.sum ?? scored.site)}`;
-      if (found.has(key)) continue;
-      if (newer.some((n) => shouldShow(n, page, scored.site, divine))) continue;
+      // By our score, not the site's sum: that changes with the weights a search was made with.
+      const key = `${l.name}|${l.base}|${Math.round(scored.score)}`;
+      const already = found.get(key);
+      if (already) {
+        already.pages.push(page);
+        continue;
+      }
+      const lines = listingLines(l);
+      if (newer.some((n) => wouldShow(n, lines, page, divine, scale.weights))) continue;
       const listed = listedHours(l.listed);
       found.set(key, {
         key,
         listing: l,
         page,
+        pages: [page],
         ...scored,
         divine,
         hours: listed === undefined ? undefined : listed + seen,
@@ -75,19 +83,6 @@ export function offersOf(
     newer.push({ page, dearest });
   }
   return [...found.values()];
-}
-
-/** Whether a newer page of the same search covers this listing, so its absence there means it sold or left. */
-function shouldShow(
-  { page, dearest }: { page: MarketPage; dearest: number },
-  older: MarketPage,
-  site: number,
-  divine: number,
-): boolean {
-  if (page.search === undefined || page.search !== older.search) return false;
-  if (page.weightsId !== older.weightsId || page.asked === undefined || site < page.asked + 1)
-    return false;
-  return isWhole(page) || (page.cheapest === true && divine < dearest);
 }
 
 function divineOf(l: MarketListing, rates: Rates): number | undefined {
@@ -119,11 +114,12 @@ function scoreListing(
   scale: Scale,
 ): Pick<Offer, "score" | "site" | "parts"> | undefined {
   const lines = listingLines(l);
-  const site = siteScore(lines, scale.weights.query);
   const { score, parts } = judge(lines, scale);
-  if (kindsKnown(l)) return { score, site, parts };
+  const search = searchOf(page, scale.weights);
+  const site = search && siteScore(lines, search);
+  if (kindsKnown(l)) return { score, site: l.sum ?? site ?? score, parts };
   // Copied text: the site's sum is right, and only what our own weights change is added to it.
-  if (l.sum === undefined || page.weightsId !== scale.weights.id) return undefined;
+  if (l.sum === undefined || site === undefined) return undefined;
   return { score: roundPoints(l.sum + score - site), site: l.sum, parts };
 }
 
@@ -137,9 +133,19 @@ export function competing(
   );
 }
 
-/** Those a buyer would take first: at least the score, for less. */
-export function betterForLess(all: readonly Offer[], score: number, ask: number): Offer[] {
-  return all.filter((r) => r.score >= score && r.divine < ask);
+/** What makes a listing as good as an item: the score, and what it must have. */
+export interface Standard {
+  score: number;
+  needs: readonly Need[];
+}
+
+export function asGood(o: Offer, { score, needs }: Standard): boolean {
+  return o.score >= score && meets(listingLines(o.listing), needs);
+}
+
+/** Those a buyer would take first: as good, for less. */
+export function betterForLess(all: readonly Offer[], than: Standard, ask: number): Offer[] {
+  return all.filter((r) => r.divine < ask && asGood(r, than));
 }
 
 /** The same rare by name and base: rares' names are made of two random words. */

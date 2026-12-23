@@ -11,6 +11,7 @@ import type { MaterialPlanEntry } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import { itemStatus } from "@/domain/item";
 import type { ParsedItem } from "@/domain/item-text/types";
+import type { MustHave } from "@/domain/market";
 import { type CurrencyName, freeze, type Money, rateOf } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { withExpected } from "./expected";
@@ -274,6 +275,24 @@ export async function setExpectedPrice(
     const expected = withExpected(item.expected, next);
     if (expected === item.expected) return;
     await db.items.update(itemId, { expected, updatedAt: at });
+  });
+}
+
+/** What listings must have to compete with it for one build; `undefined` goes back to the build's pairs. */
+export async function setMustHaves(
+  itemId: string,
+  buildId: string,
+  mustHaves: MustHave[] | undefined,
+): Promise<void> {
+  await db.transaction("rw", db.items, async () => {
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    const { [buildId]: _, ...others } = item.mustHaves ?? {};
+    const next = mustHaves ? { ...others, [buildId]: mustHaves } : others;
+    await db.items.update(itemId, {
+      mustHaves: Object.keys(next).length > 0 ? next : undefined,
+      updatedAt: now(),
+    });
   });
 }
 

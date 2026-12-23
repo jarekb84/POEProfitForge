@@ -7,6 +7,7 @@
 import type { Id, Timestamp } from "./common";
 import type { GradeResult } from "./grade";
 import type { ParsedItem } from "./item-text/types";
+import type { MustHave } from "./market";
 import type { CurrencyName, FrozenMoney } from "./money";
 
 export type BatchStage = "acquisition" | "crafting" | "pricing" | "done";
@@ -80,6 +81,8 @@ export interface PriceBasis {
   score: number;
   /** The trade pages it rests on (`MarketPage.id`). */
   rungs: Id[];
+  /** What listings had to have to count, since 1.18. */
+  mustHaves?: MustHave[];
 }
 
 /** A result as it stood before a later re-paste replaced it, with the grade it had then. */
@@ -119,6 +122,11 @@ export interface Item {
    * cost and profit. Optional and additive.
    */
   expected?: ExpectedPrice[];
+  /**
+   * What a listing must have to compete with it, by build, once changed by
+   * hand (pricing/mustHaves.ts). Absent: the build's pairs, as they are now.
+   */
+  mustHaves?: Record<Id, MustHave[]>;
   /** Set when the item was scrapped; cleared by un-scrapping. Never coexists with a sale. */
   scrapped?: { at: Timestamp };
   createdAt: Timestamp;

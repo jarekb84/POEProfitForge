@@ -40,7 +40,9 @@ export function PricingStage({
     const scored = items.filter(itemActive).flatMap((item): PricedRow[] => {
       if (!item.result) return [];
       const builds =
-        ready && rates ? buildGuides(craft, item.result, markets, own, rates, now) : [];
+        ready && rates
+          ? buildGuides(craft, item.result, markets, own, rates, now, item.mustHaves)
+          : [];
       return [{ item, builds }];
     });
     // One build's scale for the order: scores of different builds don't compare.

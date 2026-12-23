@@ -10,30 +10,34 @@ import type { Item, PriceBasis } from "@/domain/batch";
 import type { Craft, OutcomeTier } from "@/domain/craft";
 import { itemActive } from "@/domain/item";
 import type { ParsedItem } from "@/domain/item-text/types";
-import type { Defences, MarketPage } from "@/domain/market";
+import type { Defences, MarketPage, MustHave } from "@/domain/market";
 import type { Rates } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
+import type { TradeQuery } from "@/domain/trade-query";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { resultTiers } from "@/features/builds/spread";
 import { useTradeQueries } from "@/features/builds/tradeQueries";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
 import { useLeague } from "@/features/settings/settings.repo";
 import { useKnowledge } from "@/knowledge/ready";
+import { searchFor } from "./check";
 import { defencesAsked } from "./conditions";
 import { statLines } from "./itemStats";
-import { checkScore, type MarketView, viewMarket } from "./marketView";
+import { type MarketView, viewMarket } from "./marketView";
 import { matchSearch } from "./match";
+import { type Need, needsOf } from "./mustHaves";
 import type { Offer } from "./offers";
 import { isWeighted } from "./points";
-import { type ItemScore, scoreItem, siteScore, type WeightedBuild } from "./score";
+import { type ItemScore, scoreItem, type WeightedBuild } from "./score";
 import { type Suggestion, suggestPrice } from "./suggest";
 import { type BuildMarket, useBuildMarkets } from "./useBuildMarkets";
 
 export interface BuildGuide extends ItemScore {
   build: WeightedBuild;
-  /** What the site's sum says, by the link alone. */
-  site: number;
-  /** The least sum its check asks the site for, and the least armour, evasion or shield. */
+  /** What a listing must have to compete with it. */
+  needs: Need[];
+  /** The search its check opens, the least sum that asks for, and the least armour, evasion or shield. */
+  search: TradeQuery;
   check: number;
   defences: Defences;
   pages: readonly MarketPage[];
@@ -65,17 +69,21 @@ export function buildGuides(
   own: readonly ParsedItem[],
   rates: Rates,
   now: number,
+  mustHaves: Item["mustHaves"] = {},
 ): BuildGuide[] {
   const guides = (craft.builds ?? []).filter(isWeighted).map((build): BuildGuide => {
     const { weights } = build;
     const scored = scoreItem(item, build);
-    const site = siteScore(statLines(item), weights.query);
+    const needs = needsOf(item, build, mustHaves[build.id]);
     const defences = defencesAsked(weights, item);
+    const { query: search, least: check } = searchFor(item, build, needs, defences);
     const { pages = [], offers = [] } = markets.get(build.id) ?? {};
     const view = viewMarket(pages, offers, {
-      weightsId: weights.id,
       score: scored.score,
-      site,
+      lines: statLines(item),
+      needs,
+      search,
+      weights,
       defences,
       own,
       now,
@@ -83,8 +91,9 @@ export function buildGuides(
     return {
       ...scored,
       build,
-      site,
-      check: checkScore(site),
+      needs,
+      search,
+      check,
       defences,
       pages,
       offers,
@@ -99,7 +108,7 @@ export function buildGuides(
 export function basisOf(guide: PriceGuide | undefined, divine: number): PriceBasis | undefined {
   const lead = guide?.builds[0];
   if (!lead?.suggestion) return undefined;
-  const { suggestion, build, score } = lead;
+  const { suggestion, build, score, needs } = lead;
   return {
     suggested: suggestion.divine,
     accepted: Math.abs(divine - suggestion.divine) <= suggestion.divine * 0.005,
@@ -108,6 +117,7 @@ export function basisOf(guide: PriceGuide | undefined, divine: number): PriceBas
     weightsId: build.weights.id,
     score,
     rungs: suggestion.rungs,
+    ...(needs.length > 0 && { mustHaves: needs.map(({ id, min }): MustHave => ({ id, min })) }),
   };
 }
 
@@ -131,7 +141,15 @@ export function usePriceGuide(
     if (!ready || !craft || !parsed || !snapshot || !league || league !== selected)
       return undefined;
     if (!itemActive(item)) return undefined;
-    const builds = buildGuides(craft, parsed, markets, own, snapshot.rates, Date.now());
+    const builds = buildGuides(
+      craft,
+      parsed,
+      markets,
+      own,
+      snapshot.rates,
+      Date.now(),
+      item.mustHaves,
+    );
     const searches = tiers
       .flatMap((tier): SearchGuide[] => {
         const query = queries.get(tier.tradeUrl ?? "");

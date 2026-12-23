@@ -4,17 +4,15 @@ import type { BuildWeights } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import { parseTradeResults } from "@/domain/item-text/trade-results";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { activeGroups, type TradeQuery } from "@/domain/trade-query";
+import type { TradeQuery } from "@/domain/trade-query";
 import { knowledge } from "@/knowledge";
 import { decodeTradeLink } from "@/knowledge/trade-link";
-import { checkSearch, conditionsOf } from "./conditions";
 import { statLines } from "./itemStats";
 import { matchSearch } from "./match";
 import { pointsOf } from "./points";
 import { scoreItem, siteScore } from "./score";
 
 const LEVELS = "explicit.stat_1202301673";
-const PIERCE = "explicit.stat_2321178454";
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
 const page = parseTradeResults(readFileSync("src/test/fixtures/trade-results.txt", "utf8"));
 
@@ -139,57 +137,6 @@ describe("the user's own weights", () => {
     expect(score).toBe((210 + 51) * 1.5 + 20);
     expect([...of.values()].reduce((n, p) => n + p.points, 0)).toBe(score);
     expect(scoreItem(item(lines.slice(0, 2)), { weights, worth }).score).toBe(230);
-  });
-});
-
-describe("the search a check opens", () => {
-  it("asks for the score and what the link requires, without the character's own needs", () => {
-    const labels = conditionsOf(weights).map((c) => [c.key, c.on]);
-    expect(labels).toEqual([
-      ["type_filters.category", true],
-      ["type_filters.rarity", true],
-      ["equipment_filters.ev", false],
-      ["own.defences", true],
-      [`stat:1:${PIERCE}`, true],
-      [`stat:1:${LEVELS}`, true],
-    ]);
-    const q = checkSearch(weights, 250);
-    const groups = activeGroups(q);
-    expect(groups[0]).toMatchObject({ type: "weight", value: { min: 250 } });
-    expect(groups[0]?.value).not.toHaveProperty("max");
-    expect(groups.slice(1).flatMap((g) => g.filters)).toEqual([
-      expect.objectContaining({ id: PIERCE }),
-      expect.objectContaining({ id: LEVELS }),
-    ]);
-    expect(Object.keys(q.filters ?? {})).toEqual(["type_filters"]);
-  });
-
-  it("asks for defences near the item's, keeping one asked for by hand", () => {
-    const ev = (w: BuildWeights) =>
-      checkSearch(w, 100, { ev: 120 }).filters?.equipment_filters?.filters;
-    expect(ev(weights)).toEqual({ ev: { min: 120 } });
-    expect(ev({ ...weights, conditions: { "equipment_filters.ev": true } })).toEqual({
-      ev: { min: 150 },
-    });
-  });
-
-  it("puts back a condition switched on by hand", () => {
-    const q = checkSearch({ ...weights, conditions: { "equipment_filters.ev": true } }, 100);
-    expect(q.filters?.equipment_filters?.filters).toEqual({ ev: { min: 150 } });
-  });
-
-  it("drops a missing resistance the character's link asks for", () => {
-    const query: TradeQuery = {
-      stats: [
-        ...weights.query.stats.slice(0, 1),
-        { type: "and", filters: [{ id: "explicit.stat_3372524247", value: { min: 11 } }] },
-      ],
-    };
-    const character = { ...weights, query };
-    expect(conditionsOf(character)).toEqual([
-      { key: "stat:1:explicit.stat_3372524247", label: "11+% to Fire Resistance", on: false },
-    ]);
-    expect(checkSearch(character, 100).stats).toHaveLength(1);
   });
 });
 

@@ -19,13 +19,19 @@ import { type StatLine, statLines, statValue } from "./itemStats";
 export type Match = "yes" | "no" | "maybe";
 
 export function matchSearch(item: ParsedItem, query: TradeQuery): Match {
-  const lines = statLines(item);
-  const checks = [
-    ...activeGroups(query).map((g) => groupMatch(lines, g)),
+  return all([
+    linesMatch(statLines(item), query),
     ...activeFilters(query).map((f) => filterMatch(item, f)),
-  ];
-  return checks.includes("no") ? "no" : checks.includes("maybe") ? "maybe" : "yes";
+  ]);
 }
+
+/** The modifiers it asks for alone, for a listing: a page doesn't show the rest. */
+export function linesMatch(lines: StatLine[], query: TradeQuery): Match {
+  return all(activeGroups(query).map((g) => groupMatch(lines, g)));
+}
+
+const all = (checks: Match[]): Match =>
+  checks.includes("no") ? "no" : checks.includes("maybe") ? "maybe" : "yes";
 
 function statMatch(lines: StatLine[], f: TradeStatFilter): Match {
   const v = statValue(lines, f.id);

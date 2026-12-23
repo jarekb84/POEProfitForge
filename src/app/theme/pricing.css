@@ -49,6 +49,10 @@
   min-width: 84px;
   cursor: help;
 }
+/* A modifier listings needn't have: there to click, no part of the comparison. */
+.guide__off {
+  color: var(--text-dim);
+}
 .guide__check {
   display: flex;
   align-items: center;
@@ -109,6 +113,34 @@
 }
 .listings__row {
   cursor: pointer;
+}
+
+/* An item's points: a click opens the weight behind them. */
+.weigh {
+  position: relative;
+}
+.weigh__btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.weigh__btn:hover {
+  text-decoration: underline;
+}
+.weigh__pop {
+  top: 100%;
+  right: 0;
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+}
+.weigh__line {
+  display: grid;
+  gap: 3px;
 }
 
 /* What modifiers are worth: weights beside the evidence, one line each. */

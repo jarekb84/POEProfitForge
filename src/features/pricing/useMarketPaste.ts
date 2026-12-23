@@ -3,12 +3,16 @@ import type { Item } from "@/domain/batch";
 import type { Craft } from "@/domain/craft";
 import { looksLikeTradeResults, parseTradeResults } from "@/domain/item-text/trade-results";
 import type { ParsedItem } from "@/domain/item-text/types";
+import { setMustHaves } from "@/features/items/item.repo";
 import { decodeTradeLink } from "@/knowledge/trade-link";
 import { usePagePaste } from "@/ui/paste";
 import { useGuarded, useToast } from "@/ui/toast";
 import { aimCheck, checkFor } from "./checkTarget";
+import { statLines } from "./itemStats";
 import { addMarketPage } from "./market.repo";
+import { needsAsked } from "./mustHaves";
 import { readPage } from "./readPage";
+import { siteScore } from "./score";
 import type { BuildGuide, PriceGuide } from "./usePriceGuide";
 
 /** Returns the button's action: take the page off the clipboard for one build. */
@@ -34,32 +38,37 @@ export function useMarketPaste({
   const take = (b: BuildGuide, text: string) =>
     guarded(async () => {
       const results = parseTradeResults(text);
+      const query = results.url ? await decodeTradeLink(results.url) : undefined;
+      const parsed = item.result ?? item.base;
       const read = readPage(results, {
         rates: snapshot.rates,
-        scale: b.build,
         league,
-        item: item.result ?? item.base,
-        asked: b.check,
-        defences: b.defences,
+        item: parsed,
+        check: b.search,
         own,
-        query: results.url ? await decodeTradeLink(results.url) : undefined,
+        query,
       });
       if ("problem" in read) return toast.error(read.problem);
       const { page } = read;
       const mine = read.own.find((l) => l.sum !== undefined && l.name === item.result?.name);
-      if (
-        page.weightsId &&
-        mine?.sum !== undefined &&
-        Math.abs(mine.sum - b.site) > Math.max(1, b.site * 0.01)
-      )
+      const site = page.query && siteScore(statLines(parsed), page.query);
+      if (site && mine?.sum !== undefined && Math.abs(mine.sum - site) > Math.max(1, site * 0.01))
         toast.warn(
-          `The site scores this item ${mine.sum}, the app ${b.site}. The suggestion may be off for it.`,
+          `The site scores this item ${mine.sum}, the app ${site}. The suggestion may be off for it.`,
         );
+      // Something added to the search on the site: compare by it too, or the page would answer another question.
+      const always = new Set(
+        b.search.stats
+          .filter((g) => !g.type.startsWith("weight"))
+          .flatMap((g) => g.filters.map((f) => f.id)),
+      );
+      const asked = query && needsAsked(parsed, b.needs, query, always);
+      if (asked) await setMustHaves(item.id, b.build.id, asked);
       const id = await addMarketPage({ ...page, craftId: craft.id, buildId: b.build.id });
       onRead(id);
-      if (!page.weightsId)
+      if (!page.query)
         toast.warn(
-          "Another search than this build's: its listings are scored and compared, but no price is read from it alone.",
+          "Those sums aren't from this build's weights: the listings are scored and compared, but no price is read from them alone.",
         );
       else if (!page.cheapest)
         toast.warn(
