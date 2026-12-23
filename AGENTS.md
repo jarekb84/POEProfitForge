@@ -242,7 +242,10 @@ is running, node_modules is locked (EBUSY). Resolve the lock with
 `npm install --package-lock-only`, verify in a scratch `git worktree` with
 `npm ci`, commit, and tell the user to run `npm ci` once their servers stop.
 npm 10.9 can crash resolving Vitest's peers ("edgesOut"); npm 11 resolves it
-(`npx npm@<a baked 11.x> install --package-lock-only`).
+(`npx npm@<a baked 11.x> install --package-lock-only`), but its lock can lack
+entries npm 10 needs, and Cloudflare installs with **npm 10.9.2**. So finish
+every dependency change with `npx npm@10.9.2 install --package-lock-only`, then
+`npx npm@10.9.2 ci --dry-run`, which must exit 0: `npm run check` can't see this.
 
 ## Dependencies
 

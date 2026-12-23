@@ -28,6 +28,10 @@ the revisit date.
 
 ## History
 
+- **2026-12-22, the 1.14.0 deploy failed at `npm ci`.** The lock was written by npm 11, which left out three
+  optional `@emnapi` entries that npm 10.9.2 (Cloudflare's) requires. Rewritten with 10.9.2; AGENTS.md now ends
+  every dependency change with a dry-run install on that version.
+
 - **2026-12-22, weighted pricing.** Dependencies checked (their revisit date). With Vitest 5.1.0 the load
   failure came back all session on new test files; the first new file after 5.1.1 loaded at once. One
   try isn't proof: drop its Waiting row if a week passes without it. The vendored modifier list is the 1.0
