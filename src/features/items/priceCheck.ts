@@ -8,7 +8,7 @@
  * the same craft's items in the same league graded within `SCORE_BAND` of
  * it, priced; it takes `MIN_PEERS` of them. Pure.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { DIVINE, type FrozenMoney } from "@/domain/money";
 import { currentExpected } from "./expected";
 

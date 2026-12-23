@@ -1,7 +1,7 @@
 // A craft's trade searches written from a variant: a base search added there, one edited in place.
 import { newId, now } from "@/db/ids";
 import { db } from "@/db/schema";
-import type { OutcomeTier } from "@/domain/entities";
+import type { OutcomeTier } from "@/domain/craft";
 
 /**
  * A base search added on a variant: it joins the variant's build on the

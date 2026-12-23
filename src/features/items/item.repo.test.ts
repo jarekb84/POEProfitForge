@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db/schema";
-import type { PriceSnapshot } from "@/domain/entities";
 import type { GradeResult } from "@/domain/grade";
 import { itemCraftCost } from "@/domain/item";
 import { parseItemText } from "@/domain/item-text/parse";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import {
   addBaseItem,
   applyMaterial,

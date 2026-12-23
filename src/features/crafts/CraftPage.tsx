@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
-import type { Batch, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 import { BatchLists } from "@/features/batches/BatchList";
 import { createBatch, useBatchesForCraft } from "@/features/batches/batch.repo";
 import { BuildsTab } from "@/features/builds/BuildsTab";

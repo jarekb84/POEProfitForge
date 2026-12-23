@@ -1,6 +1,6 @@
 // A variant's hit estimate, editable wherever it is shown: chance, what a hit is, the simulation behind it.
 import { useMemo, useState } from "react";
-import type { Variant } from "@/domain/entities";
+import type { Variant } from "@/domain/craft";
 import { IconCopy, IconExternal, IconPlus } from "@/ui/icons";
 import { ConfirmButton, InlineText, NumberField } from "@/ui/inputs";
 import { useToast } from "@/ui/toast";

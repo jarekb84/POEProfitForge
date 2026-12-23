@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { Craft, Item, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
 import { Empty, Panel } from "@/ui/primitives";

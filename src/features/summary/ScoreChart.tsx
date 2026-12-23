@@ -1,6 +1,6 @@
 // A group's results over grade score: how many land where (and did they pay), or what each one made.
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { currencyAbbrev, formatDivine, type Rates } from "@/domain/money";
 import { useRates } from "@/features/prices/snapshot.repo";
 import { MoneyText } from "@/ui/money";

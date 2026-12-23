@@ -1,6 +1,6 @@
 // "Worth a second look": prices that look like the wrong currency, sales far quicker or slower than their craft's usual, stale stock; what just happened first.
 import { useMemo, useState } from "react";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { priceSlips } from "@/features/items/priceCheck";
 import { IconChevron, IconTag } from "@/ui/icons";
 import { Panel, Tabs } from "@/ui/primitives";

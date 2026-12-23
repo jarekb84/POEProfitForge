@@ -1,9 +1,10 @@
 // An asking price's history: corrections replace, reprices add, the sale compares with the first.
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import type { ExpectedPrice, Item, PriceSnapshot } from "@/domain/entities";
+import type { ExpectedPrice, Item } from "@/domain/batch";
 import { parseItemText } from "@/domain/item-text/parse";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { CORRECTION_MS, saleVsExpected, withExpected } from "./expected";
 import { addBaseItem, recordSale, setExpectedPrice } from "./item.repo";
 

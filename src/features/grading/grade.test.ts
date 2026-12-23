@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DesiredModifier } from "@/domain/entities";
+import type { DesiredModifier } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import { effectiveTierOf, gradeWithRules, rollPosition, rulesVersion } from "./grade";
 import { NO_LOOKUPS } from "./lookups";

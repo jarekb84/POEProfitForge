@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import type { PriceSnapshot } from "@/domain/entities";
 import type { CurrencyName, Rates } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { withMarket, withOverrides, withoutOverride } from "./overrides";
 import { poeNinjaSource } from "./poeNinja";
 import { commitSnapshot, latestSnapshot } from "./snapshot.repo";

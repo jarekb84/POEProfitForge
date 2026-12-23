@@ -1,6 +1,7 @@
 // The Variants tab: every way of executing the craft, grouped by the build it crafts for.
 import { useEffect, useRef, useState } from "react";
-import type { Batch, Craft, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { type BuildSection, buildSections } from "@/features/builds/buildSections";
 import { SETTING_KEYS, setSetting, useSetting } from "@/features/settings/settings.repo";
 import type { ProfitLine } from "@/features/summary/profit";

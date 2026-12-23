@@ -1,7 +1,7 @@
 // Builds live on the craft record; removing one also lets go of what pointed at it.
 import { now } from "@/db/ids";
 import { db } from "@/db/schema";
-import type { Build } from "@/domain/entities";
+import type { Build } from "@/domain/craft";
 
 /**
  * Drops the build. Its searches stay, as the craft's own; its variants go

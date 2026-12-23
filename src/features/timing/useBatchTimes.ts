@@ -1,6 +1,6 @@
 // The worked time of each batch given, from every item (bucketed once), for the timing tables.
 import { useMemo } from "react";
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 import { useAllItems } from "@/features/items/item.repo";
 import { type BatchTime, batchTime } from "./phases";
 

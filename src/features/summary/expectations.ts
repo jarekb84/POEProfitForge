@@ -3,7 +3,7 @@
  * the price first asked. Pure, over frozen figures. (The unsold stock's
  * projection is on `ProfitLine`, in profit.ts.)
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { saleVsExpected } from "@/features/items/expected";
 
 export interface AskingRecord {

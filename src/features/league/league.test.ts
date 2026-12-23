@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 import type { ParsedItem } from "@/domain/item-text/types";
 import {
   craftStatsByLeague,

@@ -1,5 +1,5 @@
 // Where an item stands against its cost, beside the cost line: sold and what it made, or its projected sale price.
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemProfit, itemTotalCost } from "@/domain/item";
 import { columnAmountText } from "@/domain/money";
 import { projectRange } from "@/features/summary/profit";

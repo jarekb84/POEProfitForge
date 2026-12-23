@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { PriceSnapshot } from "@/domain/entities";
 import {
   ANCHOR_CURRENCIES,
   anchorsOf,
@@ -9,6 +8,7 @@ import {
   EXALTED,
   rateOf,
 } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { useLeague } from "@/features/settings/settings.repo";
 import { IconRefresh } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";

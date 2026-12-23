@@ -1,6 +1,7 @@
 // Which variant opens on the Variants tab, and the order by batches.
 import { describe, expect, it } from "vitest";
-import type { Batch, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 import { byBatchCount, workingVariantId } from "./activity";
 
 const batch = (variantId: string, day: number, stage: Batch["stage"] = "done"): Batch => ({

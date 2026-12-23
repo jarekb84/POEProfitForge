@@ -8,7 +8,9 @@
  * imports can be migrated the same way.
  */
 import Dexie, { type EntityTable } from "dexie";
-import type { Batch, Craft, Item, PriceSnapshot, Setting, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
+import type { PriceSnapshot, Setting } from "@/domain/snapshot";
 
 const DB_NAME = "poe-profit-forge";
 export const CURRENT_SCHEMA_VERSION = 7;

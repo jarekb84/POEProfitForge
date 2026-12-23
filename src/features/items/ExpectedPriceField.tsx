@@ -1,6 +1,6 @@
 // "Projected": what an item should sell for (its asking price), typed where the item opens; each change kept as a reprice.
 import { type FocusEvent, useEffect, useRef, useState } from "react";
-import type { ExpectedPrice, Item } from "@/domain/entities";
+import type { ExpectedPrice, Item } from "@/domain/batch";
 import { DIVINE } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";

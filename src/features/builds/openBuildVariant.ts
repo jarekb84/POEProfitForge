@@ -1,6 +1,6 @@
 // "Its own variant" from a build or a base search: make one bound to it, then open it on the Variants tab.
 import { navigate } from "@/app/router";
-import type { Build, Craft, OutcomeTier, Variant } from "@/domain/entities";
+import type { Build, Craft, OutcomeTier, Variant } from "@/domain/craft";
 import { createVariantFor } from "@/features/variants/variant.repo";
 import { buildOf } from "./bound";
 

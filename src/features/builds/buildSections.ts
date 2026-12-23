@@ -4,7 +4,8 @@
  * in theirs. A row pointing at a build that no longer exists counts as the
  * craft's own.
  */
-import type { Build, Id } from "@/domain/entities";
+import type { Id } from "@/domain/common";
+import type { Build } from "@/domain/craft";
 
 export interface BuildSection<T> {
   build?: Build;

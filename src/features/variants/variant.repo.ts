@@ -3,7 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Build, Craft, HitEstimate, OutcomeTier, Variant } from "@/domain/entities";
+import type { Build, Craft, HitEstimate, OutcomeTier, Variant } from "@/domain/craft";
 import type { CurrencyName } from "@/domain/money";
 import { baseSearchesOf, buildOf } from "@/features/builds/bound";
 

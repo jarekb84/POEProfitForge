@@ -1,5 +1,5 @@
 /** The summary rows' columns: one header over the list, the same grid in every row. */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { ProjectedPill } from "@/features/batches/ProjectedPill";
 import { MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";

@@ -1,7 +1,8 @@
 // Batch rows wherever batches are listed: number, stage, variant, items, cost, profit and what's projected.
 import { useState } from "react";
 import { href, navigate } from "@/app/router";
-import type { Batch, Craft, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import type { ProfitLine } from "@/features/summary/profit";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";

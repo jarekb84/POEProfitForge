@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { OutcomeTier } from "@/domain/entities";
+import type { OutcomeTier } from "@/domain/craft";
 import { buildSections } from "./buildSections";
 
 const tier = (id: string, buildId?: string): OutcomeTier => ({ id, name: id, buildId });

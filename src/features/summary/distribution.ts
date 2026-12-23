@@ -3,7 +3,7 @@
  * score, whether those sold at a profit, and what each one made. The data
  * behind the score chart; the score table is its table view.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemProfit } from "@/domain/item";
 import { displayName } from "@/domain/item-text/types";
 import { SCORE_BUCKET, scoreFloor } from "./analytics";

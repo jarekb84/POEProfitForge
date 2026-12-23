@@ -1,6 +1,6 @@
 // Which sales are worth a second look: quick or slow against their own craft's usual time; stock gone stale.
 import { describe, expect, it } from "vitest";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { DIVINE } from "@/domain/money";
 import { daysToSell, itemAgeDays } from "./profit";
 import { median, recencyOf, saleSpeedFlags, staleAfterDays } from "./saleSpeed";

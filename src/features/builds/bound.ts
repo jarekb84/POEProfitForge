@@ -3,7 +3,7 @@
  * copied: renaming the build, re-pointing its base search or re-checking its
  * price shows on the variant at once.
  */
-import type { Build, Craft, OutcomeTier, RefLink, Variant } from "@/domain/entities";
+import type { Build, Craft, OutcomeTier, RefLink, Variant } from "@/domain/craft";
 
 /** The build `buildId` names, when it still exists. */
 export function buildOf(craft: Craft, buildId: string | undefined): Build | undefined {

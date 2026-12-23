@@ -7,7 +7,7 @@
  * would survive a reload, which is exactly what must not happen.)
  */
 import { useMemo, useSyncExternalStore } from "react";
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useAllItems } from "@/features/items/item.repo";
 import { useLeague } from "@/features/settings/settings.repo";

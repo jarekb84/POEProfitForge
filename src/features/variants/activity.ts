@@ -3,7 +3,8 @@
  * newest open batch), and the variants ordered by how much each was used.
  * Pure.
  */
-import type { Batch, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 
 /** The variant of the newest batch still open, if any is. */
 export function workingVariantId(batches: Iterable<Batch>): string | undefined {

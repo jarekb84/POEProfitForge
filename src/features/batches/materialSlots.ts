@@ -4,7 +4,8 @@
  * the slot in place (a count appears on it); it never inserts a new control
  * that pushes the others along, so repeated clicks land on the same spot.
  */
-import type { Item, MaterialApplication, Variant } from "@/domain/entities";
+import type { Item, MaterialApplication } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 import type { CurrencyName } from "@/domain/money";
 
 export interface MaterialSlot {

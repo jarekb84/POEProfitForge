@@ -1,5 +1,5 @@
-import type { EffectiveClass, ModifierClass } from "@/domain/entities";
-import { MODIFIER_CLASSES } from "@/domain/entities";
+import type { EffectiveClass, ModifierClass } from "@/domain/craft";
+import { MODIFIER_CLASSES } from "@/domain/craft";
 import type { GradeMatch } from "@/domain/grade";
 
 /** One letter per class, coloured; the vocabulary the pill and the picker share. */

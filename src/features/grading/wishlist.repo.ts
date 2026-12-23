@@ -1,7 +1,7 @@
 // Writes a wish list back to where it lives: the craft's own, or a build's.
 import { newId } from "@/db/ids";
 import { db } from "@/db/schema";
-import type { DesiredModifier } from "@/domain/entities";
+import type { DesiredModifier } from "@/domain/craft";
 import { updateBuild } from "@/features/builds/build.repo";
 import { updateCraft } from "@/features/crafts/craft.repo";
 

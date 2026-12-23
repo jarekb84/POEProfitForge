@@ -9,7 +9,7 @@
  * right. Every flag carries when it became worth a look, so the review can
  * put what just happened first. Pure.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";
 import { daysToSell, itemAgeDays, listedAt } from "./profit";
 

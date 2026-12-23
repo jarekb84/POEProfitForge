@@ -1,16 +1,11 @@
 /**
- * The persisted shape of every domain record. These are what IndexedDB stores
- * and what the backup file contains, so changes here go with a migration in
- * `src/db/schema.ts`.
+ * The persisted shape of a craft: its links, wish list, trade searches,
+ * builds and variants. This is what IndexedDB stores and what the backup
+ * file contains, so a change that isn't purely additive goes with a
+ * migration in `src/db/schema.ts`.
  */
-
-import type { GradeResult } from "./grade";
-import type { ParsedItem } from "./item-text/types";
-import type { CurrencyName, FrozenMoney, Money, Rates } from "./money";
-
-export type Id = string;
-/** ISO-8601 timestamp. */
-export type Timestamp = string;
+import type { Id, Timestamp } from "./common";
+import type { CurrencyName, FrozenMoney, Money } from "./money";
 
 /**
  * What a saved link is for. "base": a trade search used to buy bases (shown
@@ -27,6 +22,7 @@ export interface RefLink {
 }
 
 export type AffixKind = "prefix" | "suffix";
+
 /** Where a modifier actually sits on an item. A wished-for stat can land in any of them. */
 export type ModifierSlot = AffixKind | "implicit";
 
@@ -36,8 +32,11 @@ export type ModifierSlot = AffixKind | "implicit";
  * "okay" between good and filler; a modifier not on the list is trash.
  */
 export type ModifierClass = "premium" | "good" | "filler" | "trash";
+
 export type EffectiveClass = "premium" | "good" | "okay" | "filler" | "trash";
+
 export const MODIFIER_CLASSES: readonly ModifierClass[] = ["premium", "good", "filler", "trash"];
+
 export const EFFECTIVE_CLASSES: readonly EffectiveClass[] = [
   "premium",
   "good",
@@ -197,124 +196,4 @@ export interface HitEstimate {
   simulation?: string;
   /** When `simulation` was last pasted. */
   simulationAt?: Timestamp;
-}
-
-export type BatchStage = "acquisition" | "crafting" | "done";
-
-export interface Batch {
-  id: Id;
-  craftId: Id;
-  variantId: Id;
-  /**
-   * The economy this batch was run in. Set from the selected league at
-   * creation and never changed; items inherit it through `batchId`. Every
-   * frozen figure on an item is in this league's divines.
-   */
-  league: string;
-  /** Sequential per league, matching how batches were numbered in the spreadsheet. */
-  number: number;
-  label?: string;
-  /** Free text: what this run taught, why it went the way it did. */
-  notes?: string;
-  stage: BatchStage;
-  /** Rates currently used to price material applications. Refreshed deliberately. */
-  craftSnapshotId?: Id;
-  createdAt: Timestamp;
-  craftingStartedAt?: Timestamp;
-  closedAt?: Timestamp;
-}
-
-/** A quantity of a currency applied to one item, priced at the moment of use. */
-export interface MaterialApplication {
-  id: Id;
-  currency: CurrencyName;
-  qty: number;
-  /** Opportunity cost of one unit, in divines, frozen. */
-  divineEach: number;
-  snapshotId: Id;
-  appliedAt: Timestamp;
-}
-
-interface Sale {
-  price: FrozenMoney;
-  soldAt: Timestamp;
-}
-
-/**
- * "scrapped": vendored for gold — not worth crafting further or never sold.
- * Its costs stay in the batch as a loss; it leaves the crafting and selling
- * lists. Reversible.
- */
-export type ItemStatus = "base" | "crafted" | "sold" | "scrapped";
-
-/** An asking price as typed, frozen to divines at the moment it was set. */
-export interface ExpectedPrice {
-  price: FrozenMoney;
-  at: Timestamp;
-}
-
-/** A result as it stood before a later re-paste replaced it, with the grade it had then. */
-export interface ResultCapture {
-  parsed: ParsedItem;
-  capturedAt: Timestamp;
-  grade?: GradeResult;
-}
-
-export interface Item {
-  id: Id;
-  batchId: Id;
-  variantId: Id;
-  craftId: Id;
-  /** Status is derived from result/sale but stored so it can be indexed. */
-  status: ItemStatus;
-  /** The base as purchased. Never overwritten by the result. */
-  base: ParsedItem;
-  basePrice?: FrozenMoney;
-  acquiredAt: Timestamp;
-  applications: MaterialApplication[];
-  /** The item as crafted — the latest capture. */
-  result?: ParsedItem;
-  resultCapturedAt?: Timestamp;
-  grade?: GradeResult;
-  /**
-   * Every earlier capture, oldest first, kept when a re-paste replaces
-   * `result`: a rare pasted after the additive crafting, then again after an
-   * essence or desecration that may have removed something. Optional and
-   * additive — items from before it simply have none.
-   */
-  resultHistory?: ResultCapture[];
-  sale?: Sale;
-  /**
-   * What the user expected it to sell for, oldest first; the last is the
-   * current asking price. A guess, not money spent or received: outside
-   * cost and profit. Optional and additive.
-   */
-  expected?: ExpectedPrice[];
-  /** Set when the item was scrapped; cleared by un-scrapping. Never coexists with a sale. */
-  scrapped?: { at: Timestamp };
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export type SnapshotSource = "market" | "manual" | "mixed";
-
-export interface PriceSnapshot {
-  id: Id;
-  takenAt: Timestamp;
-  /** Effective rates: `market` with `overrides` on top. What everything freezes against. */
-  rates: Rates;
-  /** Rates as fetched, before any manual override. Absent for purely manual snapshots. */
-  market?: Rates;
-  /** Manually entered rates by currency. Carried forward across market refreshes. */
-  overrides?: Rates;
-  source: SnapshotSource;
-  /** Divine ratios differ per league; a snapshot only ever prices its own. */
-  league: string;
-  /** When the market figures underlying this snapshot were fetched. */
-  marketFetchedAt?: Timestamp;
-}
-
-export interface Setting<T = unknown> {
-  key: string;
-  value: T;
 }

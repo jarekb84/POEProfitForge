@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
-import type { Batch, Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import { displayName } from "@/domain/item-text/types";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { baseLinksFor } from "@/features/builds/bound";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";
 import { AffixPills, ItemDetail, ItemTitle } from "@/features/items/ItemView";

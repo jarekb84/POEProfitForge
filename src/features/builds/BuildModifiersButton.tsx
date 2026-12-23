@@ -1,6 +1,6 @@
 // A build's way to its wish list: open it, or start one (a copy of the craft's) and open that.
 import { navigate } from "@/app/router";
-import type { Build } from "@/domain/entities";
+import type { Build } from "@/domain/craft";
 import { createBuildWishList } from "@/features/grading/wishlist.repo";
 import { IconArrowRight, IconPlus } from "@/ui/icons";
 

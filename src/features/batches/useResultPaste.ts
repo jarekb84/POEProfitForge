@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Craft, Item, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { itemActive } from "@/domain/item";
 import { looksLikeItemText, parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";

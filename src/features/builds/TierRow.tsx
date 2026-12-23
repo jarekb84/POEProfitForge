@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useState } from "react";
 import { href } from "@/app/router";
-import type { Build, CountReading, OutcomeTier, Variant } from "@/domain/entities";
+import type { Build, CountReading, OutcomeTier, Variant } from "@/domain/craft";
 import { DIVINE, freeze, type Money } from "@/domain/money";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { useLatestSnapshot, useSnapshot } from "@/features/prices/snapshot.repo";

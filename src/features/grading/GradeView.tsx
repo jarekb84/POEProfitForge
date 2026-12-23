@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EFFECTIVE_CLASSES } from "@/domain/entities";
+import { EFFECTIVE_CLASSES } from "@/domain/craft";
 import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { RollCell } from "@/features/items/ModCells";
 import { IconChevron } from "@/ui/icons";

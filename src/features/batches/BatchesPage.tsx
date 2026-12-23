@@ -1,7 +1,7 @@
 // Every batch in the viewed league, whatever its craft: the open ones a click from the rail, closed on a tab.
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
-import type { Batch } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";

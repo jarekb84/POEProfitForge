@@ -8,8 +8,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { NO_QUERY, sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { PriceSnapshot, SnapshotSource } from "@/domain/entities";
 import type { Rates } from "@/domain/money";
+import type { PriceSnapshot, SnapshotSource } from "@/domain/snapshot";
 import { useLeague } from "@/features/settings/settings.repo";
 
 /** Newest snapshot for `league`; nothing until a league is known. */

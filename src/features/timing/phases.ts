@@ -11,7 +11,7 @@
  * worked in. Groups (variant, craft, day) read a typical batch as the
  * median, so one odd batch doesn't move it. Pure.
  */
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 
 export type Phase = "acquire" | "craft" | "price";
 export const PHASES: readonly Phase[] = ["acquire", "craft", "price"];

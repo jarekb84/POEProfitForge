@@ -5,7 +5,7 @@
  * league without ever adding money across leagues (a Forbidden Rites divine
  * and a Standard divine are different units).
  */
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
 
 /** Lens value meaning "every league, grouped". Never a real league name. */

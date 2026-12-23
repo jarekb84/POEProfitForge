@@ -1,7 +1,8 @@
 // One item in stock or sold: its cost, its outcome, how fast it went, and while unsold the cells that sell it.
 import { href } from "@/app/router";
-import type { Item, PriceSnapshot } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemActive, itemCostSnapshotId, itemProfit, itemTotalCost } from "@/domain/item";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { ItemTitle, TierQualityPill } from "@/features/items/ItemView";

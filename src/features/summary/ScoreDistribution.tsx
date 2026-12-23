@@ -1,6 +1,6 @@
 // A group's results by grade score: the bucket table and, beside it, the chart of the same numbers.
 import { useMemo } from "react";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { MoneyText } from "@/ui/money";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { SCORE_BUCKET, type ScoreBucket, scoreBuckets } from "./analytics";

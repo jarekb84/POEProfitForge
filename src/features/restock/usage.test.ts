@@ -1,6 +1,6 @@
 // What recent crafting used: the windows, the biggest batch, a crafting day, and groups.
 import { describe, expect, it } from "vitest";
-import type { Item, MaterialApplication } from "@/domain/entities";
+import type { Item, MaterialApplication } from "@/domain/batch";
 import { materialUse } from "./usage";
 
 const NOW = Date.UTC(2026, 11, 17, 12);

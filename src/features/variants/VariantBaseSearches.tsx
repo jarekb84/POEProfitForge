@@ -1,5 +1,5 @@
 // A variant's base searches: the one it starts from (or, from any base, every one it could), editable in place; a new one joins its build.
-import type { Craft, RefLink, Variant } from "@/domain/entities";
+import type { Craft, RefLink, Variant } from "@/domain/craft";
 import { baseChoicesFor, baseSearchLinks, baseSearchOf, buildOf } from "@/features/builds/bound";
 import { addVariantBaseSearch, patchSearch } from "@/features/builds/search.repo";
 import { LinksBar } from "@/features/crafts/LinksBar";

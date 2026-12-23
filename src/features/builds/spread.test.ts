@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Craft, Item, PriceSnapshot, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { costPerHit } from "@/features/variants/projectedCost";
 import { recentAverageBaseCost, variantSpread } from "./spread";
 

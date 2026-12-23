@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { DesiredModifier, Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { DesiredModifier } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import { modPool } from "@/knowledge/modpool";
 import { commonBase, seedRows } from "./SeedFromBase";

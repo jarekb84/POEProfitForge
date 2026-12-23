@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { newId } from "@/db/ids";
-import type { Build, Craft, OutcomeTier, Variant } from "@/domain/entities";
+import type { Build, Craft, OutcomeTier, Variant } from "@/domain/craft";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { IconPlus } from "@/ui/icons";
 import { Empty, Panel } from "@/ui/primitives";

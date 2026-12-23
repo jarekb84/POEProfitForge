@@ -7,7 +7,7 @@
  * 2. A sold item pasted from the game's sales history: it is the result
  *    verbatim, so name + base + modifier text identify it.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 
 function implicitKey(p: ParsedItem): string {

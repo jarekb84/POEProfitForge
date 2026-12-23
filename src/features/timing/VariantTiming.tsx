@@ -1,6 +1,6 @@
 // A variant's time spent, folded under its batches: each batch's phases, and the typical batch.
 import { useMemo, useState } from "react";
-import type { Batch } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
 import { IconChevron } from "@/ui/icons";
 import { clockText } from "@/ui/time";
 import { timeOverall, timeRows } from "./phases";

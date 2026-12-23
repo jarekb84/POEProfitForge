@@ -1,5 +1,5 @@
 // A variant's material lists, editable: reorder, quantities, remove, add by search; each priced in ex, c, div.
-import type { MaterialPlanEntry, Variant } from "@/domain/entities";
+import type { MaterialPlanEntry, Variant } from "@/domain/craft";
 import { type Rates, rateOf } from "@/domain/money";
 import { CurrencySearch } from "@/features/prices/CurrencySearch";
 import { PriceCells, PriceHeads } from "@/features/prices/PriceColumns";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { parseItemText } from "@/domain/item-text/parse";
 import { costComposition, scoreBuckets } from "./analytics";
 import { profitByScore, scoreHistogram } from "./distribution";

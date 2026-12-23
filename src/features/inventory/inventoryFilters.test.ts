@@ -1,6 +1,6 @@
 // The inventory's filters offer only what the tab holds; scores filter by bucket, several at once.
 import { describe, expect, it } from "vitest";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import type { GradeResult } from "@/domain/grade";
 import { filterChoices, NO_FILTERS, onTab, passes } from "./inventoryFilters";
 

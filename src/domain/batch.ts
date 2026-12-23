@@ -1,0 +1,107 @@
+/**
+ * The persisted shape of a batch and its items: what was bought, what went
+ * into it, what came out, what it was asked and sold for. What those figures
+ * add up to is `item.ts`. Stored and backed up as is: a change that isn't
+ * purely additive goes with a migration in `src/db/schema.ts`.
+ */
+import type { Id, Timestamp } from "./common";
+import type { GradeResult } from "./grade";
+import type { ParsedItem } from "./item-text/types";
+import type { CurrencyName, FrozenMoney } from "./money";
+
+export type BatchStage = "acquisition" | "crafting" | "done";
+
+export interface Batch {
+  id: Id;
+  craftId: Id;
+  variantId: Id;
+  /**
+   * The economy this batch was run in. Set from the selected league at
+   * creation and never changed; items inherit it through `batchId`. Every
+   * frozen figure on an item is in this league's divines.
+   */
+  league: string;
+  /** Sequential per league, matching how batches were numbered in the spreadsheet. */
+  number: number;
+  label?: string;
+  /** Free text: what this run taught, why it went the way it did. */
+  notes?: string;
+  stage: BatchStage;
+  /** Rates currently used to price material applications. Refreshed deliberately. */
+  craftSnapshotId?: Id;
+  createdAt: Timestamp;
+  craftingStartedAt?: Timestamp;
+  closedAt?: Timestamp;
+}
+
+/** A quantity of a currency applied to one item, priced at the moment of use. */
+export interface MaterialApplication {
+  id: Id;
+  currency: CurrencyName;
+  qty: number;
+  /** Opportunity cost of one unit, in divines, frozen. */
+  divineEach: number;
+  snapshotId: Id;
+  appliedAt: Timestamp;
+}
+
+interface Sale {
+  price: FrozenMoney;
+  soldAt: Timestamp;
+}
+
+/**
+ * "scrapped": vendored for gold — not worth crafting further or never sold.
+ * Its costs stay in the batch as a loss; it leaves the crafting and selling
+ * lists. Reversible.
+ */
+export type ItemStatus = "base" | "crafted" | "sold" | "scrapped";
+
+/** An asking price as typed, frozen to divines at the moment it was set. */
+export interface ExpectedPrice {
+  price: FrozenMoney;
+  at: Timestamp;
+}
+
+/** A result as it stood before a later re-paste replaced it, with the grade it had then. */
+export interface ResultCapture {
+  parsed: ParsedItem;
+  capturedAt: Timestamp;
+  grade?: GradeResult;
+}
+
+export interface Item {
+  id: Id;
+  batchId: Id;
+  variantId: Id;
+  craftId: Id;
+  /** Status is derived from result/sale but stored so it can be indexed. */
+  status: ItemStatus;
+  /** The base as purchased. Never overwritten by the result. */
+  base: ParsedItem;
+  basePrice?: FrozenMoney;
+  acquiredAt: Timestamp;
+  applications: MaterialApplication[];
+  /** The item as crafted — the latest capture. */
+  result?: ParsedItem;
+  resultCapturedAt?: Timestamp;
+  grade?: GradeResult;
+  /**
+   * Every earlier capture, oldest first, kept when a re-paste replaces
+   * `result`: a rare pasted after the additive crafting, then again after an
+   * essence or desecration that may have removed something. Optional and
+   * additive — items from before it simply have none.
+   */
+  resultHistory?: ResultCapture[];
+  sale?: Sale;
+  /**
+   * What the user expected it to sell for, oldest first; the last is the
+   * current asking price. A guess, not money spent or received: outside
+   * cost and profit. Optional and additive.
+   */
+  expected?: ExpectedPrice[];
+  /** Set when the item was scrapped; cleared by un-scrapping. Never coexists with a sale. */
+  scrapped?: { at: Timestamp };
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}

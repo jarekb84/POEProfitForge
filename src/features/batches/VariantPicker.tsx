@@ -1,5 +1,6 @@
 // The batch header's variant pill, which switches the batch to another variant of its craft.
-import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { gradeItem, rulesVersion } from "@/features/grading/grade";
 import { rulesFor } from "@/features/grading/rules";
 import { useGradingWeights } from "@/features/grading/weights.repo";

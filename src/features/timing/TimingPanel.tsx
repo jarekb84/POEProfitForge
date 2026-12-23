@@ -1,6 +1,7 @@
 // The summary's time spent: worked time per phase, by variant, craft, batch or day; folded on every visit.
 import { useMemo, useState } from "react";
-import type { Batch, Craft, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { labelFor } from "@/features/summary/grouping";
 import { dayKey } from "@/features/summary/profit";
 import { IconChevron } from "@/ui/icons";

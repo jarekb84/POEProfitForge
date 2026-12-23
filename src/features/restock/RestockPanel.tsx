@@ -1,6 +1,7 @@
 // The summary's restock list: what crafting used over the last day, three days, week and ever, its prices' trend, how many to keep; sortable.
 import { useMemo, useState } from "react";
-import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import {
   type CurrencyName,
   currencyAbbrev,

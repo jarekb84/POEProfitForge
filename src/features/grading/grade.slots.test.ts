@@ -1,6 +1,6 @@
 // Where a wanted stat may land: the implicit, either affix, a desecrated line.
 import { describe, expect, it } from "vitest";
-import type { DesiredModifier } from "@/domain/entities";
+import type { DesiredModifier } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import { gradeWithRules, rollOnlyTier } from "./grade";
 import { NO_LOOKUPS } from "./lookups";

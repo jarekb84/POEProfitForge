@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import type { Craft } from "@/domain/entities";
+import type { Craft } from "@/domain/craft";
 import { removeBuild } from "@/features/builds/build.repo";
 import { createBuildWishList, dropBuildWishList, saveWishList } from "./wishlist.repo";
 

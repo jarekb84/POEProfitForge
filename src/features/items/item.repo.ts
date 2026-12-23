@@ -6,16 +6,13 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type {
-  Item,
-  MaterialApplication,
-  MaterialPlanEntry,
-  PriceSnapshot,
-} from "@/domain/entities";
+import type { Item, MaterialApplication } from "@/domain/batch";
+import type { MaterialPlanEntry } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import { itemStatus } from "@/domain/item";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { type CurrencyName, freeze, type Money, rateOf } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { withExpected } from "./expected";
 
 export async function addBaseItem(input: {

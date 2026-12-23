@@ -1,6 +1,7 @@
 // The summary: one league's tiles, what's worth a second look, profit grouped by day, batch, craft, variant or week, time spent, and restocking.
 import { Fragment, useMemo, useState } from "react";
-import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { itemsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";

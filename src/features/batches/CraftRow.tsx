@@ -1,7 +1,9 @@
 // One item in the crafting stage: what it is, what went into it, what it cost, and how it sold or should.
-import type { Item, PriceSnapshot, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 import { itemActive } from "@/domain/item";
 import type { CurrencyName } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { GradePill } from "@/features/grading/GradeView";
 import { ItemCostLine } from "@/features/items/ItemCost";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";

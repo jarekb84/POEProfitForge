@@ -2,7 +2,7 @@
  * Second-order analytics over frozen figures: how grade scores map to
  * realized prices, and how cost splits between bases and materials.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemBaseCost, itemCraftCost, itemTotalCost } from "@/domain/item";
 import type { ProfitLine } from "./profit";
 

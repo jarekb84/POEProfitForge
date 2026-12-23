@@ -1,5 +1,5 @@
 // An item's cost as one line: the base as paid + materials = total, each read at its own rates.
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemCostSnapshotId, itemCraftCost, itemTotalCost } from "@/domain/item";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 

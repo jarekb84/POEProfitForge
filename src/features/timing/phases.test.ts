@@ -1,6 +1,6 @@
 // Time per phase from what was recorded: gaps over the idle line are breaks, groups read the median batch.
 import { describe, expect, it } from "vitest";
-import type { Batch, Item, MaterialApplication } from "@/domain/entities";
+import type { Batch, Item, MaterialApplication } from "@/domain/batch";
 import { batchTime, IDLE_MS, timeOverall, timeRows, timeRowsByDay } from "./phases";
 
 const T0 = Date.UTC(2026, 11, 17, 10);

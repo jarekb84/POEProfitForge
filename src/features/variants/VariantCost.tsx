@@ -1,6 +1,6 @@
 // A variant's cost and odds, side by side: what an attempt costs (and its breakdown), and how often it hits.
 import { type ReactNode, useState } from "react";
-import type { Variant } from "@/domain/entities";
+import type { Variant } from "@/domain/craft";
 import { EXALTED, type Money, type Rates } from "@/domain/money";
 import type { BuildBase } from "@/features/builds/bound";
 import { PriceCells, PriceHeads } from "@/features/prices/PriceColumns";

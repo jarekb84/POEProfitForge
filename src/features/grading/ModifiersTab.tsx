@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Craft, Item, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { updateBuild } from "@/features/builds/build.repo";
 import { updateCraft } from "@/features/crafts/craft.repo";
 import { setGrade } from "@/features/items/item.repo";

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { Item, PriceSnapshot } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { EXALTED, type FrozenMoney, formatDivine, type Money } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { asPaidReadings } from "@/features/prices/readings";
 import { useSnapshot } from "@/features/prices/snapshot.repo";
 import { MoneyInput, MoneyText } from "@/ui/money";

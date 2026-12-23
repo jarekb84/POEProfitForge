@@ -2,7 +2,7 @@
  * What a variant costs per item at *current* rates. Never frozen — this is a
  * projection for decisions, not a record.
  */
-import type { HitEstimate, MaterialPlanEntry, Variant } from "@/domain/entities";
+import type { HitEstimate, MaterialPlanEntry, Variant } from "@/domain/craft";
 import { type CurrencyName, type Rates, rateOf, toDivine } from "@/domain/money";
 
 interface CostShare {

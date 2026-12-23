@@ -1,6 +1,6 @@
 // A summary group's items, one sortable row each: cost, asked, sale, profit, return, days; opens into the dossier.
 import { useState } from "react";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import {
   itemBaseCost,
   itemCostSnapshotId,

@@ -1,6 +1,6 @@
 // The quiet mark on an item that sold far quicker or slower than its craft usually does, or waits too long; the flags behind it.
 import { useMemo } from "react";
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useAllItems } from "@/features/items/item.repo";
 import { IconBolt, IconHourglass } from "@/ui/icons";

@@ -5,7 +5,7 @@
  * the rules fingerprint so a change makes every grade stale. `grade.ts`
  * does the matching and the sum.
  */
-import type { EffectiveClass, ModifierClass } from "@/domain/entities";
+import type { EffectiveClass, ModifierClass } from "@/domain/craft";
 
 export interface GradingWeights {
   /** Points a landed modifier starts from, before build % and tier. Trash is 0. */

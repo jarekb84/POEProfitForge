@@ -3,7 +3,7 @@
  * batch and score choices that tab's items offer (nothing a choice would
  * leave empty), and which items pass. Pure; the page renders it.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";
 import { SCORE_BUCKET, scoreFloor } from "@/features/summary/analytics";
 

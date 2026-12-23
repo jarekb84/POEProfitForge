@@ -12,9 +12,11 @@
  * (the same for every section), else the build's base search, else what
  * recent batches paid.
  */
-import type { Build, Craft, Item, OutcomeTier, PriceSnapshot, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Build, Craft, OutcomeTier, Variant } from "@/domain/craft";
 import { itemBaseCost } from "@/domain/item";
 import { ratio } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { costPerHit, projectVariantCost } from "@/features/variants/projectedCost";
 import { boundBuildIds, buildOf, variantBasePrice } from "./bound";
 import { buildSections } from "./buildSections";

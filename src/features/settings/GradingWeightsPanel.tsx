@@ -1,6 +1,6 @@
 // Settings → Grading: every number the score runs on, global, one row each.
 import type { ReactNode } from "react";
-import type { ModifierClass } from "@/domain/entities";
+import type { ModifierClass } from "@/domain/craft";
 import { ClassMark } from "@/features/grading/ClassPicker";
 import { DEFAULT_WEIGHTS, type GradingWeights } from "@/features/grading/weights";
 import {

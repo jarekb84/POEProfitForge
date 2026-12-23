@@ -1,7 +1,9 @@
 // The crafting stage's price panel: the rates every material click freezes at, and the variant's materials.
 import { useState } from "react";
-import type { Batch, PriceSnapshot, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 import type { CurrencyName } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { refreshMarketSnapshot } from "@/features/prices/market";
 import { AnchorPills, materialsOf, PriceChip } from "@/features/prices/PriceStrip";
 import { RateEditor } from "@/features/prices/RateEditor";

@@ -3,7 +3,7 @@
  * sale-time divines; nothing here converts anything — that already happened
  * when the figures were frozen.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemBaseCost, itemCraftCost, itemRevenue } from "@/domain/item";
 import { ratio } from "@/domain/money";
 import { currentExpected, firstExpected } from "@/features/items/expected";

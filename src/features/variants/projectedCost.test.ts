@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Variant } from "@/domain/entities";
+import type { Variant } from "@/domain/craft";
 import { projectVariantCost } from "./projectedCost";
 
 const variant: Variant = {

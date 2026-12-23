@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import type { Item, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Variant } from "@/domain/craft";
 import {
   type CurrencyName,
   currencyAbbrev,

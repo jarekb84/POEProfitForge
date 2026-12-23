@@ -1,5 +1,5 @@
 // A batch's labels as pills and meta text: its variant, and when it was created, started and closed.
-import type { Batch } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
 import { Pill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
 

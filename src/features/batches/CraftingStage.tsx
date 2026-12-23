@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { href } from "@/app/router";
-import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { itemActive } from "@/domain/item";
 import { displayName, type ParsedItem } from "@/domain/item-text/types";
 import { addBaseItem, applyPlanToItems } from "@/features/items/item.repo";

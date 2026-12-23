@@ -2,7 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Batch, BatchStage, Item } from "@/domain/entities";
+import type { Batch, BatchStage, Item } from "@/domain/batch";
 import type { GradeResult } from "@/domain/grade";
 
 /**

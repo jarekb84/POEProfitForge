@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ModifierClass } from "@/domain/entities";
+import type { ModifierClass } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import {
   displayName,

@@ -1,5 +1,6 @@
 // How the summary groups sold and scrapped items (day, week, batch, craft, variant) and labels each group.
-import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { dayKey, itemWhen, weekKey } from "./profit";
 
 export type Grouping = "day" | "batch" | "craft" | "variant" | "week";

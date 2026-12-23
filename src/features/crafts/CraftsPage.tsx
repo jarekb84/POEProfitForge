@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
-import type { Craft } from "@/domain/entities";
+import type { Craft } from "@/domain/craft";
 import { craftStatsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";

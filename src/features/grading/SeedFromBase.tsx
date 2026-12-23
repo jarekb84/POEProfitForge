@@ -2,7 +2,8 @@
 // class and attribute flavour, as filler.
 import { useEffect, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
-import type { DesiredModifier, Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { DesiredModifier } from "@/domain/craft";
 import { knowledge } from "@/knowledge";
 import { attributeKey, modPool } from "@/knowledge/modpool";
 import { useModPool } from "@/knowledge/ready";

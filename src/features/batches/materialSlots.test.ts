@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MaterialApplication } from "@/domain/entities";
+import type { MaterialApplication } from "@/domain/batch";
 import { materialSlots } from "./materialSlots";
 
 const variant = {

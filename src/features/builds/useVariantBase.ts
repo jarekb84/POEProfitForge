@@ -1,6 +1,6 @@
 // The variant's base price as the variant screens see it: current league only.
 import { useMemo } from "react";
-import type { Craft, Variant } from "@/domain/entities";
+import type { Craft, Variant } from "@/domain/craft";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
 import { type BuildBase, baseSearchesOf, baseSearchOf, variantBasePrice } from "./bound";
 

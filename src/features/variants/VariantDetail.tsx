@@ -1,5 +1,6 @@
 // A variant opened: what it crafts for and from, its priced material plans, cost and odds, batches and their time, notes.
-import type { Batch, Craft, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { BatchLists } from "@/features/batches/BatchList";
 import { type BuildBase, baseChoicesFor, baseSearchOf, buildOf } from "@/features/builds/bound";
 import type { ProfitLine } from "@/features/summary/profit";

@@ -1,6 +1,6 @@
 // A summary group as a row: its figures at rest, its cost mix, score spread and items when open.
 import { href } from "@/app/router";
-import type { Batch, Item } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
 import { MoneyText } from "@/ui/money";
 import { ListRow } from "@/ui/primitives";
 import { costComposition } from "./analytics";

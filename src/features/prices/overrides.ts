@@ -6,8 +6,9 @@
  * 79") and outlives market refreshes until the user reverts it. The market
  * map is kept alongside so reverting is exact and the UI can show both.
  */
-import type { PriceSnapshot, SnapshotSource } from "@/domain/entities";
+
 import type { CurrencyName, Rates } from "@/domain/money";
+import type { PriceSnapshot, SnapshotSource } from "@/domain/snapshot";
 
 export interface SnapshotRates {
   rates: Rates;

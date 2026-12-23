@@ -1,7 +1,8 @@
 // One batch: its header (stage, variant, cost, sales, profit, projection), notes, and the stage at hand.
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
-import type { Batch, Craft, Item, Variant } from "@/domain/entities";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { basesPaid } from "@/domain/item";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { useItemsInBatch } from "@/features/items/item.repo";

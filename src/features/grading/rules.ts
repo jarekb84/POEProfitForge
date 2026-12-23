@@ -4,7 +4,7 @@
  * build the variant is bound to, when that build has its own, else the
  * craft's.
  */
-import type { Craft, DesiredModifier, Variant } from "@/domain/entities";
+import type { Craft, DesiredModifier, Variant } from "@/domain/craft";
 import { buildOf } from "@/features/builds/bound";
 import type { GradeRules } from "./grade";
 

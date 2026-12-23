@@ -1,5 +1,5 @@
 // The wish-list table: modifier, affix, build %, class, notes. Keyboard-first.
-import type { DesiredModifier } from "@/domain/entities";
+import type { DesiredModifier } from "@/domain/craft";
 import { IconX } from "@/ui/icons";
 import { InlineText, moveFocusInColumn, NumberField } from "@/ui/inputs";
 import { InfoTip, Pill } from "@/ui/primitives";

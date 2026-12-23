@@ -2,10 +2,11 @@
 // bought, crafted on and sold across moving rates, and that nothing moves afterwards.
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import type { Item, PriceSnapshot } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { basesPaid, itemBaseCost, itemCraftCost, itemProfit } from "@/domain/item";
 import { parseItemText } from "@/domain/item-text/parse";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { summarize } from "@/features/summary/profit";
 import { addBaseItem, applyMaterial, recordSale, setBasePrice } from "./item.repo";
 

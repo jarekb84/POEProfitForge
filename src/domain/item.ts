@@ -1,9 +1,9 @@
 /**
  * What one item has cost and earned, read off its frozen figures (the
  * two-snapshot rule: costs frozen at craft time, revenue at sale time), and
- * where it stands. Pure; the item's shape is in entities.ts.
+ * where it stands. Pure; the item's shape is in batch.ts.
  */
-import type { Item, ItemStatus } from "./entities";
+import type { Item, ItemStatus } from "./batch";
 import type { Money } from "./money";
 
 export function itemBaseCost(item: Item): number {

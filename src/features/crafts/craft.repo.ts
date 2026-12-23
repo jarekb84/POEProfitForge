@@ -2,7 +2,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { Craft, LinkKind, RefLink } from "@/domain/entities";
+import type { Craft, LinkKind, RefLink } from "@/domain/craft";
 
 export async function createCraft(name: string): Promise<Craft> {
   const ts = now();

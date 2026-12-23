@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
-import type { Craft, Variant } from "@/domain/entities";
+import type { Craft, Variant } from "@/domain/craft";
 import {
   addSituational,
   byVariantOrder,

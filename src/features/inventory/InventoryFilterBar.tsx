@@ -1,6 +1,7 @@
 // The inventory's filter selects: craft, then its variant and batch, and score buckets; each offers only what the tab holds.
 import { useMemo } from "react";
-import type { Batch, Craft, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { MultiSelect } from "@/ui/MultiSelect";
 import { type FilterChoices, type InventoryFilters, scoreLabel } from "./inventoryFilters";
 

@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
-import type { LinkKind, RefLink } from "@/domain/entities";
+import type { LinkKind, RefLink } from "@/domain/craft";
 import type { BaseLinks } from "@/features/builds/bound";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { IconEdit, IconExternal, IconLink, IconPlus, IconX } from "@/ui/icons";

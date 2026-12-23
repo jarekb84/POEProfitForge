@@ -1,7 +1,7 @@
 // A build's heading row over its searches, at rest and while being named.
 import { useRef, useState } from "react";
 import { href } from "@/app/router";
-import type { Build, Variant } from "@/domain/entities";
+import type { Build, Variant } from "@/domain/craft";
 import { LinksBar } from "@/features/crafts/LinksBar";
 import { IconArrowRight, IconEdit, IconPlus, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";

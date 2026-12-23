@@ -1,5 +1,6 @@
 // Tag a modifier seen on an item: add it to the wish list it grades with, re-grade that item.
-import type { Craft, DesiredModifier, Item, ModifierClass, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { Craft, DesiredModifier, ModifierClass, Variant } from "@/domain/craft";
 import type { ParsedModifier } from "@/domain/item-text/types";
 import { setGrade } from "@/features/items/item.repo";
 import { knowledge } from "@/knowledge";

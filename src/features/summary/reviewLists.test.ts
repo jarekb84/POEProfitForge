@@ -1,6 +1,6 @@
 // What the second look opens on: the last day's, and what is still true now.
 import { describe, expect, it } from "vitest";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import type { PriceSlip } from "@/features/items/priceCheck";
 import { reviewLists } from "./reviewLists";
 import type { SpeedFlag } from "./saleSpeed";

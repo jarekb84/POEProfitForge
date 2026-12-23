@@ -3,7 +3,7 @@
  * what is asked now, and how the sale compared. Pure; the field is
  * ExpectedPriceField.tsx, the write `setExpectedPrice` in item.repo.ts.
  */
-import type { ExpectedPrice, Item } from "@/domain/entities";
+import type { ExpectedPrice, Item } from "@/domain/batch";
 
 /**
  * Within this long of the last entry, a new price corrects it (a typo, a

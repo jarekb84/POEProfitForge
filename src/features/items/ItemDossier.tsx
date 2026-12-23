@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { newId } from "@/db/ids";
-import type { Item, PriceSnapshot } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { itemCostSnapshotId, itemProfit } from "@/domain/item";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";

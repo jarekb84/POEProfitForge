@@ -1,6 +1,7 @@
 // The sale cells on an unsold row: one amount in exalts, chaos or divines, then Sold.
 import { useState } from "react";
-import type { Item, PriceSnapshot } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { PriceSnapshot } from "@/domain/snapshot";
 import { recordSale } from "@/features/items/item.repo";
 import { usePriceCheck } from "@/features/items/usePriceCheck";
 import {

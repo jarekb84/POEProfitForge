@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Craft, DesiredModifier, Variant } from "@/domain/entities";
+import type { Craft, DesiredModifier, Variant } from "@/domain/craft";
 import { rulesFor, wishListFor, wishLists } from "./rules";
 
 const mod = (id: string, template: string): DesiredModifier => ({

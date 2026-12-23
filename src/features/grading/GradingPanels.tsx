@@ -1,7 +1,7 @@
 // The Grading explanation and "Try the rules": paste any item, see how a wish list grades it.
 import { useCallback, useState } from "react";
 import { navigate } from "@/app/router";
-import type { Craft } from "@/domain/entities";
+import type { Craft } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { PasteBox } from "@/ui/paste";

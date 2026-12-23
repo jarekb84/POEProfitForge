@@ -1,7 +1,7 @@
 // An implicit has no tier; the base's own affix ladder is what places it.
 // Against the real vendored pool, on the two rings that showed the problem.
 import { beforeAll, describe, expect, it } from "vitest";
-import type { DesiredModifier } from "@/domain/entities";
+import type { DesiredModifier } from "@/domain/craft";
 import { parseItemText } from "@/domain/item-text/parse";
 import { modPool } from "@/knowledge/modpool";
 import { gradeWithRules } from "./grade";

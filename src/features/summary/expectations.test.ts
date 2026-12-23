@@ -1,6 +1,6 @@
 // Sales against the price first asked.
 import { describe, expect, it } from "vitest";
-import type { ExpectedPrice, Item } from "@/domain/entities";
+import type { ExpectedPrice, Item } from "@/domain/batch";
 import { DIVINE } from "@/domain/money";
 import { askingRecord } from "./expectations";
 

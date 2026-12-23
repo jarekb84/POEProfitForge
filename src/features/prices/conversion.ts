@@ -3,7 +3,7 @@
  * what one of each is worth in exalts, chaos and divines at one snapshot's
  * rates. Pure; the table is ConversionTable.tsx, the panel PriceToolbox.tsx.
  */
-import type { Variant } from "@/domain/entities";
+import type { Variant } from "@/domain/craft";
 import { CHAOS, type CurrencyName, DIVINE, EXALTED, type Rates, rateOf } from "@/domain/money";
 
 /** The toolbox's columns, in this order. */

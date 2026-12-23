@@ -3,14 +3,8 @@
  * wish list, and why. Stored on items (and each earlier capture), so changes
  * here go with a migration in `src/db/schema.ts`.
  */
-import type {
-  AffixKind,
-  EffectiveClass,
-  Id,
-  ModifierClass,
-  ModifierSlot,
-  Timestamp,
-} from "./entities";
+import type { Id, Timestamp } from "./common";
+import type { AffixKind, EffectiveClass, ModifierClass, ModifierSlot } from "./craft";
 
 export interface GradeMatch {
   desiredId: Id;

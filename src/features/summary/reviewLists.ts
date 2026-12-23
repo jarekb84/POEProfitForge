@@ -5,7 +5,7 @@
  * review opens on: what happened in the last day, plus whatever is still
  * true now (stale stock, an asking price that still looks wrong). Pure.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import type { PriceSlip } from "@/features/items/priceCheck";
 import { recencyOf, type SpeedFlag, type SpeedKind } from "./saleSpeed";
 

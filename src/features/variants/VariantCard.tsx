@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Batch, Craft, Variant } from "@/domain/entities";
+import type { Batch } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { baseLinksFor, buildOf } from "@/features/builds/bound";
 import { useVariantBase } from "@/features/builds/useVariantBase";
 import { BaseLinkButtons } from "@/features/crafts/LinksBar";

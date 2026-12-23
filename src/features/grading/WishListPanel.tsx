@@ -1,7 +1,8 @@
 // One wish list, editable: the table, the add box, seeding — and, among several, a heading that folds it.
 import { useRef, useState } from "react";
 import { newId } from "@/db/ids";
-import type { DesiredModifier, Item, RefLink, Variant } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
+import type { DesiredModifier, RefLink, Variant } from "@/domain/craft";
 import { toTemplate } from "@/domain/item-text/parse";
 import { LinksBar } from "@/features/crafts/LinksBar";
 import { knowledge } from "@/knowledge";

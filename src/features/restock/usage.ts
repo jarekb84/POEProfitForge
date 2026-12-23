@@ -5,7 +5,7 @@
  * rolling back from now; the all-time count rides along as background. Only
  * what the week used is listed. Pure.
  */
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import type { CurrencyName } from "@/domain/money";
 import { dayKey } from "@/features/summary/profit";
 

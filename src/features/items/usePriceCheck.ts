@@ -1,6 +1,6 @@
 // The price check as a price is typed (asking or sale): a toast when it looks like the wrong currency.
 import { useCallback } from "react";
-import type { Item } from "@/domain/entities";
+import type { Item } from "@/domain/batch";
 import { displayName } from "@/domain/item-text/types";
 import { currencyAbbrev, DIVINE, freeze, type Money, type Rates } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
