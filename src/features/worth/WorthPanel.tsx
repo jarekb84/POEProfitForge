@@ -83,7 +83,7 @@ function Worth({ craft, build, items }: { craft: Craft; build: WeightedBuild; it
       toast.notify(
         "usage" in data
           ? `${data.usage.mods.length} modifiers from poe.ninja, for ${build.name}.`
-          : `${data.premium.mods.length} modifiers from meetthemarket.gg, for every build.`,
+          : `${data.premium.mods.length} modifiers from meetthemarket.gg: see its column. It changes no score.`,
       );
     });
   usePagePaste(looksLikeSiteData, (text) => void take(text));

@@ -11,9 +11,9 @@ import { useBuildMarkets } from "@/features/pricing/useBuildMarkets";
 import { useOwnSales } from "@/features/pricing/useOwnSales";
 import { useLeague } from "@/features/settings/settings.repo";
 import { useKnowledge, useModPool } from "@/knowledge/ready";
-import { type Sample, weighEvidence } from "./evidence";
+import { type Sample, type Weigh, weighAlike } from "./evidence";
 import { useModifierUses } from "./uses";
-import { type Weigh, type WorthRow, worthRows } from "./worthRows";
+import { type WorthRow, worthRows } from "./worthRows";
 
 export function useWorthRows(
   craft: Craft,
@@ -43,8 +43,9 @@ export function useWorthRows(
     () => sold.map((s): Sample => ({ ...s, has: valuesOf(statLines(s.item), build) })),
     [sold, build],
   );
-  const asksSay = useMemo(() => weighEvidence(listings), [listings]);
-  const salesSay = useMemo(() => weighEvidence(sales), [sales]);
+  const pairs = useMemo(() => (build.worth?.together ?? []).map((t) => t.refs), [build]);
+  const asksSay = useMemo(() => weighAlike(listings, pairs), [listings, pairs]);
+  const salesSay = useMemo(() => weighAlike(sales, pairs), [sales, pairs]);
   const rows = ready
     ? worthRows({
         build,

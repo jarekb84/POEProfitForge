@@ -9,7 +9,7 @@ import { weightGroup } from "@/features/pricing/score";
 import { knowledge } from "@/knowledge";
 import { modPool } from "@/knowledge/modpool";
 import { weightName } from "@/knowledge/trade-describe";
-import { type Evidence, isSure, type Sample } from "./evidence";
+import { type Evidence, isSure, type Sample, type Weigh } from "./evidence";
 import { type Premium, premiumOf } from "./premium";
 
 export interface WorthRow {
@@ -30,8 +30,6 @@ export interface WorthRow {
   /** False when the build has no use for it. */
   useful: boolean;
 }
-
-export type Weigh = ((refs: readonly string[]) => Evidence | undefined) | undefined;
 
 export function worthRows({
   build,

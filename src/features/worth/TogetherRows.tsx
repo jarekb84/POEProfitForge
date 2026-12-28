@@ -3,9 +3,9 @@ import { useState } from "react";
 import type { WeightedBuild } from "@/features/pricing/score";
 import { IconPlus, IconX } from "@/ui/icons";
 import { NumberField } from "@/ui/inputs";
-import { isSure } from "./evidence";
+import { isSure, type Weigh } from "./evidence";
 import { addTogether, setTogether } from "./worth.repo";
-import type { Weigh, WorthRow } from "./worthRows";
+import type { WorthRow } from "./worthRows";
 
 /** A first guess: two good ones make half as much again. */
 const TIMES = 1.5;

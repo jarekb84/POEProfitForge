@@ -2,7 +2,8 @@
  * What prices say about a score: a line is drawn through (score, price), and
  * a modifier whose items sit above it is worth more than its points, below
  * it less. Prices are compared as multiples. Works on asks and on own sales;
- * says how sure it is, and never changes a weight by itself. Pure.
+ * compares like with like where the build has a pair, says how sure it is,
+ * and never changes a weight by itself. Pure.
  */
 
 export interface Sample {
@@ -23,6 +24,8 @@ export interface Evidence {
   times: number;
   /** How many standard errors that is from 1: under 2 is noise. */
   sigmas: number;
+  /** Too far from 1 to be chance, and not the doing of a single item. */
+  sure: boolean;
   /** Items with it, and without. */
   count: number;
   without: number;
@@ -35,15 +38,33 @@ const FEWEST = 6;
 const SAMPLES = 20;
 /** Standard errors before evidence counts: a table of twenty modifiers has one at 2 by luck. */
 const SURE = 2.5;
-export const isSure = (e: Evidence | undefined): boolean =>
-  e !== undefined && Math.abs(e.sigmas) >= SURE;
+/** And still this many with its most telling item left out: one 50 div ring is a story, not a rule. */
+const SURE_WITHOUT_ONE = 2;
+export const isSure = (e: Evidence | undefined): boolean => e?.sure === true;
+
+export type Weigh = ((refs: readonly string[]) => Evidence | undefined) | undefined;
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-/** Undefined when there is too little to draw a line through. */
-export function weighEvidence(
+const hasAll = (s: Sample, refs: readonly string[]) => refs.every((r) => (s.has.get(r) ?? 0) !== 0);
+
+/**
+ * A ring with both manas and one without sell to different people, and no one
+ * line runs through both: whatever the cheap kind happened to carry looked
+ * worth a fortune. With enough that have one of the build's pairs, a modifier
+ * is judged among those; a pair itself still is by all.
+ */
+export function weighAlike(
   samples: readonly Sample[],
-): ((refs: readonly string[]) => Evidence | undefined) | undefined {
+  pairs: ReadonlyArray<readonly string[]>,
+): Weigh {
+  const all = weighEvidence(samples);
+  const alike = weighEvidence(samples.filter((s) => pairs.some((p) => hasAll(s, p))));
+  return alike ? (refs) => (refs.length > 1 ? all?.(refs) : alike(refs)) : all;
+}
+
+/** Undefined when there is too little to draw a line through. */
+export function weighEvidence(samples: readonly Sample[]): Weigh {
   const usable = samples.filter((s) => s.divine > 0);
   if (usable.length < SAMPLES) return undefined;
   const x = usable.map((s) => s.score);
@@ -57,27 +78,39 @@ export function weighEvidence(
   const slopeError = Math.sqrt(off.reduce((n, r) => n + r * r, 0) / (off.length - 2) / spread);
 
   return (refs) => {
-    const has = (s: Sample) => refs.every((r) => (s.has.get(r) ?? 0) !== 0);
+    const has = (s: Sample) => hasAll(s, refs);
     const counts = (s: Sample) => !refs.some((r) => s.askedFor?.has(r));
     const withIt = off.filter((_, i) => has(usable[i] as Sample) && counts(usable[i] as Sample));
     const without = off.filter((_, i) => !has(usable[i] as Sample));
     if (withIt.length < FEWEST || without.length < FEWEST) return undefined;
     const a = mean(withIt);
     const b = mean(without);
-    const left =
-      withIt.reduce((n, r) => n + (r - a) ** 2, 0) + without.reduce((n, r) => n + (r - b) ** 2, 0);
-    const error = Math.sqrt((left / (off.length - 2)) * (1 / withIt.length + 1 / without.length));
-    const sigmas = error > 0 ? (a - b) / error : 0;
+    const sigmas = sigmasApart(withIt, without);
+    const most = a > b ? Math.max(...withIt) : Math.min(...withIt);
+    const others = withIt.toSpliced(withIt.indexOf(most), 1);
+    const sure =
+      Math.abs(sigmas) >= SURE &&
+      Math.sign(sigmas) * sigmasApart(others, without) >= SURE_WITHOUT_ONE;
     const [ref] = refs;
     const rolls = usable.flatMap((s) => (ref && has(s) ? [s.has.get(ref) ?? 0] : []));
     // Points only mean something where the score moves the price at all.
-    const known = refs.length === 1 && Math.abs(sigmas) >= SURE && slope > SURE * slopeError;
+    const known = refs.length === 1 && sure && slope > SURE * slopeError;
     return {
       times: Math.exp(a - b),
       sigmas,
+      sure,
       count: withIt.length,
       without: without.length,
       extra: known ? (a - b) / slope / mean(rolls) : undefined,
     };
   };
+}
+
+/** How many standard errors the means of two groups are apart. */
+function sigmasApart(xs: readonly number[], ys: readonly number[]): number {
+  const a = mean(xs);
+  const b = mean(ys);
+  const left = xs.reduce((n, r) => n + (r - a) ** 2, 0) + ys.reduce((n, r) => n + (r - b) ** 2, 0);
+  const error = Math.sqrt((left / (xs.length + ys.length - 2)) * (1 / xs.length + 1 / ys.length));
+  return error > 0 ? (a - b) / error : 0;
 }

@@ -7,7 +7,7 @@ import type { WeightedBuild } from "@/features/pricing/score";
 import { knowledge } from "@/knowledge";
 import { modPool } from "@/knowledge/modpool";
 import { decodeTradeLink } from "@/knowledge/trade-link";
-import { type Sample, weighEvidence } from "./evidence";
+import { isSure, type Sample, weighAlike, weighEvidence } from "./evidence";
 import { premiumOf } from "./premium";
 import { guessUses } from "./uses";
 import { topRolls, worthRows } from "./worthRows";
@@ -81,6 +81,40 @@ describe("what prices say about a score", () => {
     expect(none?.extra).toBeUndefined();
     expect(weighEvidence(market(1.5, 12))).toBeUndefined();
     expect(weighEvidence(market(1.5))?.(["# to Strength"])).toBeUndefined();
+  });
+});
+
+describe("rings that sell to different people", () => {
+  const MANA = "# to maximum Mana";
+  const MORE = "#% increased maximum Mana";
+  const FIRE = "#% increased Fire Damage";
+  /** 60 with both manas, dearer the better; 20 with one, cheap whatever they score, and dearer than the line says. */
+  const rings = (fire: (i: number, both: boolean) => boolean, lucky = 1): Sample[] =>
+    Array.from({ length: 80 }, (_, i) => {
+      const both = i < 60;
+      const score = both ? 500 + ((i * 37) % 300) : 250 + ((i * 13) % 60);
+      const noise = 1 + (((i * 7) % 11) - 5) / 20;
+      const has = new Map([[MORE, 5], ...(both ? [[MANA, 170] as const] : [])]);
+      if (fire(i, both)) has.set(FIRE, 33);
+      const dear = i === 0 ? lucky : 1;
+      return { score, divine: (both ? 2 ** ((score - 500) / 40) : 1) * noise * dear, has };
+    });
+
+  it("are judged apart: what the cheap kind happens to carry isn't worth a fortune", () => {
+    const market = rings((i, both) => !both || i % 10 === 0);
+    expect(isSure(weighEvidence(market)?.([FIRE]))).toBe(true);
+    expect(isSure(weighAlike(market, [[MANA, MORE]])?.([FIRE]))).toBe(false);
+    // The pair itself can only be judged by those without it.
+    expect(weighAlike(market, [[MANA, MORE]])?.([MANA, MORE])?.without).toBe(20);
+  });
+
+  it("need more than one lucky sale to prove anything", () => {
+    const one = weighAlike(
+      rings((i, both) => both && i % 9 === 0, 400),
+      [[MANA, MORE]],
+    )?.([FIRE]);
+    expect(one?.times).toBeGreaterThan(1.5);
+    expect(isSure(one)).toBe(false);
   });
 });
 

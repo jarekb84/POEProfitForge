@@ -65,14 +65,14 @@ export function WorthTable({
           )}
           {has.premium && (
             <th className="r">
-              <SortHeader label="On dear items" column="premium" {...head} />
-              <InfoTip text="How many times as often it sits on dear items as its commonness explains (meetthemarket.gg). 1 is ordinary; 3 or more is what people pay up for." />
+              <SortHeader label="meetthemarket" column="premium" {...head} />
+              <InfoTip text="How many times as often it sits on dear items as its commonness explains, over every meetthemarket.gg page pasted. 1 is ordinary; 3 or more is what people pay up for. Those are every buyer's items, not only this build's: it is a hint, and changes no score." />
             </th>
           )}
           {has.asks && (
             <th className="r">
               <SortHeader label="Asks" column="asks" {...head} />
-              <InfoTip text="Listings with it ask this many times what their score says. Over 1: the weight is too low. Faint: could be chance. Click a sure one to take the weight it points to." />
+              <InfoTip text="Listings with it ask this many times what their score says, among those with a pair from Better together. Over 1: the weight is too low. Faint: could be chance. Click a sure one to take the weight it points to." />
             </th>
           )}
           {has.sales && (
