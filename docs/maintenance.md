@@ -28,6 +28,10 @@ the revisit date.
 
 ## History
 
+- **2026-12-28, evidence like with like.** No check due. `npm version` changed the lock file, Vite rebuilt its dependency cache mid-run,
+  and every browser test failed on "Invalid hook call" (two copies of React). Deleting `node_modules/.vite/deps` and running one test
+  first fixed it. Vitest's load failure came back twice in the same minutes and passed after.
+
 - **2026-12-23, what beats an item.** Security review, hotspots and dead code were due and done. Vitest 5.1.1
   loaded this round's one new test file at the first try.
 

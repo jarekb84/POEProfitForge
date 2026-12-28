@@ -49,6 +49,7 @@
 | 2026-12-23 | [Pairs price pairs — must-haves, checks in our own score, weights set on the item](prds/2026-12-23/pairs-price-pairs.md) | implemented (1.18.0) |
 | 2026-12-23 | [What the extras are worth — few rivals, near misses, and a row that fits](prds/2026-12-23/what-the-extras-are-worth.md) | implemented (1.19.0) |
 | 2026-12-23 | [Sales from the trade site — exact times, recorded in one paste](prds/2026-12-23/sales-from-the-trade-site.md) | implemented (1.20.0) |
+| 2026-12-28 | [Evidence compares like with like — and what batch 16 and the gloves taught](prds/2026-12-28/evidence-like-with-like.md) | implemented (1.21.0) |
 | 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | shipped (1.14.0) |
 | 2026-12-23 | [What beats an item — whole trade pages, a plot, each modifier's worth](prds/2026-12-23/competition-and-modifier-worth.md) | shipped (1.15.0) |
 
