@@ -161,3 +161,20 @@
   color: var(--text);
   text-shadow: none;
 }
+/* What other sites said: a name, what is in, and its paste button, a line each. */
+.site-evidence {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  align-items: center;
+  gap: 6px 14px;
+}
+.site-evidence .btn:not(.btn--icon) {
+  justify-self: stretch;
+}
+.site-evidence__page {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}

@@ -180,8 +180,9 @@ test("other sites' data and the market's own say what a modifier is worth; weigh
   await expect(line(RARITY)).toContainText("45%");
   await expect(line("Cast Speed")).toHaveCount(0);
 
-  // The listings say rarity asks half as much again: one click weighs it so.
-  const asks = line(RARITY).getByRole("button", { name: /^1\.[45]\d×$/ });
+  // The listings say rarity asks half as much again: the weight to try is one click.
+  await expect(line(RARITY)).toContainText(/1\.[45]\d×/);
+  const asks = line(RARITY).getByRole("button", { name: /^[\d.]+$/ });
   await expect(asks).toBeVisible();
   if (shot) await page.screenshot({ path: `${shot}/2-worth.png`, fullPage: true });
   await asks.click();

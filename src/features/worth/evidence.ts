@@ -48,6 +48,12 @@ const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.lengt
 
 const hasAll = (s: Sample, refs: readonly string[]) => refs.every((r) => (s.has.get(r) ?? 0) !== 0);
 
+/** Those with one of the build's pairs; all of them when it has none. */
+export const alikeOf = <T extends Sample>(
+  samples: readonly T[],
+  pairs: ReadonlyArray<readonly string[]>,
+): T[] => samples.filter((s) => pairs.length === 0 || pairs.some((p) => hasAll(s, p)));
+
 /**
  * A ring with both manas and one without sell to different people, and no one
  * line runs through both: whatever the cheap kind happened to carry looked
@@ -59,7 +65,7 @@ export function weighAlike(
   pairs: ReadonlyArray<readonly string[]>,
 ): Weigh {
   const all = weighEvidence(samples);
-  const alike = weighEvidence(samples.filter((s) => pairs.some((p) => hasAll(s, p))));
+  const alike = pairs.length > 0 ? weighEvidence(alikeOf(samples, pairs)) : undefined;
   return alike ? (refs) => (refs.length > 1 ? all?.(refs) : alike(refs)) : all;
 }
 

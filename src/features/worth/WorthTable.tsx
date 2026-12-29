@@ -5,6 +5,7 @@ import { moveFocusInColumn, NumberField } from "@/ui/inputs";
 import { InfoTip } from "@/ui/primitives";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { type Evidence, isSure } from "./evidence";
+import { CHECKS, type WeightHint } from "./suggestions";
 import { UsePicker } from "./UsePicker";
 import { useModifierUses } from "./uses";
 import { setOwnWeight } from "./worth.repo";
@@ -30,10 +31,12 @@ export function WorthTable({
   craftId,
   build,
   rows,
+  hints,
 }: {
   craftId: string;
   build: WeightedBuild;
   rows: readonly WorthRow[];
+  hints: ReadonlyMap<string, WeightHint>;
 }) {
   const { setUses } = useModifierUses();
   const { sorted, sort, toggle } = useSort<WorthRow, Column>(rows, SORTERS);
@@ -71,19 +74,23 @@ export function WorthTable({
           )}
           {has.asks && (
             <th className="r">
-              <SortHeader label="Asks" column="asks" {...head} />
-              <InfoTip text="Listings with it ask this many times what their score says, among those with a pair from Better together. Over 1: the weight is too low. Faint: could be chance. Click a sure one to take the weight it points to." />
+              <SortHeader label="Listings" column="asks" {...head} />
+              <InfoTip text="What listings with it ask, next to what their score says. 1×: the weight is right. 1.3×: they ask 1.3 times that, so the weight looks too low. 0.7×: too high. Faint: could be chance. Only a hint: a page holds the cheapest of a search, which makes common modifiers look worse than they are." />
             </th>
           )}
           {has.sales && (
             <th className="r">
               <SortHeader label="Your sales" column="sales" {...head} />
-              <InfoTip text="The same, from what you sold in this league." />
+              <InfoTip text="The same, from what you sold in this league: 1× is right, over it the weight is too low, under it too high." />
             </th>
           )}
           <th className="r">
             <SortHeader label="Weight" column="weight" {...head} />
             <InfoTip text="Points for each 1 of it. Yours replaces the link's here and in every score; the trade search keeps the link's." />
+          </th>
+          <th>
+            Try
+            <InfoTip text="A weight worth trying, one click to take. From a fit of all weights to your sales, or from listings when your sales don't speak against it. Struck out: listings say so, and your own sales disagree." />
           </th>
           <th className="r">
             <SortHeader label="Top roll" column="top" {...head} />
@@ -114,8 +121,8 @@ export function WorthTable({
                 )}
               </td>
             )}
-            {has.asks && <EvidenceCell of={r.asks} row={r} what="listings" onTake={set} />}
-            {has.sales && <EvidenceCell of={r.sales} row={r} what="sales" onTake={set} />}
+            {has.asks && <EvidenceCell of={r.asks} what="listings" />}
+            {has.sales && <EvidenceCell of={r.sales} what="sales" />}
             <td className="r">
               <NumberField
                 value={r.own ?? r.link}
@@ -124,6 +131,9 @@ export function WorthTable({
                 title={r.link === undefined ? "Not in the trade link" : `The link's: ${r.link}`}
                 onCommit={(v) => set(r.ref, v)}
               />
+            </td>
+            <td>
+              <HintCell hint={hints.get(r.ref)} row={r} onTake={(w) => set(r.ref, w)} />
             </td>
             <td className="r">
               {r.top !== undefined && (
@@ -158,37 +168,57 @@ export function WorthTable({
 
 const times = (n: number) => `${n >= 10 ? Math.round(n) : n.toFixed(n < 2 ? 2 : 1)}×`;
 
-function EvidenceCell({
-  of,
-  row,
-  what,
-  onTake,
-}: {
-  of: Evidence | undefined;
-  row: WorthRow;
-  what: "listings" | "sales";
-  onTake: (ref: string, weight: number) => void;
-}) {
+function EvidenceCell({ of, what }: { of: Evidence | undefined; what: "listings" | "sales" }) {
   if (!of) return <td />;
   const sure = isSure(of);
-  const says = `${of.count} ${what} with it, ${of.without} without: ${times(of.times)} what the score says${sure ? "" : ", which could be chance"}`;
-  const weight = of.extra === undefined ? undefined : tidy(Math.max(0, row.weight + of.extra));
+  const verdict = sure
+    ? `its weight looks too ${of.times > 1 ? "low" : "high"}`
+    : "which could be chance";
   return (
     <td className="r num">
-      {weight === undefined ? (
-        <span className={sure ? "" : "dim"} title={says}>
-          {times(of.times)}
-        </span>
-      ) : (
-        <button
-          type="button"
-          className={`btn btn--ghost btn--sm ${of.times > 1 ? "gain" : "loss"}`}
-          title={`${says}.\nClick to weigh it ${weight} instead of ${row.weight}.`}
-          onClick={() => onTake(row.ref, weight)}
-        >
-          {times(of.times)}
-        </button>
-      )}
+      <span
+        className={sure ? "" : "dim"}
+        title={`${of.count} ${what} with it, ${of.without} without: ${times(of.times)} what the score says, ${verdict}`}
+      >
+        {times(of.times)}
+      </span>
     </td>
+  );
+}
+
+function HintCell({
+  hint,
+  row,
+  onTake,
+}: {
+  hint: WeightHint | undefined;
+  row: WorthRow;
+  onTake: (weight: number) => void;
+}) {
+  if (!hint) return null;
+  if (hint.from === "refused")
+    return (
+      <s
+        className="dim"
+        title={`Listings point to ${hint.to}. With that weight the score would put your own sales in a worse order, so it isn't offered.`}
+      >
+        {hint.to}
+      </s>
+    );
+  const why =
+    hint.from === "sales"
+      ? `Fitted to your sales, ${hint.sales} of them with it.`
+      : hint.sales >= CHECKS
+        ? "From listings; your own sales don't speak against it."
+        : `From listings only: ${hint.sales || "none"} of your sales have it, too few to check it.`;
+  return (
+    <button
+      type="button"
+      className={`btn btn--sm ${hint.from === "sales" ? "" : "btn--ghost"}`}
+      title={`${why} Click to weigh it ${hint.to} instead of ${row.weight}.`}
+      onClick={() => onTake(hint.to)}
+    >
+      {hint.to}
+    </button>
   );
 }

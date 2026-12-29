@@ -13,6 +13,8 @@ export interface Premium {
   times: number;
   above: number;
   below: number;
+  /** How many dear items its commonness alone would give. */
+  expected: number;
 }
 
 /** By modifier, over every page read. */
@@ -31,11 +33,18 @@ export function premiumOf(readings: readonly PremiumReading[]): Map<string, Prem
       sums.set(ref, sum);
     }
   }
-  return new Map(
-    [...sums].map(([ref, { above, below, expected }]) => [
-      ref,
-      // One added to each: two dear items out of four prove little, and shouldn't top the list.
-      { above, below, times: (above + 1) / (expected + 1) },
-    ]),
-  );
+  return new Map([...sums].map(([ref, counts]) => [ref, withTimes(counts)]));
 }
+
+/** Several modifiers read as one: the three elements, for a total of them. */
+export function premiumTogether(of: readonly Premium[]): Premium | undefined {
+  if (of.length === 0) return undefined;
+  const total = (key: "above" | "below" | "expected") => of.reduce((n, p) => n + p[key], 0);
+  return withTimes({ above: total("above"), below: total("below"), expected: total("expected") });
+}
+
+// One added to each: two dear items out of four prove little, and shouldn't top the list.
+const withTimes = (p: Omit<Premium, "times">): Premium => ({
+  ...p,
+  times: (p.above + 1) / (p.expected + 1),
+});

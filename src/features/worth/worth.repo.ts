@@ -18,11 +18,21 @@ export function setOwnWeight(
   ref: string,
   weight: number | undefined,
 ): Promise<void> {
+  return setOwnWeights(craftId, buildId, [{ ref, weight }]);
+}
+
+/** Several in one step. */
+export function setOwnWeights(
+  craftId: string,
+  buildId: string,
+  weights: ReadonlyArray<{ ref: string; weight: number | undefined }>,
+): Promise<void> {
+  const set = new Set(weights.map((w) => w.ref));
   return updateWorth(craftId, buildId, (w) => ({
     ...w,
     mods: [
-      ...w.mods.filter((m) => m.ref !== ref),
-      ...(weight === undefined ? [] : [{ ref, weight }]),
+      ...w.mods.filter((m) => !set.has(m.ref)),
+      ...weights.flatMap(({ ref, weight }) => (weight === undefined ? [] : [{ ref, weight }])),
     ],
   }));
 }

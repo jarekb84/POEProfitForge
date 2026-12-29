@@ -4,13 +4,14 @@
  * needs the modifier data.
  */
 import type { PremiumReading, UsageReading, Use } from "@/domain/worth";
+import { statValue } from "@/features/pricing/itemStats";
 import type { WeightedBuild } from "@/features/pricing/score";
 import { weightGroup } from "@/features/pricing/score";
 import { knowledge } from "@/knowledge";
 import { modPool } from "@/knowledge/modpool";
 import { weightName } from "@/knowledge/trade-describe";
 import { type Evidence, isSure, type Sample, type Weigh } from "./evidence";
-import { type Premium, premiumOf } from "./premium";
+import { type Premium, premiumOf, premiumTogether } from "./premium";
 
 export interface WorthRow {
   ref: string;
@@ -50,13 +51,14 @@ export function worthRows({
   asks: Weigh;
   sales: Weigh;
 }): WorthRow[] {
-  const link = new Map(
-    (weightGroup(build.weights.query)?.filters ?? []).map((f) => [
-      weightName(f.id),
-      f.value?.weight ?? 0,
-    ]),
+  const linked = weightGroup(build.weights.query)?.filters ?? [];
+  const link = new Map(linked.map((f) => [weightName(f.id), f.value?.weight ?? 0]));
+  // A site total only counts through the link: a weight left from an older one does nothing.
+  const own = new Map(
+    build.worth?.mods.flatMap((m) =>
+      link.has(m.ref) || !TOTAL.test(m.ref) ? [[m.ref, m.weight]] : [],
+    ),
   );
-  const own = new Map(build.worth?.mods.map((m) => [m.ref, m.weight]));
   const usage = usageOf(build.usage);
   const dear = premiumOf(premium);
   const tops = topRolls(base);
@@ -64,18 +66,23 @@ export function worthRows({
   for (const { has } of seen)
     for (const [ref, value] of has)
       if (value > 0) best.set(ref, Math.max(best.get(ref) ?? 0, value));
-  // A site total stands for the plain modifier everywhere else: "#% total to Fire Resistance".
-  const plain = new Map([...link.keys()].map((ref) => [ref, plainOf(ref)]));
-  const stoodFor = new Set([...plain].flatMap(([ref, p]) => (p === ref ? [] : [p])));
+  // A site total stands for every modifier it adds up: "#% total Elemental Resistance" for each element's.
+  const totals = new Map(
+    linked.flatMap((f) => (f.id.startsWith("pseudo.") ? [[weightName(f.id), f.id]] : [])),
+  );
+  const addsUp = (id: string, ref: string) =>
+    (statValue([{ ref, text: "", kind: "explicit", value: 1 }], id) ?? 0) > 0;
+  const stoodFor = (ref: string) => [...totals.values()].some((id) => addsUp(id, ref));
   const priced = [...best.keys()].filter((r) => isSure(asks?.([r])) || isSure(sales?.([r])));
   const refs = new Set([
     ...link.keys(),
     ...own.keys(),
-    ...[...usage.keys(), ...dear.keys(), ...priced].filter((r) => !stoodFor.has(r)),
+    ...[...usage.keys(), ...dear.keys(), ...priced].filter((r) => !stoodFor(r)),
   ]);
   const rows = [...refs].map((ref): WorthRow => {
     const uses = usesOf(ref);
-    const known = plain.get(ref) ?? ref;
+    const total = totals.get(ref);
+    const known = plainOf(ref);
     return {
       ref,
       link: link.get(ref),
@@ -83,7 +90,12 @@ export function worthRows({
       weight: own.get(ref) ?? link.get(ref) ?? 0,
       top: tops.get(known) ?? best.get(ref),
       usage: usage.get(known),
-      premium: dear.get(known),
+      // Its plain modifier when there is one; only "total Elemental" has none, and is its parts.
+      premium:
+        dear.get(known) ??
+        (total && known === ref
+          ? premiumTogether([...dear].flatMap(([r, p]) => (addsUp(total, r) ? [p] : [])))
+          : undefined),
       asks: asks?.([ref]),
       sales: sales?.([ref]),
       uses,

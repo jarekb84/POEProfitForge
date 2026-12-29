@@ -119,6 +119,43 @@ describe("rings that sell to different people", () => {
 });
 
 describe("a build's modifiers", () => {
+  it("reads a site total as its plain modifier, and total elemental as its parts", () => {
+    const pseudo = (name: string) => ({
+      id: `pseudo.pseudo_total_${name}_resistance`,
+      value: { weight: 1 },
+    });
+    const query = {
+      stats: [{ type: "weight", filters: [pseudo("elemental"), pseudo("chaos")] }],
+    };
+    const count = (text: string, below: number, above: number) => ({ text, below, above });
+    const page: PremiumReading = {
+      at: "",
+      url: "u",
+      title: "Rings",
+      mods: [
+        count("#% to Chaos Resistance", 10, 400),
+        count("#% to Fire and Chaos Resistances", 5000, 100),
+        count("#% to Cold Resistance", 5000, 500),
+      ],
+    };
+    const rows = worthRows({
+      build: { id: "b", name: "B", weights: { id: "w", at: "", url: "", query } },
+      premium: [page],
+      base: undefined,
+      seen: [],
+      usesOf: guessUses,
+      asks: undefined,
+      sales: undefined,
+    });
+    // Each part is counted by its total: weighing it too would count it twice.
+    expect(rows).toHaveLength(2);
+    const [elemental, chaos] = ["Elemental", "Chaos"].map((k) =>
+      rows.find((r) => r.ref.includes(k)),
+    );
+    expect(chaos?.premium).toMatchObject({ above: 400, below: 10 });
+    expect(elemental?.premium).toMatchObject({ above: 600, below: 10000 });
+  });
+
   it("list the link's, the user's and what other sites know, set aside when of no use", async () => {
     const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
     const query = (await decodeTradeLink(link)) as TradeQuery;
@@ -126,7 +163,14 @@ describe("a build's modifiers", () => {
       id: "b",
       name: "Ice Shot",
       weights: { id: "w", at: "", url: link, query },
-      worth: { mods: [{ ref: RARITY, weight: 2 }], together: [] },
+      worth: {
+        mods: [
+          { ref: RARITY, weight: 2 },
+          // Left from an older link: this one has no such total, so it counts nothing.
+          { ref: "#% total to Fire Resistance", weight: 1.5 },
+        ],
+        together: [],
+      },
       focus: "attack",
       usage: {
         at: "",
@@ -157,6 +201,7 @@ describe("a build's modifiers", () => {
     expect(row("#% increased Exposure Effect")?.top).toBeUndefined();
     expect(row(RARITY)).toMatchObject({ own: 2, weight: 2 });
     expect(row(RARITY)?.link).toBeUndefined();
+    expect(row("#% total to Fire Resistance")).toBeUndefined();
     expect(row("#% increased Cast Speed")).toMatchObject({ usage: 12.5, useful: false });
   });
 
