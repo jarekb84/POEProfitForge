@@ -26,6 +26,8 @@ export const SETTING_KEYS = {
   variantsByBatches: "variantsByBatches",
   /** Who a modifier helps, where the guess was corrected (`features/worth/uses.ts`). */
   modifierUses: "modifierUses",
+  /** The pricing step lists the highest score first, not the order of the batch (`features/pricing/PricingStage.tsx`). */
+  pricingBestFirst: "pricingBestFirst",
   /** How many score buckets a build is split into (`features/pricing/ScoreBuckets.tsx`). */
   scoreBuckets: "scoreBuckets",
   /** The currency exchange page's inputs, per league (`features/exchange/exchangeState.ts`). */

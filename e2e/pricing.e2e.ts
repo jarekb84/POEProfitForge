@@ -4,7 +4,7 @@ import { mockPrices, pasteItem, runScript } from "./support";
 
 /**
  * Pricing a batch by weights: a weighted link gives a build its weights; the
- * pricing step opens each item best first; one price read off the market
+ * pricing step opens one item after another, in the batch's order or best first; one price read off the market
  * suggests this item's price and the next one like it; results copied from
  * the trade page are read the same way. The trade site is never opened.
  */
@@ -125,11 +125,18 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await expect(condition(/^gloves/)).toHaveAttribute("aria-pressed", "true");
   if (shot) await page.screenshot({ path: `${shot}/1-weights.png`, fullPage: true });
 
-  // Best first, open, the focus on its check: nothing to suggest yet.
   await page.goto("/#/batch/b");
   await page.getByRole("button", { name: "Start pricing" }).click();
   const rows = page.locator(".lrow");
+  // The order they were added in, as in crafting; best first is a click, and stays.
+  await expect(rows).toHaveText([/Low Grip/, /Near Grip/, /Best Grip/]);
+  await page.getByRole("button", { name: "Best first" }).click();
   await expect(rows).toHaveText([/Best Grip/, /Near Grip/, /Low Grip/]);
+  await rows
+    .first()
+    .locator(".lrow__main")
+    .click({ position: { x: 60, y: 12 } });
+  // Open, the focus on its check: nothing to suggest yet.
   const open = page.locator(".lrow--open");
   await expect(open).toContainText("Best Grip");
   const check = open.getByRole("link", { name: "Check 250+" });

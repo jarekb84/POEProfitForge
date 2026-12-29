@@ -1,4 +1,4 @@
-// Pricing a finished batch: its items best first, one open at a time, the suggestion before any search.
+// Pricing a finished batch: its items in the order they were crafted (or best first), one open at a time, the suggestion before any search.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";
@@ -7,6 +7,7 @@ import { itemActive } from "@/domain/item";
 import { setBatchStage } from "@/features/batches/batch.repo";
 import { currentExpected } from "@/features/items/expected";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { SETTING_KEYS, setSetting, useSetting } from "@/features/settings/settings.repo";
 import { useKnowledge } from "@/knowledge/ready";
 import { Empty, Panel } from "@/ui/primitives";
 import { VirtualList } from "@/ui/VirtualList";
@@ -35,6 +36,7 @@ export function PricingStage({
   const markets = useBuildMarkets(craft, batch.league, rates);
   const own = useOwnForSale();
   const weighted = craft.builds?.find((b) => b.weights);
+  const bestFirst = useSetting<boolean>(SETTING_KEYS.pricingBestFirst, false);
   const rows = useMemo(() => {
     const now = Date.now();
     const scored = items.filter(itemActive).flatMap((item): PricedRow[] => {
@@ -45,11 +47,12 @@ export function PricingStage({
           : [];
       return [{ item, builds }];
     });
+    if (!bestFirst) return scored;
     // One build's scale for the order: scores of different builds don't compare.
     const rank = (r: PricedRow) =>
       r.builds.find((b) => b.build.id === weighted?.id)?.score ?? r.item.grade?.score ?? 0;
     return scored.sort((a, b) => rank(b) - rank(a));
-  }, [items, craft, markets, own, rates, ready, weighted?.id]);
+  }, [items, craft, markets, own, rates, ready, weighted?.id, bestFirst]);
 
   const isPriced = (r: PricedRow) => currentExpected(r.item) !== undefined;
   const priced = rows.filter(isPriced).length;
@@ -89,6 +92,19 @@ export function PricingStage({
           <span className="subtle">
             {priced} of {rows.length} priced
           </span>
+          <button
+            type="button"
+            className={`btn btn--sm ${bestFirst ? "" : "btn--ghost"}`}
+            aria-pressed={bestFirst}
+            title={
+              bestFirst
+                ? "Highest score first. Click for the order you added them, as in crafting."
+                : "In the order you added them, as in crafting. Click for the highest score first."
+            }
+            onClick={() => void setSetting(SETTING_KEYS.pricingBestFirst, !bestFirst)}
+          >
+            Best first
+          </button>
           <button
             type="button"
             className="btn btn--ghost"

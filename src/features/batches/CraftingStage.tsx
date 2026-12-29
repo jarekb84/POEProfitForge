@@ -179,7 +179,7 @@ export function CraftingStage({
                 type="button"
                 className="btn"
                 onClick={() => setBatchStage(batch.id, "pricing")}
-                title="Price the results one after another, best first"
+                title="Price the results one after another"
               >
                 Start pricing <IconArrowRight />
               </button>
