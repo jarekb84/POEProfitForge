@@ -1,7 +1,7 @@
 ---
 title: Forty rings — a faster batch page, honest counts, and what batch 17 says about the omens
 created: 2026-12-29 11:40 CST
-status: implemented (1.23.0); mockups of a larger row redesign await a choice
+status: implemented (1.23.0); the row drawings were answered in result-and-price.md (1.24.0)
 source: a voice note the morning after batch 17; the 2026-12-29 16:53 backup (40 rings, 21 sold)
 builds-on: docs/prds/2026-12-28/weights-from-own-sales.md, docs/prds/2026-12-28/evidence-like-with-like.md
 ---
@@ -78,7 +78,7 @@ materials grey until the row is pointed at, still one click in the same spot; th
 result. At 1600 wide with the toolbox open and this plan's 11 materials: rows 70 to 50 px, two lines of materials to one, the opened row 919 to 764 px.
 A plan of three materials gets rows 8 px taller. From 12 materials, or with a one-off on top of 11, a second line is back.
 
-Larger redesigns, drawn and not built; the user picks:
+Larger redesigns, drawn. The user chose a hybrid of the first ([result-and-price](result-and-price.md)):
 
 - **[Ledger](craft-row/ledger.png)** (recommended): each material's icon and price once, in a header that stays in view; rows hold only counts, 32 px each. No extra clicks;
   an unused cell is a dot, so you read up to the header or hover.

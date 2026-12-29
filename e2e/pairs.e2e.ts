@@ -168,7 +168,8 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   const row = page.locator("#item-i");
 
   // (200 + 70) × 1.5, on the row itself.
-  await expect(row).toContainText("score 405");
+  const score = row.locator(".craft-score");
+  await expect(score).toHaveText("405");
 
   // Materials: a held key adds by the handful, and a burst is one application.
   const slot = row.getByRole("button", { name: "Add 1 Chaos Orb", exact: true });
@@ -182,7 +183,8 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   // Three at 1 div score as much on life alone. The third-cheapest with both manas asks 10.
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();
   await expect(guide).toContainText("6 as good, from 4");
-  const must = (name: RegExp) => guide.getByRole("button", { name });
+  // On the modifiers themselves.
+  const must = (name: RegExp) => row.locator(".must").getByRole("button", { name });
   await expect(must(/^mana 160\+$/)).toHaveAttribute("aria-pressed", "true");
   await expect(must(/^mana 7%\+$/)).toHaveAttribute("aria-pressed", "true");
 
@@ -212,7 +214,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   // Compared by rarity as well, the market is another one; and back.
   await must(/rarity/).click();
   await expect(guide.getByRole("button", { name: "Ask 35 div" })).toBeVisible();
-  await expect(guide).toContainText("without the ones you added: 10");
+  await expect(guide).toContainText("without the other must-haves 10");
   if (shot) await page.screenshot({ path: `${shot}/1-must-have.png`, fullPage: true });
   await must(/rarity/).click();
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();
@@ -257,7 +259,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   // And kept with it: how big that market was, and the way back to the very same search.
   await expect(guide).toContainText("60 on the site");
   await expect(guide).toContainText("a good number");
-  await expect(guide.getByRole("link", { name: "Open that search" })).toHaveAttribute(
+  await expect(guide.getByRole("link", { name: "Open it" })).toHaveAttribute(
     "href",
     narrowed ?? "",
   );
@@ -268,7 +270,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   await row.locator(".weigh__pop input").fill("0.5");
   if (shot) await page.screenshot({ path: `${shot}/2-weigh.png`, fullPage: true });
   await page.keyboard.press("Enter");
-  await expect(row).toContainText("score 435");
+  await expect(score).toHaveText("435");
   await expect(row.locator(".weigh__pop")).toHaveCount(0);
 
   const applied = await page.evaluate(async () => {

@@ -51,7 +51,8 @@
 | 2026-12-23 | [Sales from the trade site — exact times, recorded in one paste](prds/2026-12-23/sales-from-the-trade-site.md) | implemented (1.20.0) |
 | 2026-12-28 | [Evidence compares like with like — and what batch 16 and the gloves taught](prds/2026-12-28/evidence-like-with-like.md) | implemented (1.21.0) |
 | 2026-12-28 | [Weights from your own sales, and what a price was compared with](prds/2026-12-28/weights-from-own-sales.md) | implemented (1.22.0) |
-| 2026-12-29 | [Forty rings: a faster batch page, honest counts, and what batch 17 says about the omens](prds/2026-12-29/forty-rings.md) | implemented (1.23.0); row mockups await a choice |
+| 2026-12-29 | [Forty rings: a faster batch page, honest counts, and what batch 17 says about the omens](prds/2026-12-29/forty-rings.md) | implemented (1.23.0) |
+| 2026-12-29 | [The result picks its own rivals: headings on the rows, one place for a modifier](prds/2026-12-29/result-and-price.md) | implemented (1.24.0) |
 | 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | shipped (1.14.0) |
 | 2026-12-23 | [What beats an item — whole trade pages, a plot, each modifier's worth](prds/2026-12-23/competition-and-modifier-worth.md) | shipped (1.15.0) |
 

@@ -157,7 +157,7 @@ test("craft → batch → base → plan → result → sale → profit", async (
   await expect(row).toContainText("Re-paste result");
   // Graded on capture: a mid-roll T1 premium (170 × 0.964 → 164), a T3 filler (10 × 0.48 → 5),
   // two relevant × 0.8 → 135.
-  await expect(row.locator(".pill--muted").first()).toHaveText(/P1\s*F1.*135/);
+  await expect(row.locator(".craft-grade")).toHaveText(/^135\s*P1\s*F1/);
 
   // Another base bought mid-craft: "Add another item", then the paste joins
   // the batch as a new base (same base type, so it is not taken for a result)

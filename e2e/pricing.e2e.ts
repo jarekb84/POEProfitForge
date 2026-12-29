@@ -32,13 +32,15 @@ const ITEMS = [
   gloves("Best Grip", ["+2 to Level of all Projectile Skills", "10% increased Attack Speed"]),
 ];
 
+/** What the check asks for beside the sum, each has: the levels and the speed. */
 const listing = (name: string, sum: number, div: number) => `socket
 ${name}
 Grand Bracers
 Gloves
 Item Level: 81
 Requires: Level 70, 87 Dex
-+1 to Level of all Projectile Skills
++${sum >= 250 ? 2 : 1} to Level of all Projectile Skills
+10% increased Attack Speed
 Sum: ${sum}
 ~b/o ${div} divine
 Asking Price:
@@ -242,12 +244,25 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await page.getByText("Best Grip").first().click();
   await expect(open).toContainText("Best Grip");
   await pasteItem(page, copied);
+  // It has no attack speed, one of the two asked for by themselves; left out at a click, it is a rival.
+  await expect(open).toContainText("none as good under your 18");
+  const speed = open.locator(".must").getByRole("button", { name: /attack speed/i });
+  await expect(speed).toHaveAttribute("aria-pressed", "true");
+  await speed.click();
   await expect(open).toContainText("1 as good under your 18");
 
   // Why each listing scores what it does: the same ones as a table, capped by price.
   await open.getByRole("button", { name: "Table" }).click();
+  await open.getByRole("button", { name: "All 8" }).click();
   await expect(open.locator(".listings__row")).toHaveCount(8);
-  await open.locator(".listings__row", { hasText: "Maelström Talons" }).click();
+  // Pointed at, a listing shows itself: its prefixes, then its suffixes.
+  const talons = open.locator(".listings__row", { hasText: "Maelström Talons" });
+  await talons.hover();
+  const tip = open.locator(".listings__tip");
+  await expect(tip).toContainText("+2 to Level of all Projectile Skills");
+  const affixes = await tip.locator(".market-plot__tier").allTextContents();
+  expect(affixes.map((t) => t[0])).toEqual(affixes.map((t) => t[0]).sort());
+  await talons.click();
   await expect(open.locator(".listings")).toContainText("2 × 105");
   await open.locator(".listings input").fill("5");
   await page.keyboard.press("Enter");
