@@ -6,6 +6,7 @@ import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { durationText } from "@/ui/time";
 import { useOpenRows, VirtualList } from "@/ui/VirtualList";
+import { ListedLines, ListingTip } from "./ListingTip";
 import type { Offer } from "./offers";
 import { roundPoints } from "./score";
 
@@ -38,9 +39,11 @@ export function ListingsTable({
     dir: -1,
   });
   const rows = useOpenRows();
+  // The item under the pointer, drawn under its row, out of the way of the figures.
+  const [hover, setHover] = useState<{ offer: Offer; top: number }>();
   const head = { sort, onSort: toggle };
   return (
-    <div className="listings">
+    <div className="listings" onMouseLeave={() => setHover(undefined)}>
       <div className="row subtle" style={{ gap: 6 }}>
         Up to
         <NumberField value={cap} onCommit={setCap} min={0} placeholder="any" suffix="div" />
@@ -83,7 +86,20 @@ export function ListingsTable({
             <>
               <tr
                 className="listings__row"
-                onClick={() => rows.toggle(o.key)}
+                onClick={() => {
+                  setHover(undefined);
+                  rows.toggle(o.key);
+                }}
+                onMouseEnter={(e) => {
+                  const row = e.currentTarget.getBoundingClientRect();
+                  const box = e.currentTarget.closest(".listings")?.getBoundingClientRect();
+                  // Open, the row shows all of it already.
+                  setHover(
+                    box && !rows.isOpen(o.key)
+                      ? { offer: o, top: row.bottom - box.top + 2 }
+                      : undefined,
+                  );
+                }}
                 aria-expanded={rows.isOpen(o.key)}
               >
                 <td className={`r num ${good(o) ? "gold-text" : ""}`}>{o.score}</td>
@@ -110,6 +126,11 @@ export function ListingsTable({
           )}
         />
       </table>
+      {hover && (
+        <div className="popover listings__tip" style={{ top: hover.top }}>
+          <ListingTip offer={hover.offer} />
+        </div>
+      )}
     </div>
   );
 }
@@ -137,13 +158,7 @@ function Detail({ offer: { listing, parts, divine } }: { offer: Offer }) {
               {listing.itemLevel && `, item level ${listing.itemLevel}`}, now{" "}
               <MoneyText divine={divine} />
             </div>
-            {listing.modifiers.map((m, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static per listing, and lines can repeat
-              <div key={i} className={`mod mod--${m.kind ?? "explicit"}`}>
-                {m.tier && <span className="dim market-plot__tier">{m.tier}</span>}
-                {m.text}
-              </div>
-            ))}
+            <ListedLines modifiers={listing.modifiers} />
           </div>
         </div>
       </td>

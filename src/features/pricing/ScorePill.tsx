@@ -10,7 +10,14 @@ import { weightedBuild } from "./points";
 import { partsText, scoreItem } from "./score";
 
 /** Nothing for a base, or once sold: weights change, and a sold item keeps the grade it sold with. */
-export function ScorePill({ item }: { item: Item }) {
+export function ScorePill({
+  item,
+  plain = false,
+}: {
+  item: Item;
+  /** Only the number: its column says what it is. */
+  plain?: boolean;
+}) {
   const ready = useKnowledge();
   const craft = useCrafts()?.find((c) => c.id === item.craftId);
   const variant = useAllVariants()?.find((v) => v.id === item.variantId);
@@ -22,10 +29,15 @@ export function ScorePill({ item }: { item: Item }) {
     [ready, active, build, result],
   );
   if (!build || !scored) return null;
+  const title = `Score for ${build.name}\n${partsText(scored.parts) || "None of its modifiers count"}`;
+  if (plain)
+    return (
+      <b className="num" title={title}>
+        {Math.round(scored.score)}
+      </b>
+    );
   return (
-    <Pill
-      title={`Score for ${build.name}\n${partsText(scored.parts) || "None of its modifiers count"}`}
-    >
+    <Pill title={title}>
       <span className="dim">score</span> {Math.round(scored.score)}
     </Pill>
   );

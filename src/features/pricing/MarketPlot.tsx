@@ -1,8 +1,7 @@
 // Listings as dots: score across, price up (each step a multiple); an item's own score and ask as lines, own sales in green.
 import { useRef, useState } from "react";
-import { MoneyText } from "@/ui/money";
-import { durationText } from "@/ui/time";
 import { useWidth } from "@/ui/useWidth";
+import { ListingTip } from "./ListingTip";
 import type { Offer } from "./offers";
 
 const HEIGHT = 210;
@@ -174,28 +173,7 @@ export function MarketPlot({
               : { left: x(hover.score) + 12 }
           }
         >
-          <div>
-            <b>
-              <MoneyText divine={hover.divine} />
-            </b>{" "}
-            <span className="subtle">
-              scoring {hover.score}
-              {hover.hours !== undefined && `, listed ${durationText(hover.hours / 24)}`}
-            </span>
-          </div>
-          <div className="dim">
-            {hover.listing.name}
-            {hover.listing.corrupted && <span className="loss"> corrupted</span>}
-          </div>
-          {hover.listing.modifiers
-            .filter((m) => m.kind !== "rune")
-            .map((m, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static per listing, and lines can repeat
-              <div key={i} className={`mod mod--${m.kind ?? "explicit"}`}>
-                {m.tier && <span className="dim market-plot__tier">{m.tier}</span>}
-                {m.text}
-              </div>
-            ))}
+          <ListingTip offer={hover} />
         </div>
       )}
       <div className="market-plot__legend">
