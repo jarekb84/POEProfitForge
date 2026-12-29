@@ -47,6 +47,10 @@
 .table--compact th {
   padding: 4px 6px;
 }
+/* The button in each row is taller than its text: it brings the air. */
+.table--applied td {
+  padding-block: 1px;
+}
 
 /* Outcome tiers: the name gets the room; everything else hugs its content. */
 .tiers td,

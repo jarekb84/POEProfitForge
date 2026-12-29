@@ -43,6 +43,7 @@ export function ItemDossier({
   onFocused = noop,
   onPriced,
   pricing = false,
+  costOnRow = false,
 }: {
   item: Item;
   mode?: "readonly" | "crafting";
@@ -60,6 +61,8 @@ export function ItemDossier({
   onPriced?: () => void;
   /** Opened to be priced: the suggestion is filled in, one Enter from being the price. */
   pricing?: boolean;
+  /** The row above already shows the cost line: the asking price takes its place here. */
+  costOnRow?: boolean;
 }) {
   // A scrapped item's cost is a realized loss, not sunk-until-sold.
   const profit = itemProfit(item);
@@ -95,13 +98,30 @@ export function ItemDossier({
     void guarded(() => setExpectedPrice(item.id, price, guide.snapshot, basis));
     onPriced?.();
   };
+  const asking = !item.scrapped && (item.result || item.sale) && (
+    <ExpectedPriceField
+      item={item}
+      onDone={onPriced}
+      autoFocus={(toPrice && !checkFirst) || justRead}
+      onFocused={() => {
+        setReadId(undefined);
+        onFocused();
+      }}
+      suggested={pricing ? lead?.suggestion?.price : undefined}
+      basisOf={(divine) => basisOf(guide, divine)}
+    />
+  );
   return (
     <div className="stack">
       <div className="row row--between row--wrap">
         <span className="row row--wrap" style={{ gap: 14 }}>
-          <span className="subtle" title="Base cost + materials = total, all frozen">
-            <ItemCostLine item={item} bold />
-          </span>
+          {costOnRow ? (
+            asking
+          ) : (
+            <span className="subtle" title="Base cost + materials = total, all frozen">
+              <ItemCostLine item={item} bold />
+            </span>
+          )}
           {item.scrapped && profit !== undefined && (
             <span className="loss" title="Vendored for gold; the cost stays as a loss">
               scrapped {new Date(item.scrapped.at).toLocaleDateString()} ·{" "}
@@ -125,19 +145,7 @@ export function ItemDossier({
           )}
         </span>
         <span className="row" style={{ gap: 14 }}>
-          {!item.scrapped && (item.result || item.sale) && (
-            <ExpectedPriceField
-              item={item}
-              onDone={onPriced}
-              autoFocus={(toPrice && !checkFirst) || justRead}
-              onFocused={() => {
-                setReadId(undefined);
-                onFocused();
-              }}
-              suggested={pricing ? lead?.suggestion?.price : undefined}
-              basisOf={(divine) => basisOf(guide, divine)}
-            />
-          )}
+          {!costOnRow && asking}
           {actions && <span className="row">{actions}</span>}
         </span>
       </div>
@@ -238,10 +246,9 @@ export function ItemDossier({
           ) : (
             <span className="dim">Not captured yet.</span>
           )}
+          <MaterialsApplied item={item} removable={mode === "crafting"} />
         </div>
       </div>
-
-      <MaterialsApplied item={item} removable={mode === "crafting"} />
     </div>
   );
 }

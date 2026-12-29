@@ -1,4 +1,4 @@
-// The dossier's materials section: each application with its frozen cost, removable while crafting.
+// The dossier's materials section, under the result: each application with its frozen cost (when, on the hover), removable while crafting.
 import type { Item } from "@/domain/batch";
 import { IconTrash } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
@@ -8,12 +8,12 @@ import { removeApplication } from "./item.repo";
 export function MaterialsApplied({ item, removable }: { item: Item; removable: boolean }) {
   if (item.applications.length === 0) return null;
   return (
-    <div>
-      <div className="label mb">Materials applied</div>
-      <table className="table table--compact" style={{ maxWidth: 620 }}>
+    <div className="mt">
+      <div className="label">Materials applied</div>
+      <table className="table table--compact table--applied">
         <tbody>
           {item.applications.map((a) => (
-            <tr key={a.id}>
+            <tr key={a.id} title={`Applied ${new Date(a.appliedAt).toLocaleString()}`}>
               <td>
                 <CurrencyIcon currency={a.currency} size={16} /> {a.currency}
               </td>
@@ -21,9 +21,8 @@ export function MaterialsApplied({ item, removable }: { item: Item; removable: b
               <td className="r">
                 <MoneyText divine={a.qty * a.divineEach} at={a.snapshotId} />
               </td>
-              <td className="dim">{new Date(a.appliedAt).toLocaleString()}</td>
               {removable && (
-                <td>
+                <td className="r">
                   <button
                     type="button"
                     className="btn btn--ghost btn--sm btn--icon"

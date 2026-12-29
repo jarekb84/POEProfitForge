@@ -37,6 +37,7 @@ export function PricingRow({
         <ItemDossier
           item={item}
           pricing
+          costOnRow
           focus={focus ? "projected" : undefined}
           onFocused={onFocused}
           onPriced={onPriced}
