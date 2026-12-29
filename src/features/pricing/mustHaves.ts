@@ -2,11 +2,12 @@
  * What a listing must have, besides the score, to compete with an item. A
  * ring with both manas is bought by people who search for both: one that
  * reaches its score by other means is cheaper, and no rival. The build's
- * "better together" pairs are asked for by themselves; the user adds others,
- * or a search changed on the site brings its own. Pure; needs the modifier data.
+ * "better together" pairs and the item's strongest others are asked for by
+ * themselves; the user adds and drops some, or a search changed on the site
+ * brings its own. Pure; needs the modifier data.
  */
 
-import type { ParsedItem } from "@/domain/item-text/types";
+import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 import type { MustHave } from "@/domain/market";
 import { activeGroups, type TradeQuery } from "@/domain/trade-query";
 import { knowledge } from "@/knowledge";
@@ -28,6 +29,10 @@ export interface Need {
 export function leastText({ ref, min }: Pick<Need, "ref" | "min">): string {
   return min > 0 ? `${shortStat(ref)} ${min}${unitOf(ref)}+` : `${shortStat(ref)}, any`;
 }
+
+/** The same where the modifier itself is beside it: "162+". */
+export const leastShort = ({ ref, min }: Pick<Need, "ref" | "min">): string =>
+  min > 0 ? `${min}${unitOf(ref)}+` : "any";
 
 const unitOf = (ref: string): string => (ref.startsWith("#%") ? "%" : "");
 
@@ -51,10 +56,34 @@ function needOf(lines: StatLine[], { id, min }: MustHave): Need[] {
   return value > 0 ? [{ id, ref: weightName(id), value, min: min ?? leastOf(value) }] : [];
 }
 
-/** In force for `item`: the ones chosen for it, else both halves of each pair it has. */
+/**
+ * How many are picked beyond the pair. The user's own picks on 65 rings
+ * (2026-12-29): 94% of the two strongest were among them. Searches with three
+ * matched 64 listings at the median and those rings sold for 0.8 of the
+ * suggestion; with two, 73 and all of it.
+ */
+const PICKS = 2;
+/** Less of the score than this isn't what an item is bought for. */
+const PICK_SHARE = 0.04;
+
+/** In force for `item`: the ones chosen for it, else its pairs and its strongest other modifiers. */
 export function needsOf(item: ParsedItem, scale: Scale, chosen: MustHave[] | undefined): Need[] {
+  if (chosen) return chosen.flatMap((m) => needOf(statLines(item), m));
+  const pairs = pairNeeds(item, scale);
+  // Half a pair doesn't sell an item: its buyers look for both.
+  const halves = new Set(scale.worth?.together.flatMap((t) => t.refs));
+  const parts = scoreParts(statLines(item), scale);
+  const least = parts.reduce((n, p) => n + p.points, 0) * PICK_SHARE;
+  const picks = parts
+    .filter((p) => p.points >= least && p.points > 0 && !halves.has(p.ref))
+    .flatMap((p) => possibleNeeds(item, scale, []).find((n) => n.ref === p.ref) ?? [])
+    .slice(0, PICKS);
+  return [...pairs, ...picks];
+}
+
+/** Both halves of each of the build's pairs it has. */
+export function pairNeeds(item: ParsedItem, scale: Scale): Need[] {
   const lines = statLines(item);
-  if (chosen) return chosen.flatMap((m) => needOf(lines, m));
   return [...pairsOn(lines, scale).keys()].flatMap((ref) => {
     const id = siteId(ref, scale);
     return id ? needOf(lines, { id }) : [];
@@ -80,6 +109,22 @@ export function possibleNeeds(item: ParsedItem, scale: Scale, inForce: readonly 
   if (others.some(isElemental)) offer(ELEMENTAL, LEAST_ELEMENTAL);
   for (const ref of others) if (!isElemental(ref)) offer(siteId(ref, scale));
   return [...out.values()];
+}
+
+/** Each by the one modifier it is about; those that add up several (all elements), and a lone implicit's, apart. */
+export function placeNeeds(
+  item: ParsedItem,
+  needs: readonly Need[],
+): { on: ReadonlyMap<ParsedModifier, Need[]>; across: Need[] } {
+  const on = new Map<ParsedModifier, Need[]>();
+  const across: Need[] = [];
+  const mods = [...item.implicits, ...item.modifiers];
+  for (const n of needs) {
+    const [only, ...more] = mods.filter((m) => (statValue(modifierLines(m), n.id) ?? 0) !== 0);
+    if (only && more.length === 0) on.set(only, [...(on.get(only) ?? []), n]);
+    else across.push(n);
+  }
+  return { on, across };
 }
 
 const ELEMENTAL = "pseudo.pseudo_total_elemental_resistance";
@@ -123,7 +168,7 @@ export function needsSearched(
     return value > 0 && value >= min;
   };
   if (!asked.every(has)) return undefined;
-  const pairs = needsOf(item, build, undefined).filter((n) => !asked.some((a) => a.id === n.id));
+  const pairs = pairNeeds(item, build).filter((n) => !asked.some((a) => a.id === n.id));
   const next = [...pairs.map(({ id, min }) => ({ id, min })), ...asked];
   const same =
     next.length === needs.length &&

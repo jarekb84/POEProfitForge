@@ -10,7 +10,7 @@ import { decodeTradeLink } from "@/knowledge/trade-link";
 import { checkScore, searchFor } from "./check";
 import { conditionsOf } from "./conditions";
 import { statLines } from "./itemStats";
-import { needsOf, needsSearched, possibleNeeds } from "./mustHaves";
+import { needsOf, needsSearched, pairNeeds, placeNeeds, possibleNeeds } from "./mustHaves";
 import { type Scale, scoreItem, siteScore } from "./score";
 
 const LEVELS = "explicit.stat_1202301673";
@@ -113,19 +113,48 @@ describe("a build that pays for both manas together", () => {
   const ring = (lines: string[]) => item("Rings", "Topaz Ring", lines);
 
   it("compares a ring with both only to rings with both, near its own", () => {
-    const needs = needsOf(ring([...both, rarity]), scale(), undefined);
+    const needs = pairNeeds(ring([...both, rarity]), scale());
     // Four fifths of a big roll; a small one step for step.
     expect(needs.map((n) => [n.id, n.min])).toEqual([
       [MANA, 160],
       [MORE_MANA, 7],
     ]);
+    // Half a pair doesn't sell it.
     expect(needsOf(ring(both.slice(0, 1)), scale(), undefined)).toEqual([]);
+  });
+
+  it("asks for its two strongest others as well, until the user says otherwise", () => {
+    const { mods, together } = worth;
+    const chaos = { ref: "#% to Chaos Resistance", weight: 3 };
+    const dexterity = { ref: "# to Dexterity", weight: 1 };
+    const strength = { ref: "# to Strength", weight: 0.1 };
+    const build = { ...scale(), worth: { mods: [...mods, chaos, dexterity, strength], together } };
+    const picked = (lines: string[], chosen?: { id: string }[]) =>
+      needsOf(ring([...both, ...lines]), build, chosen).map((n) => n.ref);
+    // 60, 32 and 20 points: the two strongest.
+    const three = ["+20% to Chaos Resistance", rarity, "+20 to Dexterity"];
+    expect(picked(three)).toEqual([REF.mana, REF.more, chaos.ref, mods[0]?.ref]);
+    // 3 points of 440 sell nothing.
+    expect(picked(["+30 to Strength"])).toEqual([REF.mana, REF.more]);
+    expect(picked(three, [{ id: MANA }])).toEqual([REF.mana]);
+  });
+
+  it("shows each on the modifier it is about, and a total over several apart", () => {
+    const own = ring([...both, "+30% to Lightning Resistance", "+20% to Cold Resistance"]);
+    const { on, across } = placeNeeds(own, possibleNeeds(own, scale(), []));
+    expect(own.modifiers.map((m) => on.get(m)?.map((n) => n.id))).toEqual([
+      [MANA],
+      [MORE_MANA],
+      undefined,
+      undefined,
+    ]);
+    expect(across.map((n) => n.value)).toEqual([50]);
   });
 
   it("asks the site for our score: own weights and the pair's extra included", () => {
     const own = ring([...both, rarity]);
     const { score } = scoreItem(own, scale());
-    const { query, least } = searchFor(own, scale(), needsOf(own, scale(), undefined));
+    const { query, least } = searchFor(own, scale(), pairNeeds(own, scale()));
     expect(score).toBeCloseTo((200 * 1.26 + 7 * 3.31) * 1.5 + 32, 0);
     expect(siteScore(statLines(own), query)).toBeCloseTo(score, 0);
     expect(least).toBe(checkScore(score));
@@ -143,7 +172,7 @@ describe("a build that pays for both manas together", () => {
 
   it("goes by the search as it ran on the site", () => {
     const own = ring([...both, rarity]);
-    const usual = needsOf(own, scale(), undefined);
+    const usual = pairNeeds(own, scale());
     const mana = { id: MANA, min: 160 };
     const more = { id: MORE_MANA, min: 7 };
     const rare = { id: RARITY, min: 12 };

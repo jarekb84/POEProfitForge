@@ -10,40 +10,47 @@ import {
 } from "@/domain/item-text/types";
 import { ClassMark, ClassPicker } from "@/features/grading/ClassPicker";
 import { rollPosition } from "@/features/grading/grade";
+import { MustHaveChips, type MustHaves } from "@/features/pricing/MustHaveChips";
 import { type ItemPoints, pointsOf, worthShowing } from "@/features/pricing/points";
 import type { WeightedBuild } from "@/features/pricing/score";
 import { WeighCell } from "@/features/worth/WeighCell";
+import { shortStat } from "@/knowledge/trade-describe";
 import { IconCopy } from "@/ui/icons";
 import { AffixTag, SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { kindStyle, lineSlot } from "./ItemView";
-import { CreditCells, matchFor, PointCells, RollCell, ScoreRow, SumRow } from "./ModCells";
+import { CreditCells, EmptyCells, matchFor, PointCell, RollCell, TotalRow } from "./ModCells";
 
 /** What a line's tag control does: files the modifier on the craft's wish list with that class. */
 export type TagModifier = (mod: ParsedModifier, cls: ModifierClass) => void;
 
+/** What each line says beside its text, by column; a column without a source isn't there. */
+interface Columns {
+  grade?: GradeResult;
+  /** What the line is worth to a build, and the way to change that. */
+  points?: ItemPoints;
+  weigh?: { craft: Craft; build: WeightedBuild };
+  /** What the search asks for. */
+  must?: MustHaves;
+}
+
 function ModLine({
   m,
   kind,
-  grade,
-  points,
-  weigh,
+  columns: { grade, points, weigh, must },
   index,
   onTag,
 }: {
   m: ParsedModifier;
   kind: "implicit" | "explicit";
-  grade?: GradeResult;
-  /** In place of the grade's cells: what the line is worth to a build. */
-  points?: ItemPoints;
-  /** The points open the weight behind them. */
-  weigh?: { craft: Craft; build: WeightedBuild };
+  columns: Columns;
   index: number;
   onTag?: TagModifier;
 }) {
   const style = kindStyle(m);
   const match = matchFor(grade, kind, index);
   const worth = points && worthShowing(points, m);
+  const needs = must?.on.get(m);
   const taggable =
     onTag && grade && !match && kind === "explicit" && m.kind !== "rune" && m.kind !== "enchant";
   return (
@@ -67,19 +74,47 @@ function ModLine({
           </span>
         )}
       </span>
-      {worth && weigh ? (
-        <>
-          <span />
-          <WeighCell {...weigh} mod={m} worth={worth} />
-        </>
-      ) : points ? (
-        <PointCells points={worth} />
-      ) : taggable ? (
+      {taggable ? (
         <UnlistedCells onTag={(cls) => onTag(m, cls)} />
       ) : (
         grade && <CreditCells match={match} />
       )}
+      {points &&
+        (worth && weigh ? (
+          <WeighCell {...weigh} mod={m} worth={worth} />
+        ) : (
+          <PointCell points={worth} />
+        ))}
+      {must && (needs ? <MustHaveChips of={must} needs={needs} /> : <span />)}
     </li>
+  );
+}
+
+/** Which number is which, once there is more than the grade. */
+function Heads({ columns: { grade, must }, build }: { columns: Columns; build: string }) {
+  return (
+    <div className="mod-list__heads label">
+      <span className="mod-list__wide" />
+      {grade && (
+        <>
+          <span />
+          <span className="r" title="What the wish list credits each with, by its class and tier">
+            Grade
+          </span>
+        </>
+      )}
+      <span className="r" title={`Points for ${build}: what the trade search adds up`}>
+        Weight
+      </span>
+      {must && (
+        <span
+          className="r"
+          title="Only listings with the lit ones are compared with it, and the check asks for them. More of them means fewer rivals and a higher price: pick what buyers search for, not all it has."
+        >
+          Must have
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -107,9 +142,10 @@ function UnlistedCells({ onTag }: { onTag: (cls: ModifierClass) => void }) {
 
 /**
  * Everything the paste captured, laid out like the in-game tooltip, each
- * modifier with its roll. With a grade, every line the grade counted shows
- * its build share and credit, and the score closes the column — that is the
- * whole "wanted" story. What changed between captures is the history's job
+ * modifier with its roll. Beside it, a column for each thing known about it:
+ * the grade's class and credit, its points for a build, and what the search
+ * for its competition asks of it (a click takes it in or out). Each column
+ * closes with its sum. What changed between captures is the history's job
  * (CaptureHistory).
  */
 export function ItemDetail({
@@ -117,19 +153,22 @@ export function ItemDetail({
   grade,
   build,
   craft,
+  must,
   onTag,
 }: {
   item: ParsedItem;
   grade?: GradeResult;
-  /** Show what each line is worth to this build instead of the grade. */
+  /** Show what each line is worth to this build. */
   build?: WeightedBuild;
   /** With `build`: its weights can be changed from the lines. */
   craft?: Craft;
+  /** With `build`: what a listing must have to compete with it. */
+  must?: MustHaves;
   /** When given, an unlisted line can be filed on the wish list from here. */
   onTag?: TagModifier;
 }) {
   const points = build && pointsOf(item, build);
-  const weigh = build && craft && { craft, build };
+  const columns: Columns = { grade, points, weigh: build && craft && { craft, build }, must };
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {
@@ -165,7 +204,13 @@ export function ItemDetail({
           </span>
         ))}
       </div>
-      <div className={`mod-grid ${grade || points ? "mod-grid--graded" : ""}`}>
+      <div
+        className="mod-grid"
+        style={{
+          gridTemplateColumns: `max-content max-content minmax(0, 1fr) repeat(${(grade ? 2 : 0) + (points ? 1 : 0) + (must ? 1 : 0) || 1}, max-content)`,
+        }}
+      >
+        {points && <Heads columns={columns} build={build.name} />}
         {item.implicits.length > 0 && (
           <ul className="mod-list">
             {item.implicits.map((m, i) => (
@@ -174,9 +219,7 @@ export function ItemDetail({
                 key={`i${i}-${m.lines[0]?.template}`}
                 m={m}
                 kind="implicit"
-                grade={grade}
-                points={points}
-                weigh={weigh}
+                columns={columns}
                 index={i}
               />
             ))}
@@ -193,9 +236,7 @@ export function ItemDetail({
                     key={`m${i}-${m.lines[0]?.template}`}
                     m={m}
                     kind="explicit"
-                    grade={grade}
-                    points={points}
-                    weigh={weigh}
+                    columns={columns}
                     index={i}
                     onTag={onTag}
                   />
@@ -203,11 +244,23 @@ export function ItemDetail({
             )}
           </ul>
         )}
-        {build && points ? (
-          <SumRow score={points.score} build={build.name} />
-        ) : (
-          grade && <ScoreRow grade={grade} />
+        {must && must.across.length > 0 && (
+          <ul className="mod-list">
+            {must.across.map((n) => (
+              <li key={n.id}>
+                <span />
+                <span />
+                <span className="subtle">
+                  {shortStat(n.ref)}, {n.value} in all
+                </span>
+                {grade && <EmptyCells />}
+                <span />
+                <MustHaveChips of={must} needs={[n]} />
+              </li>
+            ))}
+          </ul>
         )}
+        {(grade || points) && <TotalRow grade={grade} sum={points?.score} must={!!must} />}
       </div>
       {item.warnings.length > 0 && (
         <div className="warn" style={{ fontSize: 12 }}>

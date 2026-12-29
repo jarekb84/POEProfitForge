@@ -18,7 +18,7 @@ import { relativeTime } from "@/ui/time";
 import { diffCatalyst, diffModifiers, onlyQualityChanged, rollDirection } from "./diff";
 import { ItemDetail } from "./ItemDetail";
 import { kindStyle, lineSlot } from "./ItemView";
-import { CreditCells, EmptyCells, PointCells, RollCell } from "./ModCells";
+import { CreditCells, EmptyCells, PointCell, RollCell } from "./ModCells";
 
 /**
  * The item's story, oldest first: the base as bought, then one section per
@@ -271,10 +271,13 @@ function DeltaLine({
         {was && <RerollArrow before={was} after={m} />}
       </span>
       {marks.points ? (
-        <PointCells
-          points={worthShowing(marks.points, m)}
-          delta={change((k, line) => k.points?.of.get(line)?.points)}
-        />
+        <>
+          <span />
+          <PointCell
+            points={worthShowing(marks.points, m)}
+            delta={change((k, line) => k.points?.of.get(line)?.points)}
+          />
+        </>
       ) : (
         <CreditCells
           match={marks.matches.get(m)}

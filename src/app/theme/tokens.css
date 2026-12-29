@@ -22,9 +22,9 @@
   --text-dim: #675c4d;
 
   --mod: #8f8fff; /* the game's modifier blue */
-  /* Where a modifier came from, as the game tints it. Gold and green are set far enough apart to tell at text size. */
+  /* Where a modifier came from, as the game tints it. Gold and sea green are as light as the blue, and apart from it and from a gain at text size. */
   --mod-fractured: #d1a24c;
-  --mod-desecrated: #4c9a5a;
+  --mod-desecrated: #58b3a0;
   --mod-crafted: #c9dcee;
   --rarity-normal: #c8c8c8;
   --rarity-magic: #8888ff;

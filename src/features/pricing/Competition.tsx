@@ -73,7 +73,7 @@ export function Competition({
             className="subtle"
             title="They have what it must and score up to a tenth less. Much cheaper ones are what a buyer weighs yours against."
           >
-            · {nearly.length} a little worse, from <MoneyText divine={cheapest(nearly)} />
+            {nearly.length} a little worse, from <MoneyText divine={cheapest(nearly)} />
           </span>
         )}
         <span className="lrow__meta">

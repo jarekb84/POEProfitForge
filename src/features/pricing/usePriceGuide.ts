@@ -25,7 +25,7 @@ import { defencesAsked } from "./conditions";
 import { statLines } from "./itemStats";
 import { type MarketView, viewMarket } from "./marketView";
 import { matchSearch } from "./match";
-import { type Need, needsOf } from "./mustHaves";
+import { type Need, needsOf, pairNeeds } from "./mustHaves";
 import type { Offer } from "./offers";
 import { isWeighted } from "./points";
 import { type ItemScore, scoreItem, type WeightedBuild } from "./score";
@@ -43,7 +43,7 @@ export interface BuildGuide extends ItemScore {
   pages: readonly MarketPage[];
   offers: readonly Offer[];
   view: MarketView;
-  /** What the same listings say without the must-haves added by hand, when there are any. */
+  /** What the same listings say with only the pairs required, when more is. */
   plain?: MarketView;
   suggestion?: Suggestion;
 }
@@ -82,7 +82,7 @@ export function buildGuides(
     const { pages = [], offers = [] } = markets.get(build.id) ?? {};
     const asked = { score: scored.score, lines: statLines(item), weights, defences, own, now };
     const view = viewMarket(pages, offers, { ...asked, needs, search });
-    const usual = needsOf(item, build, undefined);
+    const usual = pairNeeds(item, build);
     const added = needs.some((n) => !usual.some((u) => u.id === n.id));
     const plain = added
       ? viewMarket(pages, offers, {
@@ -107,6 +107,12 @@ export function buildGuides(
   });
   return guides.sort((a, b) => (b.suggestion?.divine ?? -1) - (a.suggestion?.divine ?? -1));
 }
+
+/** The build whose rivals are shown: the one whose suggestion leads, else the one to check first. */
+export const comparedBy = ({ builds }: PriceGuide): BuildGuide | undefined =>
+  builds[0]?.suggestion ? builds[0] : toCheck(builds);
+export const toCheck = (builds: readonly BuildGuide[]): BuildGuide | undefined =>
+  builds.find((b) => !b.suggestion && b.score > 0) ?? builds[0];
 
 /** Why `divine` was asked: the leading suggestion, and whether it was taken. */
 export function basisOf(guide: PriceGuide | undefined, divine: number): PriceBasis | undefined {

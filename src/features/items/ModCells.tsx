@@ -73,29 +73,26 @@ export function CreditCells({
 }
 
 /** What a line is worth to a build, by its weights; signed in the history like a credit. */
-export function PointCells({
+export function PointCell({
   points,
   delta,
 }: {
   points: ModPoints | undefined;
   delta?: "added" | "removed" | number;
 }) {
-  if (!points) return <EmptyCells />;
+  if (!points) return <span />;
   const n = delta === "added" ? points.points : delta === "removed" ? -points.points : delta;
   const shown = n === undefined ? points.points : roundPoints(n);
   const tone = shown > 0 ? "gain" : shown < 0 ? "loss" : "dim";
   const sign = shown < 0 ? "−" : n === undefined || shown === 0 ? "" : "+";
   return (
-    <>
-      <span />
-      <span
-        className={`num r ${tone}`}
-        title={partsText(points.parts) || "Not one of the build's weights"}
-      >
-        {sign}
-        {Math.abs(shown)}
-      </span>
-    </>
+    <span
+      className={`num r ${tone}`}
+      title={partsText(points.parts) || "Not one of the build's weights"}
+    >
+      {sign}
+      {Math.abs(shown)}
+    </span>
   );
 }
 
@@ -108,47 +105,55 @@ export function EmptyCells() {
   );
 }
 
-/** The score by a build's weights, closing the points column. */
-export function SumRow({ score, build }: { score: number; build: string }) {
+/**
+ * The sums closing their columns. The grade's is its credits, then the
+ * synergy and relevant-count multipliers, named beside it; the weights'
+ * counts a pair's extra in each of its lines already.
+ */
+export function TotalRow({
+  grade,
+  sum,
+  must,
+}: {
+  grade?: GradeResult;
+  /** By a build's weights. */
+  sum?: number;
+  /** A must-have column follows. */
+  must: boolean;
+}) {
+  const notes: string[] = [];
+  if (grade) {
+    const { premiumSynergy: synergy = 1, relevantMultiplier: relevant = 1 } = grade;
+    if (synergy !== 1) notes.push(`${grade.counts.premium} premium together ×${synergy}`);
+    if (relevant !== 1) notes.push(`${grade.relevantCount} relevant ×${relevant}`);
+  }
+  const subtotal = grade?.matches.reduce((s, m) => s + m.credit, 0);
   return (
     <div className="mod-list__total">
       <span
-        className="label r"
-        title="Your weights, a pair's extra included. The trade site shows about the same sum on the search Check opens"
+        className="label r mod-list__wide"
+        title={grade && `Credits: ${subtotal}${notes.length ? `, then ${notes.join(", ")}` : ""}`}
       >
-        Sum{" "}
+        {sum === undefined ? "Score " : ""}
         <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>
-          {build}
+          {notes.join(" · ")}
         </span>
       </span>
-      <b className="num r gain">{score}</b>
-    </div>
-  );
-}
-
-/** The score, closing the credit column: Σ credit, then the synergy and relevant-count multipliers. */
-export function ScoreRow({ grade }: { grade: GradeResult }) {
-  const subtotal = grade.matches.reduce((s, m) => s + m.credit, 0);
-  const synergy = grade.premiumSynergy ?? 1;
-  const relevant = grade.relevantMultiplier ?? 1;
-  const notes: string[] = [];
-  if (synergy !== 1) notes.push(`${grade.counts.premium} premium together ×${synergy}`);
-  if (relevant !== 1) notes.push(`${grade.relevantCount} relevant ×${relevant}`);
-  return (
-    <div className="mod-list__total">
-      <span
-        className="label r"
-        title={`Sum of the credits above (${subtotal})${notes.length ? `, then ${notes.join(", ")}` : ""}`}
-      >
-        Score
-        {notes.length > 0 && (
-          <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>
-            {" "}
-            {notes.join(" · ")}
-          </span>
-        )}
-      </span>
-      <b className="num r gain">{grade.score}</b>
+      {grade && (
+        <>
+          <span />
+          <b className="num r gain">{grade.score}</b>
+        </>
+      )}
+      {sum !== undefined && (
+        <b
+          className="num r gain"
+          title="Your weights, a pair's extra included. The trade site shows about the same sum on the search Check opens"
+        >
+          {sum}
+        </b>
+      )}
+      {must && <span />}
     </div>
   );
 }

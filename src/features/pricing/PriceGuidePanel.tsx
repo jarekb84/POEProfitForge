@@ -12,10 +12,10 @@ import { BuildLine, MoneyUnit } from "./BuildLine";
 import { Competition } from "./Competition";
 import { aimCheck, checkFor, dropCheck } from "./checkTarget";
 import { MarketSearched } from "./MarketSearched";
-import { MustHaveRow } from "./MustHaveRow";
+import { PairOnly } from "./PairOnly";
 import { repriceCut } from "./suggest";
 import { useMarketPaste } from "./useMarketPaste";
-import type { PriceGuide } from "./usePriceGuide";
+import { comparedBy, type PriceGuide, toCheck } from "./usePriceGuide";
 
 /** Saved searches named before the rest are only counted. */
 const SEARCHES = 3;
@@ -45,7 +45,7 @@ export function PriceGuidePanel({
   onRead: (pageId: string) => void;
 }) {
   const { snapshot, builds, searches } = guide;
-  const lead = builds.find((b) => !b.suggestion && b.score > 0) ?? builds[0];
+  const lead = toCheck(builds);
   const leadId = lead?.build.id;
   const itemId = item.id;
   // The item last opened takes a paste, until a check is opened by hand.
@@ -62,8 +62,7 @@ export function PriceGuidePanel({
   const known =
     builds[0]?.suggestion !== undefined || (seen ?? Infinity) < (asked?.price.divine ?? 0);
   const cut = known ? undefined : repriceCut(asked, Date.now(), snapshot.rates);
-  // The build whose suggestion leads, else the one being checked.
-  const rivalsOf = builds[0]?.suggestion ? builds[0] : lead;
+  const rivalsOf = comparedBy(guide);
   return (
     <div className="inset guide">
       {builds.map((b, i) => (
@@ -77,7 +76,7 @@ export function PriceGuidePanel({
           onUse={onUse}
         />
       ))}
-      {rivalsOf && item.result && <MustHaveRow item={item} parsed={item.result} guide={rivalsOf} />}
+      {rivalsOf?.plain && <PairOnly view={rivalsOf.plain} />}
       {rivalsOf && <MarketSearched item={item} guide={rivalsOf} />}
       {rivalsOf && (
         <Competition
@@ -129,8 +128,10 @@ export function PriceGuidePanel({
         <div className="guide__build">
           <span className="guide__name subtle">Asked {relativeTime(asked.at)}</span>
           {asked.basis && (
-            <span className="lrow__meta">
-              {asked.basis.build} {asked.basis.score}:{" "}
+            <span
+              className="lrow__meta"
+              title={`Priced for ${asked.basis.build}, scoring ${asked.basis.score} then`}
+            >
               {asked.basis.accepted ? "as suggested" : "the suggestion was"}{" "}
               <MoneyText divine={asked.basis.suggested} at={asked.price.snapshotId} />
             </span>

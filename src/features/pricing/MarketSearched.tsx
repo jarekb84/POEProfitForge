@@ -66,7 +66,7 @@ function Searched({ page, linkUrl }: { page: MarketPage; linkUrl: string }) {
           url={url}
           title="The search as it ran on the site, filters changed there included"
         >
-          Open that search
+          Open it
         </LeagueLink>
       )}
     </div>

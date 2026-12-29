@@ -131,11 +131,9 @@
  */
 .mod-grid {
   display: grid;
+  /* The columns after the text are the ones it has figures for (ItemDetail.tsx). */
   grid-template-columns: max-content max-content minmax(0, 1fr);
   column-gap: 8px;
-}
-.mod-grid--graded {
-  grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
 }
 .mod-list {
   display: grid;
@@ -199,8 +197,17 @@
   text-align: right;
   justify-self: end;
 }
-.mod-list__total > .label {
-  grid-column: 1 / -2;
+.mod-list__wide {
+  grid-column: 1 / 4;
+}
+.mod-list__heads {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  font-size: 10px;
+}
+.mod-list__heads .r {
+  text-align: right;
 }
 
 .grid-2 {
