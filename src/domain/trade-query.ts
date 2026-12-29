@@ -35,12 +35,18 @@ export interface TradeQuery {
   filters?: Record<string, TradeFilterGroup>;
 }
 
-/** The parts of a query in force: groups and filters not switched off. */
-export function activeGroups(query: TradeQuery): TradeStatGroup[] {
-  return query.stats
+const inForce = new WeakMap<TradeQuery, readonly TradeStatGroup[]>();
+
+/** The parts of a query in force: groups and filters not switched off. Every listing is held against it, so read once. */
+export function activeGroups(query: TradeQuery): readonly TradeStatGroup[] {
+  const known = inForce.get(query);
+  if (known) return known;
+  const groups = query.stats
     .filter((g) => !g.disabled)
     .map((g) => ({ ...g, filters: g.filters.filter((f) => !f.disabled) }))
     .filter((g) => g.filters.length > 0);
+  inForce.set(query, groups);
+  return groups;
 }
 
 /** One property filter in force ("equipment_filters", "ev", { min: 150 }). */

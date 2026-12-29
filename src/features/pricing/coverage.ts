@@ -144,16 +144,24 @@ export function wouldShow(
 
 /** Both looked among the same kind of items: a listing says nothing of the level or evasion a search asked for. */
 function sameShelf(a: MarketPage, b: MarketPage): boolean {
-  const shelf = (p: MarketPage) =>
-    p.query
-      ? activeFilters(p.query)
-          .map((f) => JSON.stringify([f.key, f.value]))
-          .sort()
-          .join("\n")
-      : p.search
-          ?.split("\n")
-          .filter((l) => l.includes("_filters."))
-          .join("\n");
-  const own = shelf(a);
-  return own !== undefined && own === shelf(b);
+  const own = shelfOf(a);
+  return own !== undefined && own === shelfOf(b);
+}
+
+const shelves = new WeakMap<MarketPage, { shelf: string | undefined }>();
+/** Asked once for every listing against every newer page, so each page's is put together once. */
+function shelfOf(p: MarketPage): string | undefined {
+  const known = shelves.get(p);
+  if (known) return known.shelf;
+  const shelf = p.query
+    ? activeFilters(p.query)
+        .map((f) => JSON.stringify([f.key, f.value]))
+        .sort()
+        .join("\n")
+    : p.search
+        ?.split("\n")
+        .filter((l) => l.includes("_filters."))
+        .join("\n");
+  shelves.set(p, { shelf });
+  return shelf;
 }

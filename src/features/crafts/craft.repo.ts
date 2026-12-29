@@ -1,4 +1,3 @@
-import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
@@ -55,6 +54,7 @@ export function useCrafts(): Craft[] | undefined {
   return useSharedQuery(allCrafts);
 }
 
+/** The one in the shared list, so every reader has the same object and what is worked out from it is kept. */
 export function useCraft(id: string | undefined): Craft | undefined {
-  return useLiveQuery(() => (id ? db.crafts.get(id) : undefined), [id]);
+  return useCrafts()?.find((c) => c.id === id);
 }

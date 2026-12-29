@@ -85,11 +85,24 @@ function resists(ref: string): string[] {
   return m === "all Elemental" ? ELEMENTS : [...ELEMENTS, "Chaos"].filter((e) => m.includes(e));
 }
 
+/** Every listing is asked for the same few stats by every page's search: counted once for each set of lines. */
+const counted = new WeakMap<StatLine[], Map<string, number | undefined>>();
+
 /**
  * What the item has of the stat a search names: 0 when it lacks it,
  * undefined when the app can't tell (a total it doesn't work out, an option).
  */
 export function statValue(lines: StatLine[], id: string): number | undefined {
+  let known = counted.get(lines);
+  if (!known) {
+    known = new Map();
+    counted.set(lines, known);
+  }
+  if (!known.has(id)) known.set(id, countStat(lines, id));
+  return known.get(id);
+}
+
+function countStat(lines: StatLine[], id: string): number | undefined {
   const [scope = "", name = ""] = id.split(".");
   if (scope === "pseudo") {
     if (name === "pseudo_increased_movement_speed")
