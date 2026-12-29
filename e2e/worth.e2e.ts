@@ -135,7 +135,7 @@ test("other sites' data and the market's own say what a modifier is worth; weigh
     "https://market.test/bracers",
     `<h1>Bracers</h1>${premiumRows}`,
     async (site) => {
-      await expect(site.locator(".profit-forge-times")).toHaveCount(3);
+      await expect(site.locator(".profit-forge-times")).toHaveCount(4);
       const top = (name: string) =>
         site
           .locator("div.grid", { hasText: name })
@@ -156,6 +156,8 @@ test("other sites' data and the market's own say what a modifier is worth; weigh
       below: 2,
       above: 0,
     },
+    // Where the site stops counting.
+    { text: "# to maximum Mana", below: 10_000, above: 895, orMore: true },
   ]);
   await pasteItem(page, premium);
   await expect(line(LEVELS)).toContainText("×");

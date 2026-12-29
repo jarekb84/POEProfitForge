@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Profit Forge: meetthemarket.gg premiums
 // @namespace    profit-forge
-// @version      1.0.0
+// @version      1.1.0
 // @description  Shows how much likelier each modifier is on dear items, sorts by it, and copies the page for Profit Forge.
 // @match        https://meetthemarket.gg/*
 // @match        https://www.meetthemarket.gg/*
@@ -14,7 +14,12 @@
 // people pay for. It reads the page and nothing else.
 (() => {
   const textOf = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
-  const countIn = (el) => Number(textOf(el).replace(/[^\d]/g, "")) || 0;
+  /** "5 963 items", and "10k+ items" where the site stops counting. */
+  const countIn = (el) => {
+    const said = textOf(el);
+    const count = Number(said.replace(/[^\d]/g, "")) || 0;
+    return { count: /\dk\b/i.test(said) ? count * 1000 : count, orMore: said.includes("+") };
+  };
   const BUTTON =
     "padding:3px 10px;border:1px solid #c9a55a;border-radius:3px;background:#17130e;" +
     "color:#ecd08a;font:600 12px sans-serif;cursor:pointer";
@@ -28,12 +33,14 @@
     const halves = [...bars.children].filter((el) => el.getAttribute("aria-hidden") !== "true");
     if (!name || halves.length !== 2) return undefined;
     const tag = textOf(label).slice(textOf(name).length).trim();
+    const below = countIn(halves[0].querySelector("span"));
     return {
       row,
       text: textOf(name),
       tag: tag || undefined,
-      below: countIn(halves[0].querySelector("span")),
-      above: countIn(halves[1].querySelector("span")),
+      below: below.count,
+      above: countIn(halves[1].querySelector("span")).count,
+      orMore: below.orMore || undefined,
     };
   };
 
@@ -50,8 +57,7 @@
   };
 
   /** The same sum as Profit Forge's own (features/worth/premium.ts). */
-  const timesOf = (mod, above, below) =>
-    (mod.above + 1) / ((below ? (mod.below * above) / below : 0) + 1);
+  const timesOf = (mod, dearShare) => (mod.above + 1) / (mod.below * dearShare + 1);
 
   let sorted = false;
   let drawnFor = "";
@@ -62,6 +68,8 @@
     bar.style.display = all.length > 0 ? "flex" : "none";
     const above = all.reduce((n, m) => n + m.above, 0);
     const below = all.reduce((n, m) => n + m.below, 0);
+    // The line is the 90th percentile. With counts cut off at 10k+, that is all there is to go by.
+    const dearShare = all.some((m) => m.orMore) ? 1 / 9 : below ? above / below : 0;
     const state = `${sorted}|${all.map((m) => `${m.text}${m.tag}${m.above}/${m.below}`).join("|")}`;
     if (state === drawnFor && all.every((m) => m.row.querySelector(".profit-forge-times"))) return;
     drawnFor = state;
@@ -69,7 +77,7 @@
       list.style.display = "flex";
       list.style.flexDirection = "column";
       for (const mod of mods) {
-        const times = timesOf(mod, above, below);
+        const times = timesOf(mod, dearShare);
         let badge = mod.row.querySelector(".profit-forge-times");
         if (!badge) {
           badge = document.createElement("span");
@@ -78,8 +86,9 @@
           mod.row.append(badge);
         }
         const share = Math.round((100 * mod.above) / (mod.above + mod.below || 1));
-        badge.textContent = `${times >= 10 ? Math.round(times) : times.toFixed(1)}×  ${share}%`;
-        badge.title = `${share}% of the items with it are over the line. ${times.toFixed(1)} times as many dear ones as its commonness explains.`;
+        const most = mod.orMore ? "at most " : "";
+        badge.textContent = `${most && "≤"}${times >= 10 ? Math.round(times) : times.toFixed(1)}×  ${most && "≤"}${share}%`;
+        badge.title = `${most}${share}% of the items with it are over the line, ${most}${times.toFixed(1)} times as many dear ones as its commonness explains.`;
         badge.style.cssText =
           "position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:30;white-space:pre;" +
           `padding:1px 6px;border-radius:3px;background:#17130e;font:600 11px monospace;color:${times >= 3 ? "#ecd08a" : "#8d8474"}`;

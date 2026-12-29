@@ -11,6 +11,7 @@ import { useBuildMarkets } from "@/features/pricing/useBuildMarkets";
 import { type OwnSale, useEverySale } from "@/features/pricing/useOwnSales";
 import { useLeague } from "@/features/settings/settings.repo";
 import { useKnowledge, useModPool } from "@/knowledge/ready";
+import { affixesOf } from "./affixes";
 import { alikeOf, type Sample, type Weigh, weighAlike } from "./evidence";
 import { type Fit, type FitQuery, fitWeights } from "./fit";
 import { type WeightHint, weightHints } from "./suggestions";
@@ -38,6 +39,10 @@ export function useWorthRows(
   const sold = useEverySale(craft, build);
   const { usesOf } = useModifierUses();
   const base = useMemo(() => commonestBase(items), [items]);
+  const affixes = useMemo(
+    () => (ready ? affixesOf(pool ? base : undefined, items) : new Map()),
+    [ready, pool, base, items],
+  );
   const listings = useMemo(
     () =>
       (offers ?? []).map(
@@ -62,6 +67,7 @@ export function useWorthRows(
         build,
         premium: craft.premium ?? [],
         base: pool ? base : undefined,
+        affixes,
         seen: [...listings, ...sales],
         usesOf,
         asks: asksSay,

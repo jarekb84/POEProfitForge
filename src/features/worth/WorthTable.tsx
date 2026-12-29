@@ -2,7 +2,7 @@
 import type { WeightedBuild } from "@/features/pricing/score";
 import { IconX } from "@/ui/icons";
 import { moveFocusInColumn, NumberField } from "@/ui/inputs";
-import { InfoTip } from "@/ui/primitives";
+import { InfoTip, Pill } from "@/ui/primitives";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { type Evidence, isSure } from "./evidence";
 import { CHECKS, type WeightHint } from "./suggestions";
@@ -11,9 +11,10 @@ import { useModifierUses } from "./uses";
 import { setOwnWeight } from "./worth.repo";
 import { topPoints, type WorthRow } from "./worthRows";
 
-type Column = "name" | "weight" | "top" | "usage" | "premium" | "asks" | "sales";
+type Column = "name" | "affix" | "weight" | "top" | "usage" | "premium" | "asks" | "sales";
 const SORTERS: Sorters<WorthRow, Column> = {
   name: (r) => r.ref,
+  affix: (r) => r.affixes?.join(),
   weight: (r) => r.weight,
   top: (r) => (r.top === undefined ? undefined : topPoints(r)),
   usage: (r) => r.usage,
@@ -57,6 +58,9 @@ export function WorthTable({
             <SortHeader label="Modifier" column="name" {...head} />
           </th>
           <th>
+            <SortHeader label="Affix" column="affix" {...head} />
+          </th>
+          <th>
             For
             <InfoTip text="Who it helps: attacks, spells, minions. Guessed from the wording; click a letter to correct it, once for every craft." />
           </th>
@@ -69,7 +73,7 @@ export function WorthTable({
           {has.premium && (
             <th className="r">
               <SortHeader label="meetthemarket" column="premium" {...head} />
-              <InfoTip text="How many times as often it sits on dear items as its commonness explains, over every meetthemarket.gg page pasted. 1 is ordinary; 3 or more is what people pay up for. Those are every buyer's items, not only this build's: it is a hint, and changes no score." />
+              <InfoTip text="How many times as often it sits on dear items as its commonness explains, over every meetthemarket.gg page pasted. 1 is ordinary; 3 or more is what people pay up for. ≤: the site stops counting at 10k, so it is that or less. Those are every buyer's items, not only this build's: it is a hint, and changes no score." />
             </th>
           )}
           {has.asks && (
@@ -104,6 +108,13 @@ export function WorthTable({
           <tr key={r.ref} className={r.useful ? undefined : "dim"}>
             <td className="mod">{r.ref}</td>
             <td>
+              {r.affixes?.map((a) => (
+                <Pill key={a} tone={a}>
+                  {a}
+                </Pill>
+              ))}
+            </td>
+            <td>
               <UsePicker uses={r.uses} onChange={(u) => setUses(r.ref, u)} />
             </td>
             {has.usage && (
@@ -114,8 +125,9 @@ export function WorthTable({
                 {r.premium && (
                   <span
                     className={r.premium.times >= PREMIUM ? "gold-text" : "subtle"}
-                    title={`${r.premium.above} dear items have it, and ${r.premium.below} ordinary ones`}
+                    title={`${r.premium.above} dear items have it, and ${r.premium.below}${r.premium.atMost ? " or more" : ""} ordinary ones`}
                   >
+                    {r.premium.atMost && "≤"}
                     {times(r.premium.times)}
                   </span>
                 )}

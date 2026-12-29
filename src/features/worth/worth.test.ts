@@ -7,6 +7,7 @@ import type { WeightedBuild } from "@/features/pricing/score";
 import { knowledge } from "@/knowledge";
 import { modPool } from "@/knowledge/modpool";
 import { decodeTradeLink } from "@/knowledge/trade-link";
+import { affixesOf } from "./affixes";
 import { isSure, type Sample, weighAlike, weighEvidence } from "./evidence";
 import { premiumOf } from "./premium";
 import { guessUses } from "./uses";
@@ -44,6 +45,27 @@ describe("what sits on dear items", () => {
     expect(of(LEVELS)).toBeGreaterThan(20);
     expect(of("#% to Fire Resistance")).toBeLessThan(1);
     expect(of("#% increased Area of Effect for Attacks")).toBeLessThan(5);
+  });
+
+  it("never takes a modifier too common to count for a jackpot, copied by the old script or the new", () => {
+    // Prismatic Ring on 2026-12-29: the site says "10k+ items", which the old script kept as 10.
+    const page = (common: Partial<PremiumReading["mods"][number]>): PremiumReading => ({
+      at: "",
+      url: "u",
+      title: "Prismatic Ring",
+      mods: [
+        { text: "# to maximum Mana", below: 10, above: 895, ...common },
+        { text: "#% to Fire Resistance", below: 0, above: 984 },
+        { text: "# to all Attributes", below: 8160, above: 170 },
+      ],
+    });
+    for (const common of [{}, { below: 10_000, orMore: true as const }]) {
+      const by = premiumOf([page(common)]);
+      expect(by.get("# to maximum Mana")).toMatchObject({ atMost: true });
+      expect(by.get("# to maximum Mana")?.times).toBeCloseTo(0.81, 2);
+      expect(by.get("# to all Attributes")?.times).toBeCloseTo(0.19, 2);
+      expect(by.has("#% to Fire Resistance")).toBe(false);
+    }
   });
 });
 
@@ -133,7 +155,7 @@ describe("a build's modifiers", () => {
       url: "u",
       title: "Rings",
       mods: [
-        count("#% to Chaos Resistance", 10, 400),
+        count("#% to Chaos Resistance", 12, 400),
         count("#% to Fire and Chaos Resistances", 5000, 100),
         count("#% to Cold Resistance", 5000, 500),
       ],
@@ -142,6 +164,7 @@ describe("a build's modifiers", () => {
       build: { id: "b", name: "B", weights: { id: "w", at: "", url: "", query } },
       premium: [page],
       base: undefined,
+      affixes: affixesOf("Topaz Ring", []),
       seen: [],
       usesOf: guessUses,
       asks: undefined,
@@ -152,8 +175,11 @@ describe("a build's modifiers", () => {
     const [elemental, chaos] = ["Elemental", "Chaos"].map((k) =>
       rows.find((r) => r.ref.includes(k)),
     );
-    expect(chaos?.premium).toMatchObject({ above: 400, below: 10 });
+    expect(chaos?.premium).toMatchObject({ above: 400, below: 12 });
     expect(elemental?.premium).toMatchObject({ above: 600, below: 10000 });
+    expect([elemental, chaos].map((r) => r?.affixes)).toEqual([["suffix"], ["suffix"]]);
+    // Rolls as either.
+    expect(affixesOf("Topaz Ring", []).get(RARITY)).toEqual(["prefix", "suffix"]);
   });
 
   it("list the link's, the user's and what other sites know, set aside when of no use", async () => {
@@ -182,6 +208,7 @@ describe("a build's modifiers", () => {
       build,
       premium: [BRACERS],
       base: "Polished Bracers",
+      affixes: affixesOf("Polished Bracers", []),
       // An influence's modifier: the base alone doesn't say how high it goes.
       seen: [
         {

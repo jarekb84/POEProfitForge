@@ -3,6 +3,7 @@
  * what a top roll of it comes to, and what each source says about it. Pure;
  * needs the modifier data.
  */
+import type { AffixKind } from "@/domain/item-text/types";
 import type { PremiumReading, UsageReading, Use } from "@/domain/worth";
 import { statValue } from "@/features/pricing/itemStats";
 import type { WeightedBuild } from "@/features/pricing/score";
@@ -15,6 +16,8 @@ import { type Premium, premiumOf, premiumTogether } from "./premium";
 
 export interface WorthRow {
   ref: string;
+  /** The half it takes up; both when it rolls as either, absent for an implicit. */
+  affixes?: readonly AffixKind[];
   /** From the trade link; absent when it doesn't ask for it. */
   link?: number;
   own?: number;
@@ -36,6 +39,7 @@ export function worthRows({
   build,
   premium,
   base,
+  affixes,
   seen,
   usesOf,
   asks,
@@ -45,6 +49,8 @@ export function worthRows({
   premium: readonly PremiumReading[];
   /** The kind of base the craft is made on, for its best rolls. */
   base: string | undefined;
+  /** By wording (affixes.ts). */
+  affixes: ReadonlyMap<string, readonly AffixKind[]>;
   /** What the base alone can't roll (an influence's, an essence's) is judged by the best seen. */
   seen: readonly Pick<Sample, "has">[];
   usesOf: (ref: string) => readonly Use[];
@@ -85,6 +91,10 @@ export function worthRows({
     const known = plainOf(ref);
     return {
       ref,
+      // "total Elemental" is no modifier of its own: its parts say.
+      affixes: affixes.get(
+        total && known === ref ? ([...affixes.keys()].find((r) => addsUp(total, r)) ?? ref) : known,
+      ),
       link: link.get(ref),
       own: own.get(ref),
       weight: own.get(ref) ?? link.get(ref) ?? 0,

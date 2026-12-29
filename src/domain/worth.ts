@@ -55,5 +55,7 @@ export interface PremiumReading {
     /** Items with it priced under and over the page's line. */
     below: number;
     above: number;
+    /** The page only said "10k+" under the line. Absent before 1.23, when such a count was kept as 10. */
+    orMore?: true;
   }>;
 }

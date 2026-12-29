@@ -44,12 +44,12 @@ export function parseSiteData(text: string): SiteData {
     if (read.length === 0) return { problem: "No modifiers in what was copied." };
     return { usage: { title, url, characters: num(data.characters), mods: read } };
   }
-  const read = mods.flatMap((m) => {
+  const read = mods.flatMap((m): PremiumReading["mods"] => {
     const name = str(m.text);
     const below = num(m.below);
     const above = num(m.above);
     return name && below !== undefined && above !== undefined
-      ? [{ text: name, tag: str(m.tag), below, above }]
+      ? [{ text: name, tag: str(m.tag), below, above, ...(m.orMore === true && { orMore: true }) }]
       : [];
   });
   if (read.length === 0) return { problem: "No modifiers in what was copied." };
