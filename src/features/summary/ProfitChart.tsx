@@ -14,8 +14,8 @@ export interface ChartBar {
  * Profit per group as columns from a shared zero line. Gains and losses use
  * the app's semantic colours (status, not categorical), so no legend is
  * needed; the list below the chart is its table view. Every column is
- * labeled with its figure (the currency as its orb) while there's room for
- * a label per column; past that, only the extremes, and the tooltip carries
+ * labeled with its figure (the currency as its orb; whole from 10 up, the
+ * tooltip has the rest) while there's room for a label per column; past that, only the extremes, and the tooltip carries
  * the rest.
  */
 export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?: number }) {
@@ -114,7 +114,13 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
               transform: `translate(-50%, ${gain ? "-100%" : "0"})`,
             }}
           >
-            <MoneyText divine={b.value} signed tone="none" size="sm" />
+            <MoneyText
+              divine={b.value}
+              signed
+              tone="none"
+              size="sm"
+              maxDecimals={Math.abs(b.value) >= 10 ? 0 : 1}
+            />
           </div>
         );
       })}

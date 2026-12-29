@@ -36,6 +36,7 @@ export function MoneyText({
   size,
   signed,
   currency,
+  maxDecimals,
   title,
 }: {
   divine: number | undefined;
@@ -48,6 +49,8 @@ export function MoneyText({
   size?: "sm" | "lg" | "big";
   signed?: boolean;
   currency?: CurrencyName;
+  /** Fewer than its size would get, where figures are compared at a glance. */
+  maxDecimals?: number;
   title?: string;
 }) {
   const current = useRates();
@@ -56,7 +59,7 @@ export function MoneyText({
   const rates = ratesProp ?? frozenAt?.rates ?? current;
   // No figure, no mark: a blank reads quieter than a dash.
   if (divine === undefined || Number.isNaN(divine)) return null;
-  const opts: FormatOptions = { signed, currency };
+  const opts: FormatOptions = { signed, currency, maxDecimals };
   const f = formatDivine(divine, rates, opts);
   const toneClass =
     tone === "gain" || (tone === "auto" && divine > 0)
