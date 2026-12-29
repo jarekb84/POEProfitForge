@@ -5,19 +5,46 @@
  * `--mat-bar` (CraftColumns.tsx) is what the plan's slots take, or the room there is.
  * ------------------------------------------------------------------------- */
 
-.craft-row > .lrow__main {
+.craft-row > .lrow__main,
+.craft-head {
   display: grid;
   grid-template-columns:
-    18px minmax(116px, 180px) 144px 76px
+    18px minmax(116px, 180px) 104px 52px
     minmax(var(--mat-bar), calc(var(--mat-bar) + 120px)) minmax(92px, 1fr) 92px 98px;
   grid-template-areas: "chev name grade score mats cost end act";
   column-gap: 8px;
+}
+.craft-row > .lrow__main {
   padding-block: 5px;
   min-height: 48px;
 }
+/* What each column holds, said once. In view while the rows go by; the 1px is a row's border. */
+.craft-head {
+  position: sticky;
+  /* The scroll root's own padding (layout.css), or rows would show above it. */
+  top: -18px;
+  z-index: 2;
+  align-items: end;
+  padding: 6px 11px 4px;
+  background: var(--bg-1);
+}
+.craft-head__name {
+  grid-area: name;
+}
+.craft-head__mats {
+  grid-area: mats;
+}
+.craft-head__cost {
+  grid-area: cost;
+  justify-self: end;
+}
 /* A narrow list (CraftColumns.tsx decides): the materials get a line of their own, under the figures; name and actions span both. */
+.craft-rows--folded .craft-row > .lrow__main,
+.craft-rows--folded .craft-head {
+  grid-template-columns: 18px 120px 104px 52px minmax(92px, 1fr) 92px 98px;
+  grid-template-areas: "chev name grade score cost end act";
+}
 .craft-rows--folded .craft-row > .lrow__main {
-  grid-template-columns: 18px 120px 144px 76px minmax(92px, 1fr) 92px 98px;
   grid-template-areas:
     "chev name grade score cost end act"
     "chev name mats mats mats mats act";
@@ -34,6 +61,35 @@
 }
 .craft-score {
   grid-area: score;
+  justify-self: end;
+  margin-right: 8px;
+}
+/* The number is read first; what it is made of is there for a second look. */
+.grade-stack {
+  display: grid;
+  line-height: 17px;
+}
+.grade-stack__score {
+  font-size: 15px;
+}
+.grade-stack__score--prime {
+  color: var(--class-premium-bright);
+}
+.grade-stack__score--gain {
+  color: var(--gain);
+}
+.grade-stack__score--gold {
+  color: var(--gold-bright);
+}
+.grade-stack__score--muted,
+.grade-stack__score--loss {
+  color: var(--text-muted);
+}
+.grade-stack__counts {
+  display: flex;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.8;
 }
 .craft-row .mat-bar {
   grid-area: mats;

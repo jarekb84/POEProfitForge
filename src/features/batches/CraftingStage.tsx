@@ -296,33 +296,35 @@ export function CraftingStage({
           />
         )}
         {shownItems.length === 0 && <Empty title="Nothing here" />}
-        <CraftColumns variant={variant}>
-          <VirtualList
-            items={shownItems}
-            getKey={itemKey}
-            estimateSize={48}
-            gap={4}
-            reveal={reveal}
-            onRevealed={() => setReveal(undefined)}
-            renderItem={(it) => (
-              <CraftRow
-                item={it}
-                variant={variant}
-                snapshot={snapshot}
-                purchaseSnapshot={purchaseSnapshot}
-                oneOffs={oneOffs}
-                armed={armedId === it.id}
-                onArm={() => void pasteResultFor(it)}
-                open={openId === it.id}
-                onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
-                readOnly={readOnly}
-                focus={focusOn?.id === it.id ? focusOn.field : undefined}
-                onFocused={clearFocus}
-                onPriced={() => priceNext(it.id)}
-              />
-            )}
-          />
-        </CraftColumns>
+        {shownItems.length > 0 && (
+          <CraftColumns variant={variant} ends={filter === "sold" ? "Sold" : "Projected"}>
+            <VirtualList
+              items={shownItems}
+              getKey={itemKey}
+              estimateSize={48}
+              gap={4}
+              reveal={reveal}
+              onRevealed={() => setReveal(undefined)}
+              renderItem={(it) => (
+                <CraftRow
+                  item={it}
+                  variant={variant}
+                  snapshot={snapshot}
+                  purchaseSnapshot={purchaseSnapshot}
+                  oneOffs={oneOffs}
+                  armed={armedId === it.id}
+                  onArm={() => void pasteResultFor(it)}
+                  open={openId === it.id}
+                  onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
+                  readOnly={readOnly}
+                  focus={focusOn?.id === it.id ? focusOn.field : undefined}
+                  onFocused={clearFocus}
+                  onPriced={() => priceNext(it.id)}
+                />
+              )}
+            />
+          </CraftColumns>
+        )}
       </Panel>
     </>
   );

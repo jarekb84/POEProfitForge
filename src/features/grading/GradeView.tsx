@@ -23,6 +23,32 @@ function gradeTone(g: GradeResult): "prime" | "gain" | "gold" | "muted" | "loss"
   return "loss";
 }
 
+/** What landed, in words, for a hover. */
+function gradeTitle(grade: GradeResult): string {
+  const tiers = tierCountsText(grade.tierCounts);
+  const summary = EFFECTIVE_CLASSES.filter((c) => grade.counts[c] > 0)
+    .map((c) => `${grade.counts[c]} ${c}`)
+    .join(", ");
+  return `${summary || "nothing wanted landed"} · ${grade.relevantCount} relevant · score ${grade.score}${tiers ? ` · ${tiers}` : ""}`;
+}
+
+/** For a column headed "Grade": the number, the class counts small under it. */
+export function GradeStack({ grade }: { grade: GradeResult | undefined }) {
+  if (!grade || !isClassGrade(grade)) return <GradePill grade={grade} />;
+  return (
+    <span className="grade-stack" title={gradeTitle(grade)}>
+      <b className={`num grade-stack__score grade-stack__score--${gradeTone(grade)}`}>
+        {grade.score}
+      </b>
+      <span className="grade-stack__counts">
+        {EFFECTIVE_CLASSES.filter((c) => grade.counts[c] > 0).map((c) => (
+          <ClassMark key={c} cls={c} count={grade.counts[c]} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 /** Compact grade: "P2 G1 F1 · 240" with the tier spread on hover. */
 export function GradePill({ grade }: { grade: GradeResult | undefined }) {
   if (!grade) return <Pill tone="muted">ungraded</Pill>;
@@ -35,15 +61,8 @@ export function GradePill({ grade }: { grade: GradeResult | undefined }) {
         ↻ stale · {grade.score}
       </Pill>
     );
-  const tiers = tierCountsText(grade.tierCounts);
-  const summary = EFFECTIVE_CLASSES.filter((c) => grade.counts[c] > 0)
-    .map((c) => `${grade.counts[c]} ${c}`)
-    .join(", ");
   return (
-    <Pill
-      tone={gradeTone(grade)}
-      title={`${summary || "nothing wanted landed"} · ${grade.relevantCount} relevant · score ${grade.score}${tiers ? ` · ${tiers}` : ""}`}
-    >
+    <Pill tone={gradeTone(grade)} title={gradeTitle(grade)}>
       {EFFECTIVE_CLASSES.filter((c) => grade.counts[c] > 0).map((c) => (
         <ClassMark key={c} cls={c} count={grade.counts[c]} />
       ))}

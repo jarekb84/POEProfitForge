@@ -30,7 +30,16 @@ export function TimeToSell({ item, alone }: { item: Item; alone?: boolean }) {
  * what it would make. Otherwise nothing. `timed={false}` leaves how long the
  * sale took to the caller.
  */
-export function OutcomePill({ item, timed = true }: { item: Item; timed?: boolean }) {
+export function OutcomePill({
+  item,
+  timed = true,
+  headed = false,
+}: {
+  item: Item;
+  timed?: boolean;
+  /** Under a heading that says it is a projection: the amount alone. */
+  headed?: boolean;
+}) {
   const floor = useProjectionFloor();
   const profit = itemProfit(item);
   if (item.sale && profit !== undefined) {
@@ -55,7 +64,8 @@ export function OutcomePill({ item, timed = true }: { item: Item; timed?: boolea
       tone="muted"
       title={`Projected sale price (the asking price), not earned yet. Sold at it, this item would make ${div(range.high)}; at ${Math.round(floor * 100)}% of it, ${div(range.low)}.`}
     >
-      proj <MoneyAsPaid money={ask.price} />
+      {!headed && "proj "}
+      <MoneyAsPaid money={ask.price} />
     </Pill>
   );
 }

@@ -4,7 +4,7 @@ import type { Variant } from "@/domain/craft";
 import { itemActive } from "@/domain/item";
 import type { CurrencyName } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
-import { GradePill } from "@/features/grading/GradeView";
+import { GradeStack } from "@/features/grading/GradeView";
 import { ItemCostLine } from "@/features/items/ItemCost";
 import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle } from "@/features/items/ItemView";
@@ -84,15 +84,10 @@ export function CraftRow({
     >
       <ItemTitle item={shown} stacked />
       <span className="craft-grade">
-        {item.result ? <GradePill grade={item.grade} /> : <AffixPills item={item.base} />}
+        {item.result ? <GradeStack grade={item.grade} /> : <AffixPills item={item.base} />}
       </span>
       <span className="craft-score">
-        <ScorePill item={item} />
-        {item.scrapped && (
-          <Pill tone="muted" title={`Scrapped ${new Date(item.scrapped.at).toLocaleString()}`}>
-            scrapped
-          </Pill>
-        )}
+        <ScorePill item={item} plain />
       </span>
 
       <MaterialBar
@@ -109,7 +104,12 @@ export function CraftRow({
         <ItemCostLine item={item} />
       </span>
       <span className="craft-end">
-        <OutcomePill item={item} timed={false} />
+        <OutcomePill item={item} timed={false} headed />
+        {item.scrapped && (
+          <Pill tone="muted" title={`Scrapped ${new Date(item.scrapped.at).toLocaleString()}`}>
+            scrapped
+          </Pill>
+        )}
         {item.sale ? (
           <span className="craft-took">
             <TimeToSell item={item} alone />
@@ -133,17 +133,14 @@ export function CraftRow({
               Unscrap
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
-                onClick={onArm}
-                title="Record the item on the clipboard as this base's result"
-              >
-                {item.result ? "Re-paste result" : "Paste result"}
-              </button>
-              <ScrapButton itemId={item.id} />
-            </>
+            <button
+              type="button"
+              className={`btn btn--sm ${armed ? "btn--primary" : "btn--ghost"}`}
+              onClick={onArm}
+              title="Record the item on the clipboard as this base's result"
+            >
+              {item.result ? "Re-paste result" : "Paste result"}
+            </button>
           )}
         </Island>
       )}
@@ -178,14 +175,17 @@ function CraftRowDetail({
       actions={
         !readOnly &&
         !item.sale && (
-          <ConfirmButton
-            className="btn btn--ghost btn--sm btn--danger"
-            title="Delete this item and its costs from the batch"
-            confirmText="Remove item?"
-            onConfirm={() => deleteItem(item.id)}
-          >
-            <IconTrash /> Remove
-          </ConfirmButton>
+          <>
+            {!item.scrapped && <ScrapButton itemId={item.id} />}
+            <ConfirmButton
+              className="btn btn--ghost btn--sm btn--danger"
+              title="Delete this item and its costs from the batch"
+              confirmText="Remove item?"
+              onConfirm={() => deleteItem(item.id)}
+            >
+              <IconTrash /> Remove
+            </ConfirmButton>
+          </>
         )
       }
     />

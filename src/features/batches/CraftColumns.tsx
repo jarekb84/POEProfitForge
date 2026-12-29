@@ -8,14 +8,23 @@ import { materialSlots } from "./materialSlots";
 const SLOT = 28;
 const REST = 30;
 /** Everything beside the materials, with a name's least width. As in craft.css. */
-const OTHERS = 714;
+const OTHERS = 658;
 
 /**
  * Every row lays itself out alike, so grade, score, each material and the
  * cost sit at the same spot all the way down. Measured here, once for the
  * list: a row neither measures nor decides anything.
  */
-export function CraftColumns({ variant, children }: { variant: Variant; children: ReactNode }) {
+export function CraftColumns({
+  variant,
+  ends,
+  children,
+}: {
+  variant: Variant;
+  /** What the last column holds: "Projected", or "Sold". */
+  ends: string;
+  children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box);
   const slots = useMemo(() => materialSlots(variant, []).length, [variant]);
@@ -30,6 +39,26 @@ export function CraftColumns({ variant, children }: { variant: Variant; children
       className={`craft-rows ${folded ? "craft-rows--folded" : ""}`}
       style={{ "--mat-bar": `${bar}px` } as CSSProperties}
     >
+      <div className="craft-head label">
+        <span className="craft-head__name">Item</span>
+        <span
+          className="craft-grade"
+          title="By the wish list: what each modifier is, how well it rolled, and what goes together"
+        >
+          Grade
+        </span>
+        <span className="craft-score" title="The sum of its weights: what the trade search goes by">
+          Score
+        </span>
+        {!folded && <span className="craft-head__mats">Materials</span>}
+        <span
+          className="craft-head__cost"
+          title="What the base cost, what went into it, and under them the two together"
+        >
+          Cost
+        </span>
+        <span className="craft-end">{ends}</span>
+      </div>
       {children}
     </div>
   );
