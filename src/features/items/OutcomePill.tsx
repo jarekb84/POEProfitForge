@@ -9,8 +9,8 @@ import { Pill } from "@/ui/primitives";
 import { durationText } from "@/ui/time";
 import { currentExpected } from "./expected";
 
-/** ", in 45m": how long a sale took, the first thing that says whether the price was right. */
-export function TimeToSell({ item }: { item: Item }) {
+/** ", in 45m": how long a sale took, the first thing that says whether the price was right. `alone`: on its own line, no comma. */
+export function TimeToSell({ item, alone }: { item: Item; alone?: boolean }) {
   const days = daysToSell(item);
   if (days === undefined) return null;
   const repriced = daysSinceReprice(item);
@@ -19,7 +19,7 @@ export function TimeToSell({ item }: { item: Item }) {
       className="dim"
       title={`From its first asking price (its capture, if it had none) until ${item.sale?.exact ? "it sold, by the trade site" : "the sale was recorded here"}${repriced === undefined ? "" : `; ${durationText(repriced)} after its last price change`}`}
     >
-      , in {durationText(days)}
+      {alone ? "in" : ", in"} {durationText(days)}
     </span>
   );
 }
@@ -27,9 +27,10 @@ export function TimeToSell({ item }: { item: Item }) {
 /**
  * Sold: the sale as paid and the profit, green or red. Unsold with an asking
  * price: that price, plain, since it's a hope and not money; the hover says
- * what it would make. Otherwise nothing.
+ * what it would make. Otherwise nothing. `timed={false}` leaves how long the
+ * sale took to the caller.
  */
-export function OutcomePill({ item }: { item: Item }) {
+export function OutcomePill({ item, timed = true }: { item: Item; timed?: boolean }) {
   const floor = useProjectionFloor();
   const profit = itemProfit(item);
   if (item.sale && profit !== undefined) {
@@ -41,7 +42,7 @@ export function OutcomePill({ item }: { item: Item }) {
         sold <MoneyAsPaid money={item.sale.price} />
         <span className="dim">·</span>
         <MoneyText divine={profit} at={item.sale.price.snapshotId} signed tone="none" />
-        <TimeToSell item={item} />
+        {timed && <TimeToSell item={item} />}
       </Pill>
     );
   }

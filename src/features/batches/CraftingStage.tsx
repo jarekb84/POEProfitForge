@@ -13,6 +13,7 @@ import { Empty, Panel, Tabs } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { VirtualList } from "@/ui/VirtualList";
 import { setBatchStage } from "./batch.repo";
+import { CraftColumns } from "./CraftColumns";
 import { CraftRow } from "./CraftRow";
 import { CraftTimePrices } from "./CraftTimePrices";
 import { batchOneOffs } from "./materialSlots";
@@ -295,31 +296,33 @@ export function CraftingStage({
           />
         )}
         {shownItems.length === 0 && <Empty title="Nothing here" />}
-        <VirtualList
-          items={shownItems}
-          getKey={itemKey}
-          estimateSize={44}
-          gap={4}
-          reveal={reveal}
-          onRevealed={() => setReveal(undefined)}
-          renderItem={(it) => (
-            <CraftRow
-              item={it}
-              variant={variant}
-              snapshot={snapshot}
-              purchaseSnapshot={purchaseSnapshot}
-              oneOffs={oneOffs}
-              armed={armedId === it.id}
-              onArm={() => void pasteResultFor(it)}
-              open={openId === it.id}
-              onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
-              readOnly={readOnly}
-              focus={focusOn?.id === it.id ? focusOn.field : undefined}
-              onFocused={clearFocus}
-              onPriced={() => priceNext(it.id)}
-            />
-          )}
-        />
+        <CraftColumns variant={variant}>
+          <VirtualList
+            items={shownItems}
+            getKey={itemKey}
+            estimateSize={48}
+            gap={4}
+            reveal={reveal}
+            onRevealed={() => setReveal(undefined)}
+            renderItem={(it) => (
+              <CraftRow
+                item={it}
+                variant={variant}
+                snapshot={snapshot}
+                purchaseSnapshot={purchaseSnapshot}
+                oneOffs={oneOffs}
+                armed={armedId === it.id}
+                onArm={() => void pasteResultFor(it)}
+                open={openId === it.id}
+                onToggle={() => setOpenId((o) => (o === it.id ? undefined : it.id))}
+                readOnly={readOnly}
+                focus={focusOn?.id === it.id ? focusOn.field : undefined}
+                onFocused={clearFocus}
+                onPriced={() => priceNext(it.id)}
+              />
+            )}
+          />
+        </CraftColumns>
       </Panel>
     </>
   );

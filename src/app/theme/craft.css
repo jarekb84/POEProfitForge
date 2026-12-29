@@ -1,0 +1,126 @@
+/* ---------------------------------------------------------------------------
+ * The crafting stage's rows: one set of columns for the whole list. No track
+ * is sized by its content, so every row resolves to the same ones.
+ *   name · grade · score · materials · cost · asking price and actions
+ * `--mat-bar` (CraftColumns.tsx) is what the plan's slots take, or the room there is.
+ * ------------------------------------------------------------------------- */
+
+.craft-row > .lrow__main {
+  display: grid;
+  grid-template-columns:
+    18px minmax(116px, 180px) 144px 76px
+    minmax(var(--mat-bar), calc(var(--mat-bar) + 120px)) minmax(92px, 1fr) 92px 98px;
+  grid-template-areas: "chev name grade score mats cost end act";
+  column-gap: 8px;
+  padding-block: 5px;
+  min-height: 48px;
+}
+/* A narrow list (CraftColumns.tsx decides): the materials get a line of their own, under the figures; name and actions span both. */
+.craft-rows--folded .craft-row > .lrow__main {
+  grid-template-columns: 18px 120px 144px 76px minmax(92px, 1fr) 92px 98px;
+  grid-template-areas:
+    "chev name grade score cost end act"
+    "chev name mats mats mats mats act";
+  row-gap: 4px;
+}
+.craft-row .lrow__chev {
+  grid-area: chev;
+}
+.craft-row .item-title--stacked {
+  grid-area: name;
+}
+.craft-grade {
+  grid-area: grade;
+}
+.craft-score {
+  grid-area: score;
+}
+.craft-row .mat-bar {
+  grid-area: mats;
+}
+.craft-row .craft-cost {
+  grid-area: cost;
+  min-width: 0;
+  margin: 0;
+}
+.craft-end {
+  grid-area: end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The game's name plate: the name over its base. A magic item's name says both, over two lines. */
+.item-title--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  line-height: 17px;
+}
+.item-title--stacked > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-title--stacked > .item-name:only-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+.item-title--stacked > .item-base {
+  font-size: 12px;
+}
+
+/* The cost as a sum on paper: its parts, and under them what they come to. */
+.craft-row .craft-cost > .item-cost {
+  display: grid;
+  justify-items: end;
+  line-height: 18px;
+}
+.craft-row .craft-cost .money__icon {
+  width: 15px;
+  height: 15px;
+}
+.craft-row .item-cost__total {
+  color: var(--text-strong);
+}
+
+/* Stacked beside an asking price; a row without one lends them its cell, and they share a line. */
+.craft-actions {
+  grid-area: act;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+}
+.craft-actions .btn {
+  justify-content: center;
+  padding-block: 0;
+  line-height: 16px;
+}
+.craft-rows:not(.craft-rows--folded) .craft-end:empty + .craft-actions {
+  grid-column: end-start / act-end;
+  flex-direction: row;
+  justify-content: flex-end;
+}
+.craft-rows:not(.craft-rows--folded) .craft-end:empty + .craft-actions .btn {
+  padding-block: 3px;
+}
+/* Sold or closed: no actions, so how it sold takes their cell too. */
+.craft-end:last-child {
+  grid-column: end-start / act-end;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.craft-took {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 9px;
+  font-size: 12px;
+  line-height: 15px;
+}

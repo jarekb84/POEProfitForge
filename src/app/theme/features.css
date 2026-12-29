@@ -128,13 +128,6 @@
 .craft-cost > .pill {
   margin-left: 6px;
 }
-.craft-actions {
-  display: inline-flex;
-  justify-content: flex-end;
-  min-width: 140px;
-  flex: none;
-  margin-left: 0;
-}
 
 /* The "1" and "=" inside a price or anchor pill: read as grammar, not as a value. */
 .pill__op {

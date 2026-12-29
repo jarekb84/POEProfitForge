@@ -34,21 +34,36 @@ function rarityClass(p: ParsedItem): string {
   }
 }
 
-/** One-line item identity: name (rarity colour) + base. The item level is on the hover. */
-export function ItemTitle({ item, showBase = true }: { item: ParsedItem; showBase?: boolean }) {
+/**
+ * Item identity: name (rarity colour) + base, on one line, or `stacked` as
+ * the game's name plate has them, for a column of names. The item level is
+ * on the hover.
+ */
+export function ItemTitle({
+  item,
+  showBase = true,
+  stacked = false,
+}: {
+  item: ParsedItem;
+  showBase?: boolean;
+  stacked?: boolean;
+}) {
   const name = displayName(item);
+  // A magic item's name already says its base: stacked, the name takes both lines instead.
+  const said = stacked ? name.includes(item.baseType ?? "") : item.baseType === name;
   return (
-    // Never narrower than its words: in a tight row it would run under the pills beside it.
-    <span className="row" style={{ gap: 6, minWidth: "min-content" }}>
+    // On one line, never narrower than its words: in a tight row it would run under the pills beside it.
+    <span
+      className={`row ${stacked ? "item-title--stacked" : ""}`}
+      style={stacked ? undefined : { gap: 6, minWidth: "min-content" }}
+    >
       <span
         className={`item-name ${rarityClass(item)}`}
         title={`${item.fullName}${item.itemLevel === undefined ? "" : `, item level ${item.itemLevel}`}`}
       >
         {name}
       </span>
-      {showBase && item.baseType && item.baseType !== name && (
-        <span className="item-base">{item.baseType}</span>
-      )}
+      {showBase && item.baseType && !said && <span className="item-base">{item.baseType}</span>}
     </span>
   );
 }

@@ -12,11 +12,15 @@ export function ItemCostLine({ item, bold = false }: { item: Item; bold?: boolea
   const at = itemCostSnapshotId(item);
   const total = <MoneyText divine={itemTotalCost(item)} at={at} />;
   return (
-    <>
-      <BasePaid item={item} /> <span className="dim">+</span>{" "}
-      <MoneyText divine={itemCraftCost(item)} at={at} /> <span className="dim">=</span>{" "}
-      {bold ? <b>{total}</b> : total}
-    </>
+    <span className="item-cost">
+      <span className="item-cost__parts">
+        <BasePaid item={item} /> <span className="dim">+</span>{" "}
+        <MoneyText divine={itemCraftCost(item)} at={at} />
+      </span>{" "}
+      <span className="item-cost__total">
+        <span className="dim">=</span> {bold ? <b>{total}</b> : total}
+      </span>
+    </span>
   );
 }
 
