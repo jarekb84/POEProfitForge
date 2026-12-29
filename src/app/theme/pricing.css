@@ -45,6 +45,11 @@
   min-width: 130px;
   color: var(--text-strong);
 }
+/* Many chips wrap beside their label, in line with the answers above and below, not under it. */
+.guide__fill {
+  flex: 1;
+  min-width: 260px;
+}
 .guide__score {
   min-width: 84px;
   cursor: help;

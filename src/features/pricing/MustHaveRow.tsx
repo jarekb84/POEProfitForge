@@ -41,7 +41,7 @@ export function MustHaveRow({
       >
         Must also have
       </span>
-      <span className="row row--wrap" style={{ gap: 4 }}>
+      <span className="row row--wrap guide__fill" style={{ gap: 4 }}>
         {possible.map((n) => {
           const on = needs.includes(n);
           return (
