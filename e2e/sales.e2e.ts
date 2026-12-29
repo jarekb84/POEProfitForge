@@ -140,6 +140,8 @@ test("sales copied from the trade site: recorded, corrected, asked about, undone
   await page.getByRole("button", { name: "Import sales" }).click();
   const panel = page.locator(".sales-import");
   await expect(panel).toContainText("1 sale recorded");
+  // 65 chaos at 20 to a divine, of an item that cost nothing here; the corrected one isn't counted.
+  await expect(panel.locator(".pill--gain")).toHaveText(/\+3\.25\s*profit/);
   await expect(panel).toContainText("1 sale time corrected");
   await expect(panel).toContainText("2 not tracked here");
   expect(await sales(page)).toMatchObject({

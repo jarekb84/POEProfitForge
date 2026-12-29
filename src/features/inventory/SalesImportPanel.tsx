@@ -1,11 +1,12 @@
-// What a sales import did, in a line, and the sales it wasn't sure about, each with the items it may have been.
+// What a sales import did and came to, in a line, and the sales it wasn't sure about, each with the items it may have been.
 import type { Item } from "@/domain/batch";
 import type { TradeSale } from "@/domain/item-text/trade-history";
 import type { Money } from "@/domain/money";
 import { currentExpected } from "@/features/items/expected";
+import { summarize } from "@/features/summary/profit";
 import { IconX } from "@/ui/icons";
-import { MoneyAsPaid } from "@/ui/money";
-import { CurrencyIcon } from "@/ui/primitives";
+import { MoneyAsPaid, MoneyText } from "@/ui/money";
+import { CurrencyIcon, Pill } from "@/ui/primitives";
 import { durationText, shortMoment } from "@/ui/time";
 import { recordedLate, type SaleCheck } from "./saleMatch";
 import type { SalesImport } from "./useSalesImport";
@@ -20,8 +21,8 @@ export function SalesImportPanel({
   /** "Craft · variant · #batch", to tell items of one name apart. */
   context: (it: Item) => string;
 }) {
-  const { first, done, history, checks, take, dismiss, undo, close } = current;
-  const recorded = done.filter((d) => !d.before.sale);
+  const { first, done, history, checks, recorded, take, dismiss, undo, close } = current;
+  const corrected = done.filter((d) => d.before.sale).length;
   const single = checks.flatMap(({ sale, options: [item, ...more] }) =>
     item && more.length === 0 ? [{ sale, item }] : [],
   );
@@ -32,7 +33,8 @@ export function SalesImportPanel({
           <strong className={recorded.length > 0 ? "gain" : undefined}>
             {plural(recorded.length, "sale")} recorded
           </strong>
-          <span>{plural(done.length - recorded.length, "sale time")} corrected</span>
+          {recorded.length > 0 && <Totals items={recorded} />}
+          <span>{plural(corrected, "sale time")} corrected</span>
           {first.settled > 0 && <span className="dim">{first.settled} already right</span>}
           {first.untracked.length > 0 && (
             <span className="dim" title={first.untracked.map((s) => s.item).join("\n")}>
@@ -76,6 +78,25 @@ export function SalesImportPanel({
         />
       ))}
     </div>
+  );
+}
+
+/** What the new sales came to, against everything those items cost. */
+function Totals({ items }: { items: Item[] }) {
+  const { revenue, cost, profit, multiple } = summarize(items);
+  return (
+    <>
+      <span>
+        for <MoneyText divine={revenue} />
+      </span>
+      <span title="Bases and materials of the items sold, frozen when they were used">
+        cost <MoneyText divine={cost} />
+      </span>
+      <Pill tone={profit >= 0 ? "gain" : "loss"}>
+        <MoneyText divine={profit} signed tone="none" /> {profit >= 0 ? "profit" : "loss"}
+        {multiple !== undefined && ` · ${multiple.toFixed(1)}×`}
+      </Pill>
+    </>
   );
 }
 

@@ -27,6 +27,8 @@ interface Import {
 export interface SalesImport extends Import {
   /** Still to be asked: against the items as they are now, so one answered drops out. */
   checks: SaleCheck[];
+  /** The items it recorded as sold, as they are now. */
+  recorded: Item[];
   take: (matches: SaleMatch[]) => Promise<void>;
   dismiss: (sale: TradeSale) => void;
   undo: () => Promise<void>;
@@ -85,9 +87,15 @@ export function useSalesImport(): { current?: SalesImport; fromClipboard: () => 
     );
   };
 
+  const recorded = useMemo(() => {
+    const ids = new Set(state?.done.flatMap((d) => (d.before.sale ? [] : [d.itemId])));
+    return (items ?? []).filter((i) => ids.has(i.id) && i.sale);
+  }, [items, state]);
+
   const current = state && {
     ...state,
     checks,
+    recorded,
     take: (matches: SaleMatch[]) =>
       guarded(async () => {
         const done = await importSales(matches.map(written), state.league);
