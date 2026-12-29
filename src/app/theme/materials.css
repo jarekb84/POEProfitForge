@@ -22,21 +22,26 @@
 .mat-chip__qty {
   color: var(--text);
 }
-/* A craft row's materials: one fixed slot each, dim until applied, then lit
+/* A craft row's materials: one fixed slot each, grey until applied, then lit
  * with a stack-size count. The count sits on the icon so nothing reflows. */
 .mat-bar {
   display: inline-flex;
   gap: 2px;
   flex-wrap: wrap;
-  margin-left: 8px;
 }
 .mat-slot {
   position: relative;
   display: inline-grid;
 }
+.mat-gap {
+  width: 26px;
+}
+.mat-slot--lead {
+  margin-left: 6px;
+}
 .mat-slot__btn {
   position: relative;
-  width: 28px;
+  width: 26px;
   height: 26px;
   padding: 0;
   border-radius: 4px;
@@ -45,12 +50,17 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  opacity: 0.5;
+  opacity: 0.4;
+  filter: grayscale(1);
 }
-.mat-slot--situational .mat-slot__btn {
-  opacity: 0.32;
+/* The row being worked on shows what each unused slot is. */
+.lrow:hover .mat-slot__btn,
+.lrow--open .mat-slot__btn,
+.lrow:focus-within .mat-slot__btn {
+  opacity: 0.65;
+  filter: none;
 }
-.mat-slot__btn:hover:not(:disabled) {
+.lrow .mat-slot__btn:hover:not(:disabled) {
   opacity: 1;
   border-color: var(--gold-dim);
   background: var(--bg-3);
@@ -58,8 +68,9 @@
 .mat-slot__btn:disabled {
   cursor: default;
 }
-.mat-slot--on .mat-slot__btn {
+.lrow .mat-slot--on .mat-slot__btn {
   opacity: 1;
+  filter: none;
   border-color: var(--line-strong);
   background: var(--bg-3);
 }
