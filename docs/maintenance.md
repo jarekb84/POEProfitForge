@@ -24,9 +24,12 @@ the revisit date.
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
 | Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. A third and fourth time the same day: each the first run after files changed on disk (once `npm run lint:fix`, once only `npm version` writing package.json); each rerun passed. The trigger looks like "first run after any change", not the tests. If it recurs, look at Vitest's runner resolution, not at the tests. 2026-12-17: reproducible — a new test file fails for about a minute after it is written (History). | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
-| Wrangler, @types/react, plugin-react, fake-indexeddb, TypeScript, Biome, Vite, Playwright newer releases; TanStack Virtual, Vitest and knip past the ones taken | Newer than ours, all under 30 days old. | 2026-12-29 |
+| Wrangler, @types/react, plugin-react, fake-indexeddb, TypeScript, Biome, Vite, Playwright newer releases; TanStack Virtual, Vitest and knip past the ones taken | Newer than ours, all under 30 days old on 2026-12-22. Several have baked since (History, 2026-12-29): take them next. | 2026-12-30 |
 
 ## History
+
+- **2026-12-29, forty rings.** Dependencies looked at early: no known vulnerabilities. Baked and not taken this round: TanStack Virtual 3.14.29, Biome 2.6.9,
+  @types/react 19.3.3, knip 6.49.0, Vite 8.4.0, Vitest 5.1.2. Dead code clean.
 
 - **2026-12-28, weights from own sales.** No check due. The pricing browser test began failing one run in three: a results page and its
   mark on the item were two writes, and a row just left took back the next one's focus. Now one write, and a row only drops its own
