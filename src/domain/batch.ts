@@ -129,6 +129,8 @@ export interface Item {
    * hand (pricing/mustHaves.ts). Absent: the build's pairs, as they are now.
    */
   mustHaves?: Record<Id, MustHave[]>;
+  /** The results page last copied for it, by build (`MarketPage.id`): the market it was priced against. */
+  checked?: Record<Id, Id>;
   /** Set when the item was scrapped; cleared by un-scrapping. Never coexists with a sale. */
   scrapped?: { at: Timestamp };
   createdAt: Timestamp;

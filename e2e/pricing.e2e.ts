@@ -182,7 +182,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   // The same pairs, all there are: one scoring too little doesn't count.
   await pasteItem(page, results(4, pairs));
   await expect(asking).toHaveValue("4.5"); // a tenth under 5: of only six as good, the second-cheapest
-  await expect(open).toContainText("6 of 7 like it are as good, from 4");
+  await expect(open).toContainText("6 as good, from 4");
   await expect(open.locator(".market-plot circle")).toHaveCount(7);
   if (shot) await page.screenshot({ path: `${shot}/3-pasted.png`, fullPage: true });
   await asking.press("Enter");
@@ -235,7 +235,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await page.getByText("Best Grip").first().click();
   await expect(open).toContainText("Best Grip");
   await pasteItem(page, copied);
-  await expect(open).toContainText("1 of 8 like it are as good for less than your 18");
+  await expect(open).toContainText("1 as good under your 18");
 
   // Why each listing scores what it does: the same ones as a table, capped by price.
   await open.getByRole("button", { name: "Table" }).click();

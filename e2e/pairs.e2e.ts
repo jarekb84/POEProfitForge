@@ -181,7 +181,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   const guide = row.locator(".guide");
   // Three at 1 div score as much on life alone. The third-cheapest with both manas asks 10.
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();
-  await expect(guide).toContainText("6 of 6 like it are as good, from 4");
+  await expect(guide).toContainText("6 as good, from 4");
   const must = (name: RegExp) => guide.getByRole("button", { name });
   await expect(must(/^mana 160\+$/)).toHaveAttribute("aria-pressed", "true");
   await expect(must(/^mana 7%\+$/)).toHaveAttribute("aria-pressed", "true");
@@ -254,6 +254,14 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   await expect(must(/^rarity of items found 12%\+$/)).toHaveAttribute("aria-pressed", "true");
   // 20, 20 and 22.
   await expect(guide.getByRole("button", { name: "Ask 20 div" })).toBeVisible();
+  // And kept with it: how big that market was, and the way back to the very same search.
+  await expect(guide).toContainText("60 on the site");
+  await expect(guide).toContainText("a good number");
+  await expect(guide.getByRole("link", { name: "Open that search" })).toHaveAttribute(
+    "href",
+    narrowed ?? "",
+  );
+  if (shot) await page.screenshot({ path: `${shot}/3-compared.png`, fullPage: true });
 
   // Regeneration counts for nothing: a weight typed on its line changes the score everywhere.
   await row.getByRole("button", { name: /^Weigh 60% increased Mana Regeneration/ }).click();

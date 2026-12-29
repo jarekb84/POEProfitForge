@@ -10,7 +10,7 @@ import { decodeTradeLink } from "@/knowledge/trade-link";
 import { checkScore, searchFor } from "./check";
 import { conditionsOf } from "./conditions";
 import { statLines } from "./itemStats";
-import { needsAsked, needsOf } from "./mustHaves";
+import { needsOf, needsSearched, possibleNeeds } from "./mustHaves";
 import { type Scale, scoreItem, siteScore } from "./score";
 
 const LEVELS = "explicit.stat_1202301673";
@@ -141,20 +141,36 @@ describe("a build that pays for both manas together", () => {
     expect(plain.stats[0]?.filters.map((f) => f.value?.weight)).toEqual([1.26, 3.31, 2]);
   });
 
-  it("goes by what a search changed on the site also asked for, when the item has it", () => {
+  it("goes by the search as it ran on the site", () => {
     const own = ring([...both, rarity]);
-    const needs = needsOf(own, scale(), undefined);
-    const asked = (id: string, min?: number) =>
-      needsAsked(
+    const usual = needsOf(own, scale(), undefined);
+    const mana = { id: MANA, min: 160 };
+    const more = { id: MORE_MANA, min: 7 };
+    const rare = { id: RARITY, min: 12 };
+    type Asked = { id: string; min: number };
+    const following = (asked: Asked[], needs = usual) =>
+      needsSearched(
         own,
-        needs,
-        { stats: [{ type: "and", filters: [{ id, value: { min } }] }] },
-        new Set(),
+        { needs, search: searchFor(own, scale(), needs).query, build: scale() },
+        { stats: [{ type: "and", filters: asked.map(({ id, min }) => ({ id, value: { min } })) }] },
       );
-    expect(asked(RARITY, 12)?.at(-1)).toEqual({ id: RARITY, min: 12 });
-    expect(asked(RARITY)?.at(-1)).toEqual({ id: RARITY, min: 0 });
-    expect(asked(RARITY, 18)).toBeUndefined(); // it has 16
-    expect(asked(LEVELS)).toBeUndefined();
-    expect(asked(MANA, 150)).toBeUndefined(); // compared by already
+    expect(following([mana, more])).toBeUndefined(); // compared by already
+    expect(following([mana, more, rare])).toEqual([mana, more, rare]); // added there
+    expect(following([{ id: MANA, min: 150 }, more])).toEqual([{ id: MANA, min: 150 }, more]); // loosened
+    const chosen = needsOf(own, scale(), [mana, more, rare]);
+    expect(following([mana, more], chosen)).toEqual([mana, more]); // taken out
+    // Another item's page: it asks for more than this one has, or for none of its pair.
+    expect(following([mana, more, { id: RARITY, min: 18 }])).toBeUndefined();
+    expect(following([rare])).toEqual([mana, more, rare]);
+  });
+
+  it("offers one total for the elements, and none when it is hardly any", () => {
+    const offered = (lines: string[]) =>
+      possibleNeeds(ring(lines), scale(), []).map((n) => [n.id, n.min]);
+    const TOTAL = "pseudo.pseudo_total_elemental_resistance";
+    expect(offered(["+30% to Lightning Resistance", "+20% to Cold Resistance"])).toEqual([
+      [TOTAL, 40],
+    ]);
+    expect(offered(["+9% to Lightning Resistance"])).toEqual([]);
   });
 });

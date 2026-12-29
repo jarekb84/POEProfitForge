@@ -16,6 +16,7 @@ import {
 } from "@/domain/trade-query";
 import { statName, weightName } from "@/knowledge/trade-describe";
 import type { StatLine } from "./itemStats";
+import { matchesOf } from "./marketSize";
 import { linesMatch } from "./match";
 import type { Need } from "./mustHaves";
 import { siteScore, weightGroup } from "./score";
@@ -39,8 +40,10 @@ export interface Asker {
 }
 
 /** The page shows everything like it that is for sale. */
-export const isWhole = (p: MarketPage): boolean =>
-  !p.capped && p.total !== undefined && p.total <= p.listings.length;
+export function isWhole(p: MarketPage): boolean {
+  const { count, orMore } = matchesOf(p);
+  return !p.capped && !orMore && p.total !== undefined && count <= p.listings.length;
+}
 
 const plain = (query: TradeQuery): TradeStatGroup[] =>
   activeGroups(query).filter((g) => !g.type.startsWith("weight"));

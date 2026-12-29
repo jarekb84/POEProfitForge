@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Profit Forge: trade results
 // @namespace    profit-forge
-// @version      1.1.0
+// @version      1.2.0
 // @description  A button that copies the trade results, or your sales, already loaded on the page, for Profit Forge.
 // @match        https://www.pathofexile.com/trade2/*
 // @grant        none
@@ -53,14 +53,16 @@
 
   const readPage = () => {
     const rows = [...document.querySelectorAll(".row[data-id]")];
-    // "Showing 100 results (2287 matched)", or "Showing 16 results"
-    const count = /Showing ([\d,]+) results?(?: \(([\d,]+) matched\))?/.exec(textOf(document.body));
+    // "Showing 100 results (2287 matched)", "Showing 16 results": passed on as worded, the app reads it.
+    const shown = /Showing [\d,]+\+? results?(?: \([^)]*\))?/.exec(textOf(document.body))?.[0];
+    const count = /([\d,]+)\D*$/.exec(shown ?? "");
     return {
       profitForge: "trade-page",
       // /trade2/search/poe2/<league>/<search>
       league: decodeURIComponent(location.pathname.split("/")[4] ?? "") || undefined,
       url: location.origin + location.pathname,
-      total: count ? numberIn(count[2] ?? count[1]) : undefined,
+      shown,
+      total: count ? numberIn(count[1]) : undefined,
       byPrice: rows[0]?.querySelector(".sorted-asc")?.dataset.field === "price",
       listings: rows.map(readListing),
     };

@@ -5,7 +5,12 @@
  * is checked.
  */
 import { type Fields, fields, list, num, str } from "../json-fields";
-import type { ListedModifier, TradeListing, TradeResults } from "./trade-results";
+import {
+  type ListedModifier,
+  readCount,
+  type TradeListing,
+  type TradeResults,
+} from "./trade-results";
 import type { ModifierKind } from "./types";
 
 const MARK = '"profitForge":"trade-page"';
@@ -33,6 +38,8 @@ export function parseTradePage(text: string): TradeResults {
   }
   return {
     total: num(page.total),
+    // The page's own words, since script 1.2.0: they say more than the number.
+    ...readCount(str(page.shown) ?? ""),
     league: str(page.league),
     url: str(page.url),
     byPrice: typeof page.byPrice === "boolean" ? page.byPrice : undefined,

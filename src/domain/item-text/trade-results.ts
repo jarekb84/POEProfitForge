@@ -37,6 +37,8 @@ export interface TradeListing {
 export interface TradeResults {
   /** How many the search matched, loaded on the page or not. */
   total?: number;
+  /** The site only said there are at least that many. */
+  atLeast?: boolean;
   /** Known from the page's address, so only from the script. */
   league?: string;
   /** The page's address, which carries its search: only from the script. */
@@ -51,10 +53,21 @@ const LISTED = /^\S.* listed (.+)$/;
 /** "17×divineDivine Orb": the amount, the icon's alt text when it is copied along, the currency's name. */
 const PRICE = /^([\d.,]+)\s*×\s*[a-z0-9-]*\s*([A-Z].*)$/;
 const SUM = /^Sum: (-?[\d.,]+)$/;
-/** "Showing 16 results", or "Showing 100 results (2287 matched)": the second is the whole search. */
-const TOTAL = /^Showing ([\d,]+) results?(?: \(([\d,]+) matched\))?$/;
+/** "Showing 16 results", "Showing 100 results (2287 matched)", "… (10,000+ matched)". */
+const COUNT = /^Showing ([\d,]+)\+? results?(?: \((.*)\))?$/;
+/** What the site shows at first of a longer list: exactly this many and no word of the rest may be cut off. */
+export const PAGE_SIZES: readonly number[] = [50, 100];
 
 const numberOf = (text: string) => Number(text.replace(/,/g, ""));
+
+/** The page's own count of what its search matched. */
+export function readCount(line: string): Pick<TradeResults, "total" | "atLeast"> | undefined {
+  const [, shown, rest] = COUNT.exec(line) ?? [];
+  if (!shown) return undefined;
+  const matched = /[\d,]*\d/.exec(rest ?? "")?.[0];
+  if (matched) return { total: numberOf(matched), atLeast: /\+|over|more|least/i.test(rest ?? "") };
+  return { total: numberOf(shown), atLeast: PAGE_SIZES.includes(numberOf(shown)) };
+}
 
 /** Quick check for paste handlers: the page script's data, or a listing's price and its "listed … ago". */
 export function looksLikeTradeResults(text: string): boolean {
@@ -65,15 +78,14 @@ export function looksLikeTradeResults(text: string): boolean {
 export function parseTradeResults(text: string): TradeResults {
   if (looksLikeTradePage(text)) return parseTradePage(text);
   const listings: TradeListing[] = [];
-  let total: number | undefined;
+  let count: ReturnType<typeof readCount>;
   let block: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
-    const shown = TOTAL.exec(line);
-    const count = shown?.[2] ?? shown?.[1];
-    if (count) {
+    const counted = readCount(line);
+    if (counted) {
       // Everything above it is the page's own header.
-      total = numberOf(count);
+      count = counted;
       block = [];
       continue;
     }
@@ -87,7 +99,7 @@ export function parseTradeResults(text: string): TradeResults {
     if (listing) listings.push(listing);
     block = [];
   }
-  return { total, listings };
+  return { ...count, listings };
 }
 
 function readListing(lines: string[], listed: string): TradeListing | undefined {

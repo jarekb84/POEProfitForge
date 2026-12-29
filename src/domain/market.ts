@@ -40,6 +40,8 @@ export interface MarketPage {
   league: string;
   /** How many the search matched; the page has only the first of them. */
   total?: number;
+  /** The site only said there are at least that many. Absent before 1.22. */
+  atLeast?: boolean;
   /** The least sum the search asked for, by the build's link. Absent on older pages. */
   asked?: number;
   /** The least armour, evasion or energy shield it asked for. */

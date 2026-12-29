@@ -71,13 +71,22 @@ export function possibleNeeds(item: ParsedItem, scale: Scale, inForce: readonly 
     .filter((own) => scoreParts(own, scale).length === 0)
     .flatMap((own) => own.map((l) => l.ref));
   const out = new Map(inForce.map((n) => [n.id, n]));
-  for (const ref of [...counted, ...others]) {
-    const id = siteId(ref, scale);
+  const offer = (id: string | undefined, least = 0) => {
     const [need] = id && !out.has(id) ? needOf(lines, { id }) : [];
-    if (need) out.set(need.id, need);
-  }
+    if (need && need.value >= least) out.set(need.id, need);
+  };
+  for (const ref of counted) offer(siteId(ref, scale));
+  // Buyers fix their resistances with any element: the total is what they search by, once it is worth having.
+  if (others.some(isElemental)) offer(ELEMENTAL, LEAST_ELEMENTAL);
+  for (const ref of others) if (!isElemental(ref)) offer(siteId(ref, scale));
   return [...out.values()];
 }
+
+const ELEMENTAL = "pseudo.pseudo_total_elemental_resistance";
+const isElemental = (ref: string): boolean =>
+  (statValue([{ ref, text: "", kind: "explicit", value: 1 }], ELEMENTAL) ?? 0) > 0;
+/** Under one middling roll in all, nobody buys it for that. */
+const LEAST_ELEMENTAL = 20;
 
 export function meets(lines: StatLine[], needs: readonly Need[]): boolean {
   return needs.every((n) => {
@@ -87,26 +96,37 @@ export function meets(lines: StatLine[], needs: readonly Need[]): boolean {
 }
 
 /**
- * `needs` with what a search changed on the site asks for on top, when the
- * item has it: comparing goes by what the user just looked at. Undefined
- * when there is nothing to add.
+ * What a search as it ran on the site asks for, to compare the item by the
+ * same: a filter added, dropped or loosened there counts here too. The
+ * build's pairs stay: a page without them is most likely another item's.
+ * Undefined when that is what it is compared by already, or when the search
+ * asks for something the item hasn't got, so wasn't made for it.
  */
-export function needsAsked(
+export function needsSearched(
   item: ParsedItem,
-  needs: readonly Need[],
+  { needs, search, build }: { needs: readonly Need[]; search: TradeQuery; build: Scale },
   query: TradeQuery,
-  /** Asked for by every check of this build, whether the item has it or not. */
-  always: ReadonlySet<string>,
 ): MustHave[] | undefined {
+  const asks = (q: TradeQuery) =>
+    activeGroups(q)
+      .filter((g) => g.type === "and")
+      .flatMap((g) => g.filters);
+  // Asked for by every check of this build, whether the item has it or not.
+  const always = new Set(asks(search).map((f) => f.id));
+  for (const n of needs) always.delete(n.id);
+  const asked = asks(query)
+    .filter((f) => !always.has(f.id))
+    .map((f) => ({ id: f.id, min: f.value?.min ?? 0 }));
   const lines = statLines(item);
-  const extra = activeGroups(query)
-    .filter((g) => g.type === "and")
-    .flatMap((g) => g.filters)
-    .filter((f) => !always.has(f.id) && !needs.some((n) => n.id === f.id))
-    .map((f): MustHave & { min: number } => ({ id: f.id, min: f.value?.min ?? 0 }))
-    .filter(({ id, min }) => {
-      const value = statValue(lines, id) ?? 0;
-      return value > 0 && value >= min;
-    });
-  return extra.length > 0 ? [...needs.map(({ id, min }) => ({ id, min })), ...extra] : undefined;
+  const has = ({ id, min }: { id: string; min: number }) => {
+    const value = statValue(lines, id) ?? 0;
+    return value > 0 && value >= min;
+  };
+  if (!asked.every(has)) return undefined;
+  const pairs = needsOf(item, build, undefined).filter((n) => !asked.some((a) => a.id === n.id));
+  const next = [...pairs.map(({ id, min }) => ({ id, min })), ...asked];
+  const same =
+    next.length === needs.length &&
+    next.every((a) => needs.some((n) => n.id === a.id && n.min === a.min));
+  return same ? undefined : next;
 }

@@ -1,6 +1,7 @@
 // One build's line in the price guide: the item's score for it, what to ask, and the check that finds out.
 import { useEffect, useRef, useState } from "react";
 import { DIVINE, type Money } from "@/domain/money";
+import type { TradeQuery } from "@/domain/trade-query";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { encodeTradeLink } from "@/knowledge/trade-link";
 import { IconExternal } from "@/ui/icons";
@@ -30,7 +31,7 @@ export function BuildLine({
   onUse: (price: Money) => void;
 }) {
   const { build, score, parts, suggestion, check } = guide;
-  const url = useCheckUrl(guide);
+  const url = useTradeUrl(guide.build.weights.url, guide.search);
   // Nothing to suggest: Enter opens the check, once its link is ready.
   const checkLink = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -88,17 +89,18 @@ export function BuildLine({
   );
 }
 
-/** The build's search at this item's score; ready a moment after the row opens. */
-function useCheckUrl({ build: { weights }, search }: BuildGuide): string | undefined {
+/** `linkUrl` with `search` written into it; ready a moment after the row opens. */
+export function useTradeUrl(linkUrl: string, search: TradeQuery | undefined): string | undefined {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let live = true;
-    void encodeTradeLink(weights.url, search).then((u) => {
-      if (live) setUrl(u);
-    });
+    if (search)
+      void encodeTradeLink(linkUrl, search).then((u) => {
+        if (live) setUrl(u);
+      });
     return () => {
       live = false;
     };
-  }, [weights.url, search]);
-  return url;
+  }, [linkUrl, search]);
+  return search && url;
 }

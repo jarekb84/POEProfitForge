@@ -35,7 +35,15 @@ describe("trade results copied as text", () => {
   });
 
   it("reads how many matched, not how many the page would show", () => {
-    expect(parseTradeResults("Showing 100 results (2,287 matched)").total).toBe(2287);
+    const count = (line: string) => {
+      const { total, atLeast } = parseTradeResults(line);
+      return [total, atLeast];
+    };
+    expect(count("Showing 100 results (2,287 matched)")).toEqual([2287, false]);
+    expect(count("Showing 16 results")).toEqual([16, false]);
+    // Cut off, whatever the words: never taken for all there are.
+    expect(count("Showing 100 results (10,000+ matched)")).toEqual([10000, true]);
+    expect(count("Showing 50 results")).toEqual([50, true]);
   });
 
   it("tells a results page from an item copied in-game", () => {

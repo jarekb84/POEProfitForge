@@ -29,7 +29,15 @@ export interface PageQuery {
 
 export type PageContent = Pick<
   MarketPage,
-  "query" | "league" | "total" | "asked" | "defences" | "cheapest" | "capped" | "listings"
+  | "query"
+  | "league"
+  | "total"
+  | "atLeast"
+  | "asked"
+  | "defences"
+  | "cheapest"
+  | "capped"
+  | "listings"
 >;
 
 export function readPage(
@@ -69,12 +77,13 @@ export function readPage(
       query: sumsAgree(listings, search) ? search : undefined,
       league,
       total,
+      atLeast: results.atLeast,
       // Without its search: the check's own score, unless what it shows starts well above that.
       asked: !query && least > asked * 1.1 ? least : asked,
       defences: defencesIn(search),
       cheapest:
         budget?.min === undefined &&
-        (results.byPrice === true || inOrder || total <= listings.length),
+        (results.byPrice === true || inOrder || (!results.atLeast && total <= listings.length)),
       capped: budget?.max !== undefined || undefined,
       listings,
     },

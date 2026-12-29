@@ -58,7 +58,8 @@ export function PricingStage({
   const [openId, setOpenId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
   const [reveal, setReveal] = useState<string>();
-  const clearFocus = useCallback(() => setFocusId(undefined), []);
+  // Only its own request: a row just left may report late, and the next one still needs the cursor.
+  const clearFocus = (id: string) => setFocusId((now) => (now === id ? undefined : now));
   const open = useCallback((id: string | undefined) => {
     setOpenId(id);
     setFocusId(id);
@@ -135,7 +136,7 @@ export function PricingStage({
             open={openId === r.item.id}
             onToggle={() => (openId === r.item.id ? setOpenId(undefined) : open(r.item.id))}
             focus={focusId === r.item.id}
-            onFocused={clearFocus}
+            onFocused={() => clearFocus(r.item.id)}
             onPriced={() => next(r.item.id)}
           />
         )}

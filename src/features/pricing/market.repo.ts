@@ -2,14 +2,33 @@
 import { newId, now } from "@/db/ids";
 import { NO_QUERY, sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
-import type { MarketPage } from "@/domain/market";
+import type { MarketPage, MustHave } from "@/domain/market";
 
 /** Days of pages a price is read off (fresh or as the last word). */
 export const PRICING_DAYS = 7;
 
-export async function addMarketPage(page: Omit<MarketPage, "id" | "at">): Promise<string> {
+/**
+ * Keeps a page copied for an item, and on the item that this is its market:
+ * `mustHaves` when the page's search asked for something else than it was
+ * compared by. One write, so the row never shows one without the other.
+ */
+export async function keepCheckedPage(
+  page: Omit<MarketPage, "id" | "at">,
+  itemId: string,
+  mustHaves: MustHave[] | undefined,
+): Promise<string> {
   const id = newId();
-  await db.marketPages.add({ ...page, id, at: now() });
+  const { buildId } = page;
+  await db.transaction("rw", db.marketPages, db.items, async () => {
+    await db.marketPages.add({ ...page, id, at: now() });
+    const item = await db.items.get(itemId);
+    if (!item) return;
+    await db.items.update(itemId, {
+      checked: { ...item.checked, [buildId]: id },
+      ...(mustHaves && { mustHaves: { ...item.mustHaves, [buildId]: mustHaves } }),
+      updatedAt: now(),
+    });
+  });
   return id;
 }
 
@@ -28,6 +47,13 @@ const pagesSince = sharedLiveQueryFamily(async (key): Promise<MarketPage[]> => {
   );
   return pages.flat();
 });
+
+const pageById = sharedLiveQueryFamily((id) => db.marketPages.get(id));
+
+/** One page, however old; undefined when it was taken back. */
+export function useMarketPage(id: string | undefined): MarketPage | undefined {
+  return useSharedQuery(id ? pageById(id) : NO_QUERY);
+}
 
 /** The pages read for these builds in the last `days`. */
 export function useMarketPages(

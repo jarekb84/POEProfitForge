@@ -3,14 +3,13 @@ import type { Item } from "@/domain/batch";
 import type { Craft } from "@/domain/craft";
 import { looksLikeTradeResults, parseTradeResults } from "@/domain/item-text/trade-results";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { setMustHaves } from "@/features/items/item.repo";
 import { decodeTradeLink } from "@/knowledge/trade-link";
 import { usePagePaste } from "@/ui/paste";
 import { useGuarded, useToast } from "@/ui/toast";
 import { aimCheck, checkFor } from "./checkTarget";
 import { statLines } from "./itemStats";
-import { addMarketPage } from "./market.repo";
-import { needsAsked } from "./mustHaves";
+import { keepCheckedPage } from "./market.repo";
+import { needsSearched } from "./mustHaves";
 import { readPage } from "./readPage";
 import { siteScore } from "./score";
 import type { BuildGuide, PriceGuide } from "./usePriceGuide";
@@ -56,15 +55,10 @@ export function useMarketPaste({
         toast.warn(
           `The site scores this item ${mine.sum}, the app ${site}. The suggestion may be off for it.`,
         );
-      // Something added to the search on the site: compare by it too, or the page would answer another question.
-      const always = new Set(
-        b.search.stats
-          .filter((g) => !g.type.startsWith("weight"))
-          .flatMap((g) => g.filters.map((f) => f.id)),
-      );
-      const asked = query && needsAsked(parsed, b.needs, query, always);
-      if (asked) await setMustHaves(item.id, b.build.id, asked);
-      const id = await addMarketPage({ ...page, craftId: craft.id, buildId: b.build.id });
+      // The search as it ran on the site is what the item is compared by, filters changed there included.
+      const asked = query && needsSearched(parsed, b, query);
+      const kept = { ...page, craftId: craft.id, buildId: b.build.id };
+      const id = await keepCheckedPage(kept, item.id, asked);
       onRead(id);
       if (!page.query)
         toast.warn(

@@ -20,9 +20,9 @@ export function MarketLine({ guide: { score, needs, view } }: { guide: BuildGuid
           ),
         ].join("\n")}
       >
-        {view.at ? "market" : "was"} <MoneyText divine={reading.divine} /> for {checkScore(score)}+
-        · {relativeTime(reading.page.at)}
-        {!view.at && ", check again"}
+        {view.at ? "others as good ask" : "others as good asked"}{" "}
+        <MoneyText divine={reading.divine} />, seen {relativeTime(reading.page.at)}
+        {!view.at && ": check again"}
       </span>
     );
   if (view.over)
@@ -31,8 +31,9 @@ export function MarketLine({ guide: { score, needs, view } }: { guide: BuildGuid
         className="lrow__meta"
         title="Load more results on the trade page and copy it again, or check for a higher sum"
       >
-        {view.over.found || "none"} of those up to <MoneyText divine={view.over.divine} />{" "}
-        {view.over.found === 1 ? "is" : "are"} as good: too few to price it
+        {view.over.found === 0 ? "none" : `only ${view.over.found}`} of the copied ones{" "}
+        {view.over.found === 1 ? "is" : "are"} as good, up to{" "}
+        <MoneyText divine={view.over.divine} />: scroll for more there, copy again
       </span>
     );
   if (score <= 0) return null;

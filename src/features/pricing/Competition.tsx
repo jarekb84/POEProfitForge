@@ -50,16 +50,16 @@ export function Competition({
   return (
     <div>
       <div className="guide__build">
-        <span className="guide__name subtle">For sale</span>
+        <span className="guide__name subtle">Rivals</span>
         <span
           className={ask !== undefined && better.length >= 3 ? "warn" : "subtle"}
-          title={`Of ${all.length} seen, ${alike.length} have what it must; as good is scoring ${guide.score} or more`}
+          title={`Of ${all.length} copied in the last day, ${alike.length} have the must-haves. As good: scoring ${guide.score} or more.`}
         >
-          {better.length} of {alike.length} like it are as good
+          {better.length || "none"} as good
           {ask !== undefined && (
             <>
               {" "}
-              for less than your <MoneyText divine={ask} />
+              under your <MoneyText divine={ask} />
             </>
           )}
           {better.length > 0 && (
@@ -73,9 +73,12 @@ export function Competition({
             className="subtle"
             title="They have what it must and score up to a tenth less. Much cheaper ones are what a buyer weighs yours against."
           >
-            · {nearly.length} a little weaker, from <MoneyText divine={cheapest(nearly)} />
+            · {nearly.length} a little worse, from <MoneyText divine={cheapest(nearly)} />
           </span>
         )}
+        <span className="lrow__meta">
+          of {alike.length} {needs.length > 0 ? "with its must-haves" : "copied"}
+        </span>
         {(["plot", "table"] as const).map((v) => (
           <button
             key={v}
