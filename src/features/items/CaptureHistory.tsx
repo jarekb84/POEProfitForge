@@ -16,7 +16,8 @@ import { ConfirmButton } from "@/ui/inputs";
 import { AffixTag, SlotPill } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
 import { diffCatalyst, diffModifiers, onlyQualityChanged, rollDirection } from "./diff";
-import { ItemDetail, kindStyle, lineSlot } from "./ItemView";
+import { ItemDetail } from "./ItemDetail";
+import { kindStyle, lineSlot } from "./ItemView";
 import { CreditCells, EmptyCells, PointCells, RollCell } from "./ModCells";
 
 /**

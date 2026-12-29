@@ -21,7 +21,7 @@ import { CaptureHistory } from "./CaptureHistory";
 import { ExpectedPriceField } from "./ExpectedPriceField";
 import { currentExpected } from "./expected";
 import { ItemCostLine } from "./ItemCost";
-import { ItemDetail } from "./ItemView";
+import { ItemDetail } from "./ItemDetail";
 import { removeCapture, scrapItem, setExpectedPrice } from "./item.repo";
 import { MaterialsApplied } from "./MaterialsApplied";
 import { PriceCell } from "./PriceCell";
