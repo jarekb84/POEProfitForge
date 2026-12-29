@@ -28,6 +28,10 @@ the revisit date.
 
 ## History
 
+- **2026-12-28, weights from own sales.** No check due. The pricing browser test began failing one run in three: a results page and its
+  mark on the item were two writes, and a row just left took back the next one's focus. Now one write, and a row only drops its own
+  request. 24 repeats passed, as on the version before (`npx playwright test pricing --repeat-each=24 --workers=6`).
+
 - **2026-12-28, evidence like with like.** No check due. `npm version` changed the lock file, Vite rebuilt its dependency cache mid-run,
   and every browser test failed on "Invalid hook call" (two copies of React). Deleting `node_modules/.vite/deps` and running one test
   first fixed it. Vitest's load failure came back twice in the same minutes and passed after.

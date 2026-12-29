@@ -59,5 +59,5 @@ suffix is lost a third of the time.
 
 ## Not built
 
-- **Weights fitted in the app** from own sales. Offered.
+- **Weights fitted in the app** from own sales. Built in 1.22.0 ([weights-from-own-sales](weights-from-own-sales.md)).
 - **Price cuts made on the site** aren't recorded here, so "how long at this price" is unknown for 17 of the 26 sales.
