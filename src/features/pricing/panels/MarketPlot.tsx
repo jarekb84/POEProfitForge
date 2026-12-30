@@ -1,8 +1,8 @@
 // Listings as dots: score across, price up (each step a multiple); an item's own score and ask as lines, own sales in green.
 import { useRef, useState } from "react";
 import { useWidth } from "@/ui/useWidth";
+import type { Offer } from "../offers";
 import { ListingTip } from "./ListingTip";
-import type { Offer } from "./offers";
 
 const HEIGHT = 210;
 const PAD = { top: 16, right: 12, bottom: 24, left: 40 };

@@ -1,3 +1,4 @@
+// The shared pieces pages are built of: headings, panels, rows, pills.
 import type { CSSProperties, ReactNode } from "react";
 import { type CurrencyName, currencyAbbrev } from "@/domain/money";
 import { LensBadge } from "@/features/league/LeagueLens";

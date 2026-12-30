@@ -1,3 +1,4 @@
+// Reference links as chips, added and edited in place; for a craft, a build or a variant.
 import { type KeyboardEvent, useState } from "react";
 import type { LinkKind, RefLink } from "@/domain/craft";
 import type { BaseLinks } from "@/features/builds/bound";

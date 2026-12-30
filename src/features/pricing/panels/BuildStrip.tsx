@@ -1,5 +1,5 @@
 // Which build the weights beside the modifiers are for, over their columns: one cell each, a click to change. Only when there are several.
-import type { BuildGuide } from "./usePriceGuide";
+import type { BuildGuide } from "../usePriceGuide";
 
 export function BuildStrip({
   builds,

@@ -1,3 +1,4 @@
+// One craft: its heading, links and notes, over the tabs that hold the rest.
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";

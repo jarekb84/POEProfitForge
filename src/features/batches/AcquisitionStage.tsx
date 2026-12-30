@@ -1,3 +1,4 @@
+// A batch's first stage: buying its bases, by paste, price and Enter.
 import { useCallback, useState } from "react";
 import type { Batch, Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";

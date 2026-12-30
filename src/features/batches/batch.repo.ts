@@ -1,3 +1,4 @@
+// Batches: starting one, its variant and stage, removing it with its items.
 import { useLiveQuery } from "dexie-react-hooks";
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";

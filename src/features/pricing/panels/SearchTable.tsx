@@ -7,13 +7,13 @@ import { describeSearch } from "@/knowledge/trade-describe";
 import { IconExternal } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { relativeTime } from "@/ui/time";
-import type { Gap } from "./coverage";
-import { type MarketSize, matchesOf, sizeOf } from "./marketSize";
-import { FRESH_MS } from "./marketView";
-import { leastText } from "./mustHaves";
-import { askedFrom, type SearchRow, searchLabels } from "./searches";
-import type { ItemPricing } from "./useItemPricing";
-import { useTradeUrl } from "./useTradeUrl";
+import type { Gap } from "../coverage";
+import { type MarketSize, matchesOf, sizeOf } from "../marketSize";
+import { FRESH_MS } from "../marketView";
+import { leastText } from "../mustHaves";
+import { askedFrom, type SearchRow, searchLabels } from "../searches";
+import type { ItemPricing } from "../useItemPricing";
+import { useTradeUrl } from "../useTradeUrl";
 
 const SAYS: Record<MarketSize, { word?: string; why: string }> = {
   narrow: {

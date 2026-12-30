@@ -1,3 +1,4 @@
+// A batch's crafting stage: materials onto items, results pasted back, by one item or in bulk.
 import { useCallback, useMemo, useState } from "react";
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";

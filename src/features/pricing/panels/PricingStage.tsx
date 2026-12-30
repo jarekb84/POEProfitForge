@@ -11,9 +11,9 @@ import { SETTING_KEYS, setSetting, useSetting } from "@/features/settings/settin
 import { useKnowledge } from "@/knowledge/ready";
 import { Empty, Panel } from "@/ui/primitives";
 import { VirtualList } from "@/ui/VirtualList";
+import { useBuildMarkets, useOwnForSale } from "../useBuildMarkets";
+import { type BuildGuide, buildGuides } from "../usePriceGuide";
 import { PricingRow } from "./PricingRow";
-import { useBuildMarkets, useOwnForSale } from "./useBuildMarkets";
-import { type BuildGuide, buildGuides } from "./usePriceGuide";
 
 const itemKey = (r: PricedRow) => r.item.id;
 

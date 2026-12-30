@@ -1,3 +1,4 @@
+// An item's story: the base, then what each paste changed.
 import { type ReactNode, useState } from "react";
 import type { Item, ResultCapture } from "@/domain/batch";
 import type { GradeMatch, GradeResult } from "@/domain/grade";

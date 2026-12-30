@@ -1,3 +1,4 @@
+// A variant at rest: its plan as icons, its base searches, cost, and Start batch.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Batch } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";

@@ -1,3 +1,4 @@
+// Paste caught anywhere on the page, without a click into a field.
 import { type ReactNode, useEffect, useRef } from "react";
 import { looksLikeItemText } from "@/domain/item-text/parse";
 

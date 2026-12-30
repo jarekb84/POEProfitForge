@@ -5,10 +5,10 @@ import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { SETTING_KEYS, setSetting, useLeague, useSetting } from "@/features/settings/settings.repo";
 import { MoneyText } from "@/ui/money";
 import { shortDate, stalenessClass } from "@/ui/time";
-import { bucketsOf } from "./buckets";
-import type { WeightedBuild } from "./score";
-import { useBuildMarkets } from "./useBuildMarkets";
-import { useOwnSales } from "./useOwnSales";
+import { bucketsOf } from "../buckets";
+import type { WeightedBuild } from "../score";
+import { useBuildMarkets } from "../useBuildMarkets";
+import { useOwnSales } from "../useOwnSales";
 
 /** Days of pages the bands are read off: older asks are another market. */
 const BUCKET_DAYS = 3;

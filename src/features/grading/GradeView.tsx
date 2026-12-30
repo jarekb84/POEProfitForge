@@ -1,3 +1,4 @@
+// A grade shown: as a pill, as a column's figure, and explained modifier by modifier.
 import { useState } from "react";
 import { EFFECTIVE_CLASSES } from "@/domain/craft";
 import type { GradeMatch, GradeResult } from "@/domain/grade";

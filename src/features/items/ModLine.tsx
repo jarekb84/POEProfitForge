@@ -4,7 +4,7 @@ import type { GradeResult } from "@/domain/grade";
 import { type ParsedModifier, scaledValuesText } from "@/domain/item-text/types";
 import { ClassMark, ClassPicker } from "@/features/grading/ClassPicker";
 import { rollPosition } from "@/features/grading/grade";
-import { MustHaveChips, type MustHaves } from "@/features/pricing/MustHaveChips";
+import { MustHaveChips, type MustHaves } from "@/features/pricing/panels/MustHaveChips";
 import { type ItemPoints, worthShowing } from "@/features/pricing/points";
 import type { WeightedBuild } from "@/features/pricing/score";
 import { PremiumMark } from "@/features/worth/PremiumMark";

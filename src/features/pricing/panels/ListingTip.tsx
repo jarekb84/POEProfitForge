@@ -2,7 +2,7 @@
 import type { ListedModifier } from "@/domain/item-text/trade-results";
 import { MoneyText } from "@/ui/money";
 import { durationText } from "@/ui/time";
-import type { Offer } from "./offers";
+import type { Offer } from "../offers";
 
 /** The implicit, prefixes, suffixes, then what the page didn't place; each as the site had them. */
 const ORDER = ["implicit", "P", "S"];

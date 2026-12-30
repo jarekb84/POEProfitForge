@@ -7,7 +7,7 @@ import { ItemTitle } from "@/features/items/ItemView";
 import { OutcomePill } from "@/features/items/OutcomePill";
 import { MoneyText } from "@/ui/money";
 import { ListRow, Pill } from "@/ui/primitives";
-import { type BuildGuide, leadOf } from "./usePriceGuide";
+import { type BuildGuide, leadOf } from "../usePriceGuide";
 
 export function PricingRow({
   item,

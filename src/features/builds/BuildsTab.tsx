@@ -1,11 +1,12 @@
+// A craft's Builds tab: its trade searches, then whether it still makes money at today's prices.
 import { useMemo } from "react";
 import type { Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";
 import { MaterialPrices } from "@/features/prices/PriceStrip";
 import { useLatestSnapshot, useSnapshotLeagues } from "@/features/prices/snapshot.repo";
-import { CapturedMarket } from "@/features/pricing/CapturedMarket";
+import { CapturedMarket } from "@/features/pricing/panels/CapturedMarket";
+import { BucketCount } from "@/features/pricing/panels/ScoreBuckets";
 import { isWeighted } from "@/features/pricing/points";
-import { BucketCount } from "@/features/pricing/ScoreBuckets";
 import { Empty, Panel } from "@/ui/primitives";
 import { SearchesPanel } from "./SearchesPanel";
 import { SpreadCard } from "./SpreadCard";

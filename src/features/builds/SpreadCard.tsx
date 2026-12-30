@@ -1,8 +1,8 @@
 // One variant's "still profitable?" card: its cost now (left) against its searches, by build (right).
 import { href } from "@/app/router";
 import type { Craft } from "@/domain/craft";
+import { ScoreBuckets } from "@/features/pricing/panels/ScoreBuckets";
 import { isWeighted } from "@/features/pricing/points";
-import { ScoreBuckets } from "@/features/pricing/ScoreBuckets";
 import { HitChanceInput, HitTarget, SimulationButtons } from "@/features/variants/HitEstimate";
 import { hitSentence } from "@/features/variants/projectedCost";
 import { BuildPill } from "@/features/variants/VariantCard";

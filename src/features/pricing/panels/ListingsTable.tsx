@@ -6,9 +6,9 @@ import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { durationText } from "@/ui/time";
 import { useOpenRows, VirtualList } from "@/ui/VirtualList";
+import type { Offer } from "../offers";
+import { roundPoints } from "../score";
 import { ListedLines, ListingTip } from "./ListingTip";
-import type { Offer } from "./offers";
-import { roundPoints } from "./score";
 
 const COLUMNS = 6;
 /** Named in the row; the rest are in the detail. */

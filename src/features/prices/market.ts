@@ -1,3 +1,4 @@
+// Pulling current prices into a snapshot, when asked or when the last one is old.
 import { useCallback, useState } from "react";
 import type { CurrencyName, Rates } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";

@@ -9,7 +9,7 @@ import { ItemTitle } from "@/features/items/ItemView";
 import { unscrapItem } from "@/features/items/item.repo";
 import { OutcomePill, TimeToSell } from "@/features/items/OutcomePill";
 import { undoSale } from "@/features/items/sale.repo";
-import { ScorePill } from "@/features/pricing/ScorePill";
+import { ScorePill } from "@/features/pricing/panels/ScorePill";
 import { listedAt } from "@/features/summary/profit";
 import { SpeedHint } from "@/features/summary/SpeedHint";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";

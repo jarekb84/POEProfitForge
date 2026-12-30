@@ -9,7 +9,7 @@ import { useItemsInBatch } from "@/features/items/item.repo";
 import { useLeagueView } from "@/features/league/lens";
 import { batchSections, planQuantities } from "@/features/prices/conversion";
 import { type ToolboxPage, useToolboxPage } from "@/features/prices/toolboxPage";
-import { PricingStage } from "@/features/pricing/PricingStage";
+import { PricingStage } from "@/features/pricing/panels/PricingStage";
 import { summarize } from "@/features/summary/profit";
 import { useAllVariants, useVariant } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";

@@ -9,9 +9,9 @@ import { IconExternal, IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { shortDate } from "@/ui/time";
 import { useGuarded, useToast } from "@/ui/toast";
-import { conditionsOf } from "./conditions";
-import { weightGroup } from "./score";
-import { patchBuildWeights, removeBuildWeights, setBuildWeights } from "./weights.repo";
+import { conditionsOf } from "../conditions";
+import { weightGroup } from "../score";
+import { patchBuildWeights, removeBuildWeights, setBuildWeights } from "../weights.repo";
 
 const PROBLEMS = {
   unreadable:

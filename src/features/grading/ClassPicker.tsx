@@ -1,3 +1,4 @@
+// A modifier's class (premium, good, filler, trash) as a letter, and the picker that sets it.
 import type { EffectiveClass, ModifierClass } from "@/domain/craft";
 import { MODIFIER_CLASSES } from "@/domain/craft";
 import type { GradeMatch } from "@/domain/grade";

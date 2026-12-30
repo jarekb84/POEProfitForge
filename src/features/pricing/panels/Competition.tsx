@@ -2,11 +2,18 @@
 import { useMemo, useState } from "react";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { MoneyText } from "@/ui/money";
+import { meets } from "../mustHaves";
+import {
+  asGood,
+  betterForLess,
+  competing,
+  listingLines,
+  nearlyAsGood,
+  type Offer,
+} from "../offers";
+import type { BuildGuide } from "../usePriceGuide";
 import { ListingsTable } from "./ListingsTable";
 import { MarketPlot } from "./MarketPlot";
-import { meets } from "./mustHaves";
-import { asGood, betterForLess, competing, listingLines, nearlyAsGood, type Offer } from "./offers";
-import type { BuildGuide } from "./usePriceGuide";
 
 /** Listed longer ago than this, a page no longer says what is for sale. */
 const SHOWN_HOURS = 24;

@@ -1,9 +1,10 @@
+// The trade searches, under the build each belongs to: added, edited, reordered.
 import { type ComponentProps, type ReactNode, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Build, Craft, OutcomeTier, Variant } from "@/domain/craft";
 import type { TradeQuery } from "@/domain/trade-query";
 import { updateCraft } from "@/features/crafts/craft.repo";
-import { WeightsRow } from "@/features/pricing/WeightsRow";
+import { WeightsRow } from "@/features/pricing/panels/WeightsRow";
 import { useKnowledge } from "@/knowledge/ready";
 import { describeSearch } from "@/knowledge/trade-describe";
 import { useDragOrder } from "@/ui/dragOrder";

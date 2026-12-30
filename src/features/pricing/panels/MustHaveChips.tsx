@@ -10,8 +10,8 @@ import {
   needsOf,
   placeNeeds,
   possibleNeeds,
-} from "./mustHaves";
-import type { BuildGuide } from "./usePriceGuide";
+} from "../mustHaves";
+import type { BuildGuide } from "../usePriceGuide";
 
 export interface MustHaves extends ReturnType<typeof placeNeeds> {
   isOn: (n: Need) => boolean;

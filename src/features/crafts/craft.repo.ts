@@ -1,3 +1,4 @@
+// Crafts: reading, creating, changing, and removing one with everything under it.
 import { newId, now } from "@/db/ids";
 import { sharedLiveQuery, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";

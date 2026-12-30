@@ -1,3 +1,4 @@
+// Small inputs: text edited in place, numbers, a button that asks twice.
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { IconEdit, IconPlus } from "./icons";
 

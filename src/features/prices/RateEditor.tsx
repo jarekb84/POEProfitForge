@@ -1,3 +1,4 @@
+// Rates corrected by hand, written the way a player says them.
 import { useMemo, useState } from "react";
 import {
   ANCHOR_CURRENCIES,

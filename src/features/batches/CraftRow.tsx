@@ -10,7 +10,7 @@ import { ItemDossier, ScrapButton } from "@/features/items/ItemDossier";
 import { AffixPills, ItemTitle } from "@/features/items/ItemView";
 import { applyMaterial, deleteItem, removeUnits, unscrapItem } from "@/features/items/item.repo";
 import { OutcomePill, TimeToSell } from "@/features/items/OutcomePill";
-import { ScorePill } from "@/features/pricing/ScorePill";
+import { ScorePill } from "@/features/pricing/panels/ScorePill";
 import { SpeedHint } from "@/features/summary/SpeedHint";
 import { IconTrash } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import type { Craft } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import { isModifier, type ParsedItem } from "@/domain/item-text/types";
-import { MustHaveChips, type MustHaves } from "@/features/pricing/MustHaveChips";
+import { MustHaveChips, type MustHaves } from "@/features/pricing/panels/MustHaveChips";
 import { pointsOf } from "@/features/pricing/points";
 import type { WeightedBuild } from "@/features/pricing/score";
 import type { ModValues } from "@/features/worth/useModValues";

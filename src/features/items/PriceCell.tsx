@@ -1,3 +1,4 @@
+// What a base cost, typed on its row.
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "@/domain/batch";
 import { EXALTED, type FrozenMoney, formatDivine, type Money } from "@/domain/money";

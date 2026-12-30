@@ -1,3 +1,4 @@
+// Money on screen, and the field and currency picker it is typed with.
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import {
   CHAOS,

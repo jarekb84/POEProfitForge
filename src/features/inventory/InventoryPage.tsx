@@ -1,3 +1,4 @@
+// Everything in stock and sold, across crafts: found by name, filtered, sold from its row.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";

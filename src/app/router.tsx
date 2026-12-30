@@ -1,3 +1,4 @@
+// Which page the address names: a tiny hash router, routes as plain data.
 import { useEffect, useState } from "react";
 
 /**

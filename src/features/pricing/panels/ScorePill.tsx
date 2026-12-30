@@ -6,8 +6,8 @@ import { useCrafts } from "@/features/crafts/craft.repo";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { useKnowledge } from "@/knowledge/ready";
 import { Pill } from "@/ui/primitives";
-import { weightedBuild } from "./points";
-import { partsText, scoreItem } from "./score";
+import { weightedBuild } from "../points";
+import { partsText, scoreItem } from "../score";
 
 /** Nothing for a base, or once sold: weights change, and a sold item keeps the grade it sold with. */
 export function ScorePill({

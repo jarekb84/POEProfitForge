@@ -1,3 +1,4 @@
+// The cells beside a modifier: its roll, its grade, its points, and the sums under them.
 import type { GradeMatch, GradeResult } from "@/domain/grade";
 import { ClassCell } from "@/features/grading/ClassPicker";
 import type { ModPoints } from "@/features/pricing/points";

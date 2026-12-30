@@ -1,3 +1,4 @@
+// An opened item: its story on the left, its result and its price on the right.
 import { type ReactNode, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Item } from "@/domain/batch";
@@ -7,13 +8,13 @@ import { useCraft } from "@/features/crafts/craft.repo";
 import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
 import { useGradingWeights } from "@/features/grading/weights.repo";
-import { BuildStrip } from "@/features/pricing/BuildStrip";
-import { CheckActions } from "@/features/pricing/CheckActions";
-import { mustHavesOf } from "@/features/pricing/MustHaveChips";
-import { PriceGuidePanel } from "@/features/pricing/PriceGuidePanel";
+import { BuildStrip } from "@/features/pricing/panels/BuildStrip";
+import { CheckActions } from "@/features/pricing/panels/CheckActions";
+import { mustHavesOf } from "@/features/pricing/panels/MustHaveChips";
+import { PriceGuidePanel } from "@/features/pricing/panels/PriceGuidePanel";
+import { ResultHint } from "@/features/pricing/panels/ResultHint";
+import { MoneyUnit } from "@/features/pricing/panels/SearchTable";
 import { weightedBuild } from "@/features/pricing/points";
-import { ResultHint } from "@/features/pricing/ResultHint";
-import { MoneyUnit } from "@/features/pricing/SearchTable";
 import type { SearchRow } from "@/features/pricing/searches";
 import { useOwnForSale } from "@/features/pricing/useBuildMarkets";
 import { useItemPricing } from "@/features/pricing/useItemPricing";

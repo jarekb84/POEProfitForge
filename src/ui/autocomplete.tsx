@@ -1,3 +1,4 @@
+// A text field that suggests as you type; arrows, Enter or Tab pick.
 import { type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { useClickOutside } from "./useClickOutside";
 

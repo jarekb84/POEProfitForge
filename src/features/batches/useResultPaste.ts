@@ -1,3 +1,4 @@
+// A result pasted while crafting: which base it belongs to, and what to do when none fits or several do.
 import { useCallback, useEffect, useState } from "react";
 import type { Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";

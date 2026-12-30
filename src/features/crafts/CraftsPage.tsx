@@ -1,3 +1,4 @@
+// All crafts, one row each, with what they made in the league.
 import { useMemo, useState } from "react";
 import { href, navigate } from "@/app/router";
 import type { Craft } from "@/domain/craft";

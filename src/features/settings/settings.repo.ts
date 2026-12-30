@@ -1,3 +1,4 @@
+// Settings rows by key: read live, written one at a time.
 import { sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db, SETTING_LEAGUE_KEY } from "@/db/schema";
 
@@ -26,9 +27,9 @@ export const SETTING_KEYS = {
   variantsByBatches: "variantsByBatches",
   /** Who a modifier helps, where the guess was corrected (`features/worth/uses.ts`). */
   modifierUses: "modifierUses",
-  /** The pricing step lists the highest score first, not the order of the batch (`features/pricing/PricingStage.tsx`). */
+  /** The pricing step lists the highest score first, not the order of the batch (`features/pricing/panels/PricingStage.tsx`). */
   pricingBestFirst: "pricingBestFirst",
-  /** How many score buckets a build is split into (`features/pricing/ScoreBuckets.tsx`). */
+  /** How many score buckets a build is split into (`features/pricing/panels/ScoreBuckets.tsx`). */
   scoreBuckets: "scoreBuckets",
   /** The currency exchange page's inputs, per league (`features/exchange/exchangeState.ts`). */
   exchange: "exchange",

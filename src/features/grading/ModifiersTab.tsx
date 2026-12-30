@@ -1,3 +1,4 @@
+// A craft's Modifiers tab: what modifiers are worth, then the wish lists that grade its results.
 import { useEffect, useMemo, useState } from "react";
 import type { Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";

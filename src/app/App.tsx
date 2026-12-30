@@ -1,3 +1,4 @@
+// The shell: the rail, the page the address names, the price toolbox beside it, and what starts with the app.
 import { useEffect, useRef } from "react";
 import { db } from "@/db/schema";
 import { BatchesPage } from "@/features/batches/BatchesPage";

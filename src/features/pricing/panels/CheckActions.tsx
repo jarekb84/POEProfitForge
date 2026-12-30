@@ -5,11 +5,11 @@ import type { Craft } from "@/domain/craft";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { LeagueLink } from "@/features/league/LeagueLink";
 import { IconExternal } from "@/ui/icons";
-import { aimCheck, checkFor, dropCheck } from "./checkTarget";
-import type { ItemPricing } from "./useItemPricing";
-import { useMarketPaste } from "./useMarketPaste";
-import type { BuildGuide, PriceGuide } from "./usePriceGuide";
-import { useTradeUrl } from "./useTradeUrl";
+import { aimCheck, checkFor, dropCheck } from "../checkTarget";
+import type { ItemPricing } from "../useItemPricing";
+import { useMarketPaste } from "../useMarketPaste";
+import type { BuildGuide, PriceGuide } from "../usePriceGuide";
+import { useTradeUrl } from "../useTradeUrl";
 
 export function CheckActions({
   item,

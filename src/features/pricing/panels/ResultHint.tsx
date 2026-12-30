@@ -4,9 +4,9 @@ import type { Craft, Variant } from "@/domain/craft";
 import { itemTotalCost } from "@/domain/item";
 import { columnAmountText, type Rates, rateOf } from "@/domain/money";
 import { Pill } from "@/ui/primitives";
-import { catalystTag, type Hint, hintFor } from "./hints";
-import type { WeightedBuild } from "./score";
-import { useOwnSales } from "./useOwnSales";
+import { catalystTag, type Hint, hintFor } from "../hints";
+import type { WeightedBuild } from "../score";
+import { useOwnSales } from "../useOwnSales";
 
 const SAYS: Record<Hint["is"], { text: string; tone: "gold" | "muted" }> = {
   weak: { text: "weak: sell it as it is", tone: "muted" },

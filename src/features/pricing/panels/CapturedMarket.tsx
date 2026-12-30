@@ -7,12 +7,12 @@ import { IconX } from "@/ui/icons";
 import { ConfirmButton } from "@/ui/inputs";
 import { Panel } from "@/ui/primitives";
 import { relativeTime } from "@/ui/time";
+import { removeMarketPage } from "../market.repo";
+import { isWeighted } from "../points";
+import { useBuildMarkets } from "../useBuildMarkets";
+import { useOwnSales } from "../useOwnSales";
 import { ListingsTable } from "./ListingsTable";
 import { MarketPlot } from "./MarketPlot";
-import { removeMarketPage } from "./market.repo";
-import { isWeighted } from "./points";
-import { useBuildMarkets } from "./useBuildMarkets";
-import { useOwnSales } from "./useOwnSales";
 
 const SPANS: Array<[days: number, label: string]> = [
   [1, "Day"],

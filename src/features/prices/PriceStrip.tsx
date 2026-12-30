@@ -1,3 +1,4 @@
+// The market's main rates as chips over a page, their age and the refresh.
 import { useEffect, useState } from "react";
 import {
   ANCHOR_CURRENCIES,
