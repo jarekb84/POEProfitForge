@@ -15,7 +15,7 @@ import type { GradeMatch } from "@/domain/grade";
 import type { ParsedModifier } from "@/domain/item-text/types";
 import { basePointsOf, type GradingWeights } from "@/features/grading/weights";
 import { modifierLines, statValue } from "@/features/pricing/itemStats";
-import { roundPoints, type Scale, weightsOf } from "@/features/pricing/score";
+import { roundPoints, type Scale, scoreParts, weightsOf } from "@/features/pricing/score";
 import { knowledge } from "@/knowledge";
 import { topRolls } from "./worthRows";
 
@@ -23,6 +23,8 @@ import { topRolls } from "./worthRows";
 const CLAIMED = 0.5;
 /** Fewer modifiers with both say too little about the scale. */
 const LEAST = 4;
+
+const NO_PAIRS: ReadonlyMap<string, number> = new Map();
 
 /** Points for a point of grade: the middle one of the modifiers with a weight and a wish. */
 export function pointsPerGrade(
@@ -32,18 +34,16 @@ export function pointsPerGrade(
   grading: GradingWeights,
 ): number | undefined {
   const tops = topRolls(base);
-  const refOf = (d: DesiredModifier) =>
-    d.statRef ?? knowledge.statByTemplateText(d.template)?.ref ?? d.template;
-  const wished = new Map(
-    desired.map((d) => [refOf(d), basePointsOf(d.class, d.buildPct, grading)] as const),
-  );
-  const ratios = weightsOf(scale)
-    .flatMap(({ id, value }) => {
-      const ref = knowledge.statByTradeStatId(id)?.ref ?? "";
+  const ratios = desired
+    .flatMap((d) => {
+      const ref = d.statRef ?? knowledge.statByTemplateText(d.template)?.ref ?? d.template;
+      const graded = basePointsOf(d.class, d.buildPct, grading);
       const top = tops.get(ref);
-      const graded = wished.get(ref);
-      const weight = value?.weight ?? 0;
-      return top && graded && weight > 0 ? [(weight * top) / graded] : [];
+      if (!top || !graded) return [];
+      // As the item's own line would score: by its weight, or by a site total that counts it.
+      const best = [{ ref, text: "", kind: "explicit" as const, value: top }];
+      const points = scoreParts(best, scale, NO_PAIRS).reduce((n, p) => n + p.points, 0);
+      return points > 0 ? [points / graded] : [];
     })
     .sort((a, b) => a - b);
   if (ratios.length < LEAST) return undefined;

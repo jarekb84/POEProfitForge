@@ -337,6 +337,14 @@ describe("a modifier no weight covers", () => {
     expect(estimateFor(strength, credited(10), scale, each)).toBeCloseTo(each * 5, 0);
   });
 
+  it("goes by the modifiers a site total counts as well", () => {
+    const critical = { "explicit.stat_3556824919": 1 };
+    const total = weigh({ ...critical, "pseudo.pseudo_total_elemental_resistance": 1 });
+    expect(pointsPerGrade(total, wishes, BASE, DEFAULT_WEIGHTS)).toBe(
+      pointsPerGrade(weigh(FOUR), wishes, BASE, DEFAULT_WEIGHTS),
+    );
+  });
+
   it("is left alone when a weight says, nothing included, or too few do", () => {
     const scale = weigh(FOUR);
     expect(estimateFor(cold, credited(10), scale, 4)).toBeUndefined();
