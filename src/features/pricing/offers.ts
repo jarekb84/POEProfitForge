@@ -11,7 +11,7 @@ import type { Defences, MarketListing, MarketPage } from "@/domain/market";
 import { type Rates, rateOf, toDivine } from "@/domain/money";
 import { searchOf, wouldShow } from "./coverage";
 import { reaches } from "./defences";
-import { modifierLines, type StatLine } from "./itemStats";
+import { modifierLines, type StatLine, statLines } from "./itemStats";
 import { meets, type Need } from "./mustHaves";
 import { judge, roundPoints, type Scale, type ScorePart, siteScore } from "./score";
 
@@ -156,15 +156,30 @@ export function betterForLess(all: readonly Offer[], than: Standard, ask: number
   return all.filter((r) => r.divine < ask && asGood(r, than));
 }
 
-/** The same rare by name and base: rares' names are made of two random words. */
+/**
+ * The same rare: by name and base, and by its modifiers. Names are two words
+ * out of a short list, so they repeat: of 105 captured listings with the name
+ * of one of the user's items, 12 were that item (2026-12-30). Those shared
+ * 70% of their lines or more, the others under half; the rest of a line's
+ * leeway is for an item listed before it was finished.
+ */
 export function isListingOf(listing: TradeListing, item: ParsedItem): boolean {
-  return (
-    listing.name === item.name &&
-    (!item.baseType ||
-      !listing.base ||
-      item.baseType.includes(listing.base) ||
-      listing.base.includes(item.baseType))
-  );
+  if (listing.name !== item.name) return false;
+  const sameBase =
+    !item.baseType ||
+    !listing.base ||
+    item.baseType.includes(listing.base) ||
+    listing.base.includes(item.baseType);
+  return sameBase && sharesLines(listingLines(listing), statLines(item));
+}
+
+function sharesLines(a: readonly StatLine[], b: readonly StatLine[]): boolean {
+  // Nothing to tell them apart by: the name stands.
+  if (a.length === 0 || b.length === 0) return true;
+  const near = (x: StatLine, y: StatLine) =>
+    x.ref === y.ref && Math.abs(x.value - y.value) <= Math.max(0.51, Math.abs(y.value) * 0.02);
+  const same = a.filter((x) => b.some((y) => near(x, y))).length;
+  return same * 2 >= Math.max(a.length, b.length);
 }
 
 const UNIT_HOURS: Record<string, number> = {

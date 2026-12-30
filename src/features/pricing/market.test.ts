@@ -20,7 +20,12 @@ import { weightGroup } from "./score";
 const link = readFileSync("src/test/fixtures/weighted-link.txt", "utf8").trim();
 const results = parseTradeResults(readFileSync("src/test/fixtures/trade-results.txt", "utf8"));
 const rates = { "Divine Orb": 1, "Chaos Orb": 0.02 };
-const mine = { name: "Fate Talons", baseType: "Polished Bracers" } as ParsedItem;
+const mine = {
+  name: "Fate Talons",
+  baseType: "Polished Bracers",
+  implicits: [] as ParsedItem["implicits"],
+  modifiers: [] as ParsedItem["modifiers"],
+} as ParsedItem;
 
 let weights: BuildWeights;
 /** The link's search from `min` up. */
@@ -137,6 +142,19 @@ describe("what else is for sale", () => {
     expect(seen([page(1, { weightsId: "old" }), page(1, { league: "Other" })])).toEqual([]);
     // Listed 2 hours before the page was read, 3 hours ago.
     expect(seen([page(3)]).find((r) => r.listing.name === "Glyph Grip")?.hours).toBe(5);
+  });
+
+  it("is a rival when it only shares a name with an item of the user's", () => {
+    const own = (lines: string) =>
+      parseItemText(
+        `Item Class: Gloves\nRarity: Rare\nFate Talons\nPolished Bracers\n--------\nItem Level: 81\n--------\n${lines}`,
+      );
+    const all = offersOf([page(1)], { weights }, { league: "L", rates, now });
+    const listed = all.find((o) => o.listing.name === "Fate Talons");
+    const lines = listed?.listing.modifiers.map((m) => m.text).join("\n") ?? "";
+    const left = (item: ParsedItem) => competing(all, { own: [item] }).length;
+    expect(left(own(lines))).toBe(15);
+    expect(left(own("+31 to Strength\n+40 to maximum Mana"))).toBe(16);
   });
 
   it("beats an item when it scores as well for less", () => {
