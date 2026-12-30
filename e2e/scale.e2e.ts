@@ -114,6 +114,21 @@ test("400 items: lists stay virtual, a paste still reaches the bottom row", asyn
   await expect(row).toHaveClass(/lrow--open/);
   await expect(row.locator("[data-sale-cell='Exalted Orb']")).toBeFocused();
 
+  // With the price toolbox beside it in a narrow window (these rows are short; real ones run out at laptop widths): every control stays in its row, none under the toolbox.
+  await page.setViewportSize({ width: 1060, height: 900 });
+  const sticksOut = () =>
+    page.locator(".lrow button, .lrow input").evaluateAll(
+      (all) =>
+        all.filter((e) => {
+          const row = e.closest(".lrow") as HTMLElement;
+          return e.getBoundingClientRect().right > row.getBoundingClientRect().right;
+        }).length,
+    );
+  await page.locator(".toolbox-tab").click();
+  await expect(page.locator(".toolbox")).toBeVisible();
+  await expect.poll(sticksOut).toBe(0);
+  await page.setViewportSize({ width: 1400, height: 1000 });
+
   // The summary's item table is virtual too, inside its (virtual) group row.
   await page.goto("/#/summary");
   await page.click("button.tab:has-text('Batch')");

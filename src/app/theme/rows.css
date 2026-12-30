@@ -30,6 +30,13 @@
   padding: 7px 10px;
   min-height: 40px;
 }
+/* Short of room, the end of a row goes under it rather than out of it: its buttons stay in reach. */
+@container page (max-width: 1040px) {
+  .lrow__main {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
 .lrow__main--clickable {
   cursor: pointer;
 }

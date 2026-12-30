@@ -58,6 +58,24 @@
   white-space: nowrap;
   width: 1%;
 }
+@container page (max-width: 1000px) {
+  .tiers td,
+  .tiers td .row {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .table th,
+  .table td {
+    padding-inline: 5px;
+  }
+  .table th {
+    letter-spacing: 0;
+  }
+  /* The re-check's four fields, two by two. */
+  .tiers td:nth-child(5):not([colspan]) {
+    min-width: 190px;
+  }
+}
 .tiers .tiers__name,
 .tiers th:nth-child(2) {
   white-space: normal;

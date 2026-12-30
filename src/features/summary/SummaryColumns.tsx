@@ -84,7 +84,7 @@ export function SummaryHeader({
         <span className="r">
           <SortHeader label="Unsold" column="unsold" {...head} />
         </span>
-        <span className="r">
+        <span className="r sumgrid__minor">
           <SortHeader
             label="Age"
             column="age"
@@ -92,7 +92,7 @@ export function SummaryHeader({
             {...head}
           />
         </span>
-        <span className="r">
+        <span className="r sumgrid__minor">
           <SortHeader label="Scrapped" column="scrapped" {...head} />
         </span>
         <span className="r sumgrid__money">
@@ -152,8 +152,8 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
       </span>
       <span className="r">{formatDays(line.avgDaysToSell)}</span>
       <Count n={line.unsold} />
-      <span className="r">{formatDays(line.avgUnsoldAgeDays)}</span>
-      <Count n={line.scrapped} />
+      <span className="r sumgrid__minor">{formatDays(line.avgUnsoldAgeDays)}</span>
+      <Count n={line.scrapped} minor />
       <span className="r sumgrid__money">
         <MoneyText divine={line.revenue} />
       </span>
@@ -178,8 +178,8 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
   );
 }
 
-function Count({ n }: { n: number }) {
-  return <span className="r">{n > 0 ? n : null}</span>;
+function Count({ n, minor = false }: { n: number; minor?: boolean }) {
+  return <span className={`r ${minor ? "sumgrid__minor" : ""}`}>{n > 0 ? n : null}</span>;
 }
 
 /** "5h", "2.4d", "12d"; blank when there is nothing to average. */

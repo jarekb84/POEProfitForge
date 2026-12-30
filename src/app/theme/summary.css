@@ -36,11 +36,20 @@
   margin-right: 5px;
   color: var(--text-dim);
 }
-@media (max-width: 1180px) {
+/* Short of room: first revenue and cost go (profit and return sum them up), then age and scrapped (on the hover of Sold). */
+@container page (max-width: 1020px) {
   .sumgrid {
     --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 92px 56px 118px;
   }
   .sumgrid__money {
+    display: none;
+  }
+}
+@container page (max-width: 940px) {
+  .sumgrid {
+    --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 92px 56px 118px;
+  }
+  .sumgrid__minor {
     display: none;
   }
 }
