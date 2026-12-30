@@ -55,6 +55,7 @@
 | 2026-12-29 | [The result picks its own rivals: headings on the rows, one place for a modifier](prds/2026-12-29/result-and-price.md) | implemented (1.24.0) |
 | 2026-12-30 | [One item, several builds: a search is a row](prds/2026-12-30/one-item-several-builds.md) | implemented (1.25.0) |
 | 2026-12-30 | [Should a build's weights change the grade?](ideas/grade-and-weight.md) | decided: side by side, gaps estimated (1.25.0) |
+| 2026-12-30 | [Idea: compare rivals by every modifier, not only the weighted ones](ideas/compare-rivals-by-a-full-score.md) | open: the user decides |
 | 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | shipped (1.14.0) |
 | 2026-12-23 | [What beats an item — whole trade pages, a plot, each modifier's worth](prds/2026-12-23/competition-and-modifier-worth.md) | shipped (1.15.0) |
 
