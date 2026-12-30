@@ -47,6 +47,14 @@ needs. Cost breakdowns, price snapshots, ratios, raw item text, grade
 explanations live one deliberate interaction away (row chevron, "Cost
 breakdown" toggle, hover title). Never in the resting state.
 
+## It fits the room it has
+
+The price toolbox takes 390 px of any window, so a page's own width decides
+its layout: `.page` is a size container, and narrow rules are
+`@container page (max-width: …)`, never `@media`. Rows wrap, tables drop or
+fold what can be had elsewhere; no control ever leaves its box. Look at a
+changed page at 1280 px with the toolbox open as well as wide.
+
 ## Speed is part of the product
 
 The third goal, next to fewer clicks and less noise: every screen switch,
@@ -65,6 +73,10 @@ backward-compatible data, no regressions in the friction budget.
   `src/db/live.ts` (`useAllItems`, `useAllBatches`, `useCrafts`,
   `useAllVariants`, settings, snapshots). Page switches then render from
   memory. Don't add another `useLiveQuery(() => db.x.toArray())`.
+- Work that takes a moment and only follows shared data is `kept`
+  (`src/domain/kept.ts`): remembered by its inputs, so a page visited again
+  shows at once. It compares by identity: feed it what `live.ts` or another
+  `kept` returned, not a list made on the spot.
 - Nothing expensive per row per render: no `Intl`/`toLocaleString` with
   options (build the formatter once), no filtering the whole item list for
   each group (bucket once).
@@ -93,13 +105,17 @@ reject a paste; accept it with `warnings`.
 | Market prices | `src/features/prices/source.ts` (+ `poeNinja.ts`) | Same-origin `/proxy/*`: the app's own Cloudflare Worker (`worker/`, `wrangler.toml`) deployed, Vite's dev proxy locally. Swap sources here only. |
 | The currency exchange's arithmetic | `src/features/exchange/ratio.ts` (+ `columns.ts`) | Orders as the game says them ("want W, have H"), read exactly, and printed as it does (`gameRatio`); what one costs, in any unit along the direct pair (three typed rates, none derived: `useSpot.ts`); the whole-number batch an order fills in. The tool (`ExchangeTool.tsx`) is one component, on its page and in the toolbox's drawer. Spot rates typed there never write a snapshot. |
 | Price snapshots | `src/features/prices/snapshot.repo.ts` | Every frozen figure points at a snapshot. Refreshing never rewrites the past. |
-| Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit. The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. |
+| Grading | `src/features/grading/grade.ts` (+ `weights.ts`) | Pure, explainable, fingerprinted by `rulesVersion`; re-grading is explicit, and a sold item keeps the grade it sold with (`toRegrade` in `rules.ts`). The numbers (class points, tier factors, multipliers) are one global settings row, never per craft. A build's trade weights don't change it: tried twice against sales, [docs/ideas/grade-and-weight.md](docs/ideas/grade-and-weight.md). |
 | Which wish list grades an item | `src/features/grading/rules.ts` (`rulesFor`, writes via `wishlist.repo.ts`) | The variant's build's own list when it has one, else the craft's. Never read `craft.desiredMods` to grade. |
 | What a variant reads from its build and base | `src/features/builds/bound.ts` | Base search links and base price, read live — never copied onto the variant. A variant naming a base search (`baseSearchId`) is priced by that search only, never by another base of its build. |
 | Links that follow the league | `src/features/league/links.ts` (+ `catalogue.ts`, `LeagueLink.tsx`) | A saved trade search or bulk exchange, or a poe.ninja builds or economy page, opens in the selected league. Exact URL shapes only, one path segment; the stored URL never changes. Every saved external link renders through `LeagueLink` (http(s) only). League versions and HC/SSF grouping live in `catalogue.ts`. |
 | Trade search links | `src/knowledge/trade-link.ts` (+ `trade-describe.ts`, `domain/trade-query.ts`) | A search is read from its link, described, and written back changed. Undocumented format: one that doesn't read stays a plain link. The app never contacts the trade site and no agent ever runs anything on it. |
-| What a trade page showed | `src/domain/item-text/trade-results.ts` (+ `trade-page.ts`), `src/features/pricing/market.repo.ts` | From copied text, or from `pricing/page-script.js`, which the user runs by hand: it only reads what is loaded, sends and clicks nothing, and leaves out sellers. Keep it that way. Pages are kept whole in `marketPages`. |
-| What to ask for an item | `src/features/pricing/` (`score.ts`, `ladder.ts`, `suggest.ts`, `compete.ts`, `usePriceGuide.ts`) | The score is the trade site's own weighted sum (explicit, fractured, desecrated, crafted; never implicits or runes), comparable only within one `BuildWeights.id`; per modifier in `points.ts`, always from the current weights, never stored. The base counts only through `defences.ts`. Readings are appended to the build's `ladder`; a suggestion never uses an old one, another league's, or one for much weaker or stronger defences. Grading is separate and unchanged. |
+| What a trade page showed | `src/domain/item-text/trade-results.ts` (+ `trade-page.ts`), `src/features/pricing/market.repo.ts` | From copied text, or from the user's own button (`public/scripts/trade.user.js`, installed by them): it only reads what is loaded, sends and clicks nothing, and leaves out sellers. Keep it that way. Pages are kept whole in `marketPages`, each with the search it answers and the item it was copied for. |
+| What an item scores for a build | `src/features/pricing/score.ts` (+ `itemStats.ts`, `points.ts`) | Rolled value × the build's weight: the link's, or the user's own over it (`build.worth`), pairs worth more together. Explicit, fractured, desecrated and crafted lines; never implicits or runes. Worked out from today's weights, never stored. Each build has its own scale: compare items by it, not builds. |
+| What listings compete with an item | `src/features/pricing/marketView.ts` (+ `offers.ts`, `coverage.ts`, `mustHaves.ts`, `defences.ts`) | As good by our score, with the must-haves, as well protected. A page prices an item only when it left no rival out (`gapOf`): not one narrower, a property added on the site included, or older than its hours. Must-haves belong to the item and hold for all its builds. The user's own listings are told by name, base and modifiers. |
+| The search a check opens | `src/features/pricing/check.ts` (+ `elements.ts`, `conditions.ts`) | The build's weights as we count them, the must-haves, the link's conditions left on. Three resistances weighing the same go as the site's one total. |
+| Pricing an opened item | `src/features/pricing/useItemPricing.ts` (+ `searches.ts`, `usePriceGuide.ts`, `suggest.ts`) | Which build is in view, the searches tried as rows, the next step, the price taken and why (`PriceBasis`). A row's price is what every page that covers it says, so a click never changes it. A copied page goes to the build whose weights it carries (`buildOfPage`). What shows it is in `pricing/panels/`. |
+| What modifiers are worth to a build | `src/features/worth/` | The link's weights beside the evidence (own sales, listings, poe.ninja, meetthemarket.gg), own weights, pairs, the fit to own sales. An estimate from the grade (`estimate.ts`, ≈) shows where no weight does, and is never scored. |
 | Persistence | `src/db/schema.ts`, `src/db/backup.ts` | Dexie. New schema = new `version(n)` block + backup migration step. Never edit an old version. |
 | Live whole-table data | `src/db/live.ts` | One Dexie subscription per query, shared by every reader, kept warm 30 s after the last one leaves; dropped (never served stale) after that. |
 | Long lists and tables | `src/ui/VirtualList.tsx` | Virtualized against the app's `[data-scroll-root]`; rows measure themselves; `reveal` scrolls to a row by key. |
@@ -131,12 +147,13 @@ against it included), then the toolbox's favorites on another page and the
 rail's way back to the batch; it is the only test that sees the friction
 budget. `e2e/seed.e2e.ts` covers the one screen whose data comes
 from the vendored mod pool. `e2e/scale.e2e.ts` seeds 400 items and checks
-the lists stay virtual while a paste still reaches the bottom row.
+the lists stay virtual while a paste still reaches the bottom row, and that
+no control sticks out of its row beside the toolbox.
 `e2e/tiers.e2e.ts` covers searches under a build, the one-pass listed/price entry, and a
 search saved in an old league opening in the selected one;
 `e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, a variant
 from a base search, and a base search added on a variant; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
-`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/pricing.e2e.ts` weights from a link and the pricing step (suggest, accept, reuse a reading, paste a copied page, the page script on a real listing's markup). `e2e/summary.e2e.ts` the summary's review marks by recency and the restock list over a mocked price history. Shared
+`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/pricing.e2e.ts` weights from a link and the pricing step (suggest, accept, reuse a reading, paste a copied page, the page script on a real listing's markup). `e2e/pairs.e2e.ts` a ring priced only against rings with its pair, a search narrowed on the site, a weight typed on a line; `e2e/searches.e2e.ts` one item for two builds: shared must-haves, a page finding its build, going back to an earlier search; `e2e/worth.e2e.ts` other sites' data and own weights changing every score; `e2e/sales.e2e.ts` sales copied from the trade site, recorded and undone. `e2e/summary.e2e.ts` the summary's review marks by recency and the restock list over a mocked price history. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.
@@ -197,7 +214,7 @@ That's expected. How to work through one:
 ## Keeping it easy and safe to change
 
 - **One responsibility per file**, with a comment at the top saying what it
-  owns (two in five files still lack one: add it when you touch them). A new feature is a new file or folder wired in through its seam,
+  owns (every file under `src/` has one). A new feature is a new file or folder wired in through its seam,
   rather than a bigger existing file. Files stay under 400 lines (above).
 - **Dead code goes in the same change.** When a refactor replaces
   something, delete what it replaced. `npm run dead` (knip; part of
@@ -238,6 +255,9 @@ line. Each fix is its own commit.
    appeared (no behavior change), and update the watchlist.
 4. **Dead code:** `npm run dead` runs in every check; the row records
    anything kept on purpose.
+
+Name the exact version (`npm install vite@8.4.0 --save-exact --package-lock-only`,
+then put the `^` back): a range takes the newest release, not the baked one.
 
 Dependency updates on Windows: if the user's `npm run dev` or `wrangler dev`
 is running, node_modules is locked (EBUSY). Resolve the lock with

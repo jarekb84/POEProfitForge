@@ -53,4 +53,4 @@ changes it, and a page read for one item still prices the next.
   score and price.
 - **Weights off a stripped character** overstate what its gear gave: the Infiltrator's accuracy (0.235) and dexterity (1.57).
 - Estimates don't move a price until sales say they should: the idea page has the bar.
-- Regrading on the Modifiers tab takes sold items along. Left as it is; to be decided.
+- ~~Regrading on the Modifiers tab takes sold items along.~~ Fixed in 1.25.1: it was decided on 2026-12-23 that they keep their grade.

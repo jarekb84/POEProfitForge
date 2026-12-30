@@ -15,7 +15,7 @@ recurring review ([maintenance.md](maintenance.md) logs when it last ran).
 | Storage | IndexedDB (Dexie) in the user's browser. Backups are files the user downloads; importing one validates and migrates it (`db/backup.ts`) before writing. |
 | Untrusted input | Pasted item text, pasted trade results, trade links (their encoded query), imported backups and poe.ninja responses. A trade link that does not decode stays a plain link; the page script's JSON is checked field by field (`trade-page.ts`). Item text is parsed by our own reader into plain records and never rejected (`warnings` instead). All of it is rendered by React, which escapes it. |
 | Links | Saved links render through one anchor, `features/league/LeagueLink.tsx`: only `http(s)` URLs get an `href`, always `target="_blank" rel="noreferrer"`. The league rewrite (`league/links.ts`) touches one path segment of four exact URL shapes (trade search and exchange, poe.ninja builds and economy). |
-| The page script | `features/pricing/page-script.js` runs on the trade site only when the user runs it there. It reads the loaded listings and copies them: no requests, no clicks, no session, no seller names. |
+| The browser scripts | `public/scripts/*.user.js` (trade site, poe.ninja, meetthemarket.gg), installed by the user from Settings. Each adds a button that reads what the page has loaded and copies it: no requests, no session, no seller names, no clicks on the trade site. What they copy is checked field by field when pasted (`trade-page.ts`, `site-data.ts`). |
 | UI | No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or `new Function`. |
 
 Not done yet: a Content-Security-Policy. The smoke test runs the dev server,

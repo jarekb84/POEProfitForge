@@ -10,8 +10,8 @@ History.
 | Check | How | Last done | Result |
 |---|---|---|---|
 | Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-30 | Two advisories on `ws`, in Wrangler's local server only: Waiting. Took the baked releases: TanStack Virtual 3.14.31, Biome 2.6.9, @types/react 19.3.3, knip 6.49.0, Vite 8.4.0, Vitest 5.1.2. |
-| Code security review | The checklist in [security.md](security.md) | 2026-12-23 | Over 92 commits since 2026-12-15. Worker unchanged; no new requests, no HTML from strings. New ways in: trade links and copied trade pages, both read into plain records field by field. New way out: a script the user runs by hand on the trade site ([security.md](security.md)). |
-| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-30 | `ModLine.tsx` out of `ItemDetail.tsx`, pricing an opened item out of `ItemDossier.tsx`. `features/pricing/` is due its folder of panels before the next one. |
+| Code security review | The checklist in [security.md](security.md) | 2026-12-30 | Over 37 commits since 2026-12-23. Worker, backups and league links unchanged; no new requests, no HTML from strings, every outside link by `LeagueLink` or with `noreferrer`. The two scripts that changed read more words off the page and still send nothing. |
+| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-30 | `ModLine.tsx` out of `ItemDetail.tsx`, pricing an opened item out of `ItemDossier.tsx`. The panels of `features/pricing/` have their own folder; every file under `src/` says what it owns. |
 | Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-30 | Clean. Nothing kept on purpose. |
 
 ## Waiting
@@ -28,6 +28,12 @@ the revisit date.
 | Newer releases of everything taken on 2026-12-30, and of Wrangler, plugin-react, fake-indexeddb, TypeScript and Playwright | All under 30 days old that day. | 2027-01-06 |
 
 ## History
+
+- **2026-12-30, a maintenance round.** All four checks, then a look for trouble with the day's backup loaded: every page at eight window
+  widths, 60 items opened under each of their builds, page switches timed on production builds of 1.24 and 1.25.
+  Found and fixed: row ends out of their box, some under the toolbox, on five pages below 1550 px (a browser test holds it now); the ring's Modifiers tab
+  recalculating at every visit; Re-grade changing sold items; a filter left on Any read as "price: null".
+  Measured and left: the first visit to that tab, about 550 ms with 1,300 listings and 180 sales.
 
 - **2026-12-30, one item, several builds.** Dependencies taken by exact version first: `npm install -D vite@^8.4.0` takes the newest in the
   range, not the baked one. Install `vite@8.4.0 --save-exact --package-lock-only`, put the `^` back, then `npm ci`.

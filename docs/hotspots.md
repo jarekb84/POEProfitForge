@@ -27,9 +27,12 @@ size (`-- --last 80 --top 20` to widen it).
 | `features/batches/CraftingStage.tsx` (329) | Filters, bulk apply, the paste box and its four states (idle, armed result, armed new base, unmatched), the rows. The craft-time panel moved to `CraftTimePrices.tsx`, the rows' shared columns are `CraftColumns.tsx` (2026-12-29). | Another paste-box state or another bulk action. | The paste box and its messages in `BatchPasteBox.tsx` beside `useResultPaste`; the stage only lays out. |
 | `ui/money.tsx` (334) | Every money renderer (`MoneyText`, `MoneyAsPaid`), the currency picker and `MoneyInput`. | 400 lines, or another renderer. | The picker and `MoneyInput` in `ui/moneyInput.tsx`; `money.tsx` keeps the renderers. |
 | `db/schema.ts`, `db/backup.ts` | One `version(n)` block and one migration step per schema change, by design. | Never on its own; it's the seam. | Nothing. |
-| `features/pricing/` (51 files, tests included) | Reading pages, scoring, suggesting, and the panels showing them. What modifiers are worth is its own feature, `features/worth/` (2026-12-23). | A second market source, or another panel. | The panels in a folder of their own; the pure market modules stay. |
+| `features/pricing/` (35 files, tests included; `panels/` 16) | Reading pages, scoring, suggesting, and the panels showing them. What modifiers are worth is its own feature, `features/worth/` (2026-12-23). | A second market source. | The reading of pages (`readPage`, `coverage`, `offers`, `marketView`) in a folder of its own. |
 
 ## History
+
+- **2026-12-30, maintenance.** The 16 panels of `features/pricing/` moved to `panels/`, as its row asked. Narrow layouts had
+  grown as `@media` rules about the window, which the toolbox makes wrong: they are `@container page` now.
 
 - **2026-12-30, one item, several builds.** A fourth column was the sign for `ItemDetail.tsx`: `ModLine.tsx` came out first. The dossier was
   deciding what to do next about a price as well as laying out the item: that is `useItemPricing.ts`. Four small panels went, three came.
