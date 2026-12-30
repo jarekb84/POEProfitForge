@@ -2,7 +2,15 @@
 import type { Item } from "@/domain/batch";
 import type { MustHave } from "@/domain/market";
 import { setMustHaves } from "@/features/items/item.repo";
-import { leastShort, leastText, type Need, needsOf, placeNeeds, possibleNeeds } from "./mustHaves";
+import {
+  chosenFor,
+  leastShort,
+  leastText,
+  type Need,
+  needsOf,
+  placeNeeds,
+  possibleNeeds,
+} from "./mustHaves";
 import type { BuildGuide } from "./usePriceGuide";
 
 export interface MustHaves extends ReturnType<typeof placeNeeds> {
@@ -10,13 +18,18 @@ export interface MustHaves extends ReturnType<typeof placeNeeds> {
   toggle: (n: Need) => void;
 }
 
-export function mustHavesOf(item: Item, guide: BuildGuide | undefined): MustHaves | undefined {
+/** By the build in view; a choice made here holds for all of `buildIds`. */
+export function mustHavesOf(
+  item: Item,
+  guide: BuildGuide | undefined,
+  buildIds: readonly string[],
+): MustHaves | undefined {
   const parsed = item.result;
   if (!parsed || !guide) return undefined;
   const { build, needs } = guide;
   const possible = possibleNeeds(parsed, build, needs);
   if (possible.length === 0) return undefined;
-  const chosen = item.mustHaves?.[build.id];
+  const chosen = chosenFor(item.mustHaves, build.id);
   return {
     ...placeNeeds(parsed, possible),
     isOn: (n) => needs.some((m) => m.id === n.id),
@@ -28,10 +41,12 @@ export function mustHavesOf(item: Item, guide: BuildGuide | undefined): MustHave
         .map((n): MustHave => chosen?.find((m) => m.id === n.id) ?? { id: n.id })
         .concat(on ? [] : { id });
       const usual = needsOf(parsed, build, undefined);
+      // With several builds the usual is each one's own: only a kept choice is the same for all.
       const same =
+        buildIds.length === 1 &&
         next.length === usual.length &&
         next.every((m) => m.min === undefined && usual.some((n) => n.id === m.id));
-      void setMustHaves(item.id, build.id, same ? undefined : next);
+      void setMustHaves(item.id, buildIds, same ? undefined : next);
     },
   };
 }

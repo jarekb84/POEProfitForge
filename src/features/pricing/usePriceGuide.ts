@@ -25,7 +25,7 @@ import { defencesAsked } from "./conditions";
 import { statLines } from "./itemStats";
 import { type MarketView, viewMarket } from "./marketView";
 import { matchSearch } from "./match";
-import { type Need, needsOf, pairNeeds } from "./mustHaves";
+import { chosenFor, type Need, needsOf, pairNeeds } from "./mustHaves";
 import type { Offer } from "./offers";
 import { isWeighted } from "./points";
 import { type ItemScore, scoreItem, type WeightedBuild } from "./score";
@@ -76,7 +76,7 @@ export function buildGuides(
   const guides = (craft.builds ?? []).filter(isWeighted).map((build): BuildGuide => {
     const { weights } = build;
     const scored = scoreItem(item, build);
-    const needs = needsOf(item, build, mustHaves[build.id]);
+    const needs = needsOf(item, build, chosenFor(mustHaves, build.id));
     const defences = defencesAsked(weights, item);
     const { query: search, least: check } = searchFor(item, build, needs, defences);
     const { pages = [], offers = [] } = markets.get(build.id) ?? {};

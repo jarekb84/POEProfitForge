@@ -125,8 +125,9 @@ export interface Item {
    */
   expected?: ExpectedPrice[];
   /**
-   * What a listing must have to compete with it, by build, once changed by
-   * hand (pricing/mustHaves.ts). Absent: the build's pairs, as they are now.
+   * What a listing must have to compete with it, once changed by hand
+   * (pricing/mustHaves.ts): by build, the same for each since 1.25. Absent:
+   * each build's own pick, as it is now.
    */
   mustHaves?: Record<Id, MustHave[]>;
   /** The results page last copied for it, by build (`MarketPage.id`): the market it was priced against. */

@@ -186,7 +186,7 @@ export function ItemDossier({
               grade={item.grade}
               build={build}
               craft={craft}
-              must={mustHavesOf(item, compared)}
+              must={mustHavesOf(item, compared, guide?.builds.map((b) => b.build.id) ?? [])}
               onTag={
                 craft
                   ? (mod, cls) => tagModifier(craft, variant, item, mod, cls, weights, newId)

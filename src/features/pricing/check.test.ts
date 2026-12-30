@@ -10,7 +10,14 @@ import { decodeTradeLink } from "@/knowledge/trade-link";
 import { checkScore, searchFor } from "./check";
 import { conditionsOf } from "./conditions";
 import { statLines } from "./itemStats";
-import { needsOf, needsSearched, pairNeeds, placeNeeds, possibleNeeds } from "./mustHaves";
+import {
+  chosenFor,
+  needsOf,
+  needsSearched,
+  pairNeeds,
+  placeNeeds,
+  possibleNeeds,
+} from "./mustHaves";
 import { type Scale, scoreItem, siteScore } from "./score";
 
 const LEVELS = "explicit.stat_1202301673";
@@ -201,5 +208,92 @@ describe("a build that pays for both manas together", () => {
       [TOTAL, 40],
     ]);
     expect(offered(["+9% to Lightning Resistance"])).toEqual([]);
+  });
+});
+
+describe("one item, several builds", () => {
+  const TOTAL = "pseudo.pseudo_total_dexterity";
+  const scaleOf = (id: string, weight: number): Scale => ({
+    weights: {
+      ...gloves,
+      query: { stats: [{ type: "weight", filters: [{ id, value: { weight } }] }] },
+    },
+  });
+  const own = () =>
+    item("Gloves", "Polished Bracers", ["+30 to Dexterity", "+40% to Cold Resistance"]);
+  const cold = { id: "pseudo.pseudo_total_elemental_resistance" };
+
+  it("asks for what was chosen on the item whichever build is checked", () => {
+    const chosen = { deadeye: [cold] };
+    for (const build of ["deadeye", "infiltrator"]) {
+      const scale = scaleOf(TOTAL, 1.57);
+      const needs = needsOf(own(), scale, chosenFor(chosen, build));
+      const { query } = searchFor(own(), scale, needs);
+      expect(query.stats[1]).toEqual({ type: "and", filters: [{ ...cold, value: { min: 32 } }] });
+    }
+    expect(chosenFor(undefined, "deadeye")).toBeUndefined();
+  });
+
+  it("offers a modifier once, though the builds' links name it differently", () => {
+    const plain = scaleOf("explicit.stat_3261801346", 1);
+    const chosen = needsOf(own(), scaleOf(TOTAL, 1.57), [{ id: TOTAL }]);
+    const offered = possibleNeeds(own(), plain, chosen).map((n) => n.id);
+    expect(offered).toEqual([TOTAL, cold.id]);
+  });
+});
+
+describe("elemental resistances in the search", () => {
+  const [FIRE, COLD, LIGHTNING] = [
+    "explicit.stat_3372524247",
+    "explicit.stat_4220027924",
+    "explicit.stat_1671376347",
+  ] as const;
+  const TOTAL = "pseudo.pseudo_total_elemental_resistance";
+  const SPEED = "explicit.stat_681332047";
+  const scale = (fire: number, cold: number, lightning: number): Scale => ({
+    weights: {
+      ...gloves,
+      query: {
+        stats: [
+          {
+            type: "weight",
+            filters: [
+              { id: SPEED, value: { weight: 5 } },
+              { id: FIRE, value: { weight: fire } },
+              { id: COLD, value: { weight: cold } },
+              { id: LIGHTNING, value: { weight: lightning } },
+            ],
+          },
+        ],
+      },
+    },
+  });
+  const own = () => item("Gloves", "Polished Bracers", ["+40% to Cold Resistance"]);
+  const weighed = (s: Scale, i = own()) =>
+    searchFor(i, s).query.stats[0]?.filters.map((f) => [f.id, f.value?.weight]);
+
+  it("become the site's total when the build pays the same for each", () => {
+    const alike = scale(0.47, 0.47, 0.468);
+    expect(weighed(alike)).toEqual([
+      [SPEED, 5],
+      [TOTAL, 0.4693],
+    ]);
+    expect(needsOf(own(), alike, undefined).map((n) => [n.id, n.min])).toEqual([[TOTAL, 32]]);
+    // The item's own score is what it was.
+    expect(scoreItem(own(), alike).score).toBeCloseTo(18.8, 1);
+  });
+
+  it("stay apart when one matters more, or less", () => {
+    const apart = scale(0.47, 0.47, -0.8);
+    expect(weighed(apart)?.map(([id]) => id)).toEqual([SPEED, FIRE, COLD, LIGHTNING]);
+    expect(needsOf(own(), apart, undefined).map((n) => n.id)).toEqual([COLD]);
+  });
+
+  it("start no higher than a rival without the implicit scores", () => {
+    const text = `Item Class: Rings\nRarity: Rare\nX\nTopaz Ring\n--------\nItem Level: 81\n--------\n+30% to Lightning Resistance (implicit)\n--------\n+40% to Cold Resistance`;
+    const ring = parseItemText(text);
+    const alike = scale(1, 1, 1);
+    expect(scoreItem(ring, alike).score).toBe(40);
+    expect(searchFor(ring, alike).least).toBe(checkScore(40));
   });
 });

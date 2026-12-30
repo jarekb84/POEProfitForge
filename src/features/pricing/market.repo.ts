@@ -3,6 +3,7 @@ import { newId, now } from "@/db/ids";
 import { NO_QUERY, sharedLiveQueryFamily, useSharedQuery } from "@/db/live";
 import { db } from "@/db/schema";
 import type { MarketPage, MustHave } from "@/domain/market";
+import { forBuilds } from "@/features/items/item.repo";
 
 /** Days of pages a price is read off (fresh or as the last word). */
 export const PRICING_DAYS = 7;
@@ -10,12 +11,14 @@ export const PRICING_DAYS = 7;
 /**
  * Keeps a page copied for an item, and on the item that this is its market:
  * `mustHaves` when the page's search asked for something else than it was
- * compared by. One write, so the row never shows one without the other.
+ * compared by, for all of `buildIds`. One write, so the row never shows one
+ * without the other.
  */
 export async function keepCheckedPage(
   page: Omit<MarketPage, "id" | "at">,
   itemId: string,
   mustHaves: MustHave[] | undefined,
+  buildIds: readonly string[],
 ): Promise<string> {
   const id = newId();
   const { buildId } = page;
@@ -25,7 +28,7 @@ export async function keepCheckedPage(
     if (!item) return;
     await db.items.update(itemId, {
       checked: { ...item.checked, [buildId]: id },
-      ...(mustHaves && { mustHaves: { ...item.mustHaves, [buildId]: mustHaves } }),
+      ...(mustHaves && { mustHaves: forBuilds(buildIds, mustHaves) }),
       updatedAt: now(),
     });
   });

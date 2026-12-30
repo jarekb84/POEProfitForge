@@ -6,7 +6,12 @@
  */
 import type { Build, BuildWeights } from "@/domain/craft";
 import type { ParsedItem } from "@/domain/item-text/types";
-import { activeGroups, type TradeQuery, type TradeStatGroup } from "@/domain/trade-query";
+import {
+  activeGroups,
+  type TradeQuery,
+  type TradeStatFilter,
+  type TradeStatGroup,
+} from "@/domain/trade-query";
 import { weightName } from "@/knowledge/trade-describe";
 import { refValue, type StatLine, statLines, statValue } from "./itemStats";
 
@@ -33,6 +38,15 @@ export interface ItemScore {
 /** The group whose sum the site shows: the search's first weighted one. */
 export function weightGroup(query: TradeQuery): TradeStatGroup | undefined {
   return activeGroups(query).find((g) => g.type.startsWith("weight"));
+}
+
+/** The link's weights with the user's own over them, by the link's ids. */
+export function weightsOf({ weights, worth }: Scale): TradeStatFilter[] {
+  const own = new Map(worth?.mods.map((m) => [m.ref, m.weight]));
+  return (weightGroup(weights.query)?.filters ?? []).map((f) => ({
+    ...f,
+    value: { ...f.value, weight: own.get(weightName(f.id)) ?? f.value?.weight ?? 0 },
+  }));
 }
 
 /** What the site's sum would be. */

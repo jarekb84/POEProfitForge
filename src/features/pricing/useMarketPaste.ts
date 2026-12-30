@@ -58,7 +58,12 @@ export function useMarketPaste({
       // The search as it ran on the site is what the item is compared by, filters changed there included.
       const asked = query && needsSearched(parsed, b, query);
       const kept = { ...page, craftId: craft.id, buildId: b.build.id };
-      const id = await keepCheckedPage(kept, item.id, asked);
+      const id = await keepCheckedPage(
+        kept,
+        item.id,
+        asked,
+        builds.map((x) => x.build.id),
+      );
       onRead(id);
       if (!page.query)
         toast.warn(

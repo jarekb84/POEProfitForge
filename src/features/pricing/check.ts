@@ -15,9 +15,10 @@ import type {
 import { knowledge } from "@/knowledge";
 import { weightName } from "@/knowledge/trade-describe";
 import { conditionsOf, statKey } from "./conditions";
+import { joinElements } from "./elements";
 import { statLines } from "./itemStats";
 import { type Need, siteId } from "./mustHaves";
-import { type Scale, siteScore, weightGroup } from "./score";
+import { type Scale, siteScore, weightGroup, weightsOf } from "./score";
 
 /** Modifiers in one search: the most known to load. Our own weights are left out past it, never the link's. */
 const MOST = 30;
@@ -51,9 +52,17 @@ export function searchFor(
 ): Check {
   const { query } = scale.weights;
   const group = weightGroup(query);
-  const weighted = group && { ...group, filters: countedWeights(scale, needs) };
-  const least = weighted
-    ? checkScore(siteScore(statLines(item), { ...query, stats: [weighted] }))
+  const counted = countedWeights(scale, needs);
+  const weighted = group && { ...group, filters: joinElements(counted) };
+  // The total takes an implicit's resistance in, its parts don't: the lower sum leaves no rival out.
+  const least = group
+    ? checkScore(
+        Math.min(
+          ...[counted, weighted?.filters ?? []].map((filters) =>
+            siteScore(statLines(item), { stats: [{ ...group, filters }] }),
+          ),
+        ),
+      )
     : 0;
   const on = new Set(conditionsOf(scale.weights).flatMap((c) => (c.on ? [c.key] : [])));
   const stats: TradeStatGroup[] = weighted ? [{ ...weighted, value: { min: least } }] : [];
@@ -106,7 +115,7 @@ function filtersOf(
 
 /** The weights as `judge` counts them on an item that has all of `needs`. */
 function countedWeights(scale: Scale, needs: readonly Need[]): TradeStatFilter[] {
-  const { weights, worth } = scale;
+  const { worth } = scale;
   const required = new Set(needs.map((n) => n.ref));
   const times = new Map<string, number>();
   for (const { refs, times: t } of worth?.together ?? [])
@@ -116,10 +125,11 @@ function countedWeights(scale: Scale, needs: readonly Need[]): TradeStatFilter[]
   const counted = (ref: string, weight: number) =>
     Number((weight * (times.get(ref) ?? 1)).toFixed(4));
 
-  const linked = (weightGroup(weights.query)?.filters ?? []).map((f) => {
-    const ref = weightName(f.id);
-    return { ...f, ref, weight: own.get(ref) ?? f.value?.weight ?? 0 };
-  });
+  const linked = weightsOf(scale).map((f) => ({
+    ...f,
+    ref: weightName(f.id),
+    weight: f.value?.weight ?? 0,
+  }));
   const inLink = new Set(linked.map((f) => f.ref));
   const ours = [...own].flatMap(([ref, weight]) => {
     const id = inLink.has(ref) ? undefined : siteId(ref, scale);

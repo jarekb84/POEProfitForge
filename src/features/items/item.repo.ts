@@ -264,23 +264,22 @@ export async function setExpectedPrice(
   });
 }
 
-/** What listings must have to compete with it for one build; `undefined` goes back to the build's pairs. */
+/** What listings must have to compete with it, for all its builds alike; `undefined` goes back to each build's own pick. */
 export async function setMustHaves(
   itemId: string,
-  buildId: string,
+  buildIds: readonly string[],
   mustHaves: MustHave[] | undefined,
 ): Promise<void> {
-  await db.transaction("rw", db.items, async () => {
-    const item = await db.items.get(itemId);
-    if (!item) return;
-    const { [buildId]: _, ...others } = item.mustHaves ?? {};
-    const next = mustHaves ? { ...others, [buildId]: mustHaves } : others;
-    await db.items.update(itemId, {
-      mustHaves: Object.keys(next).length > 0 ? next : undefined,
-      updatedAt: now(),
-    });
+  await db.items.update(itemId, {
+    mustHaves: mustHaves && forBuilds(buildIds, mustHaves),
+    updatedAt: now(),
   });
 }
+
+export const forBuilds = (
+  buildIds: readonly string[],
+  mustHaves: MustHave[],
+): Record<string, MustHave[]> => Object.fromEntries(buildIds.map((id) => [id, mustHaves]));
 
 /**
  * Vendored for gold: the item leaves the crafting and selling lists but its

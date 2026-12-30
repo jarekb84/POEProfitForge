@@ -12,6 +12,7 @@ import type { MustHave } from "@/domain/market";
 import { activeGroups, type TradeQuery } from "@/domain/trade-query";
 import { knowledge } from "@/knowledge";
 import { shortStat, weightName } from "@/knowledge/trade-describe";
+import { ELEMENTAL, elementsAlike } from "./elements";
 import { modifierLines, type StatLine, statLines, statValue } from "./itemStats";
 import { pairsOn, type Scale, scoreParts, weightGroup } from "./score";
 
@@ -51,6 +52,10 @@ export function siteId(ref: string, { weights }: Scale): string | undefined {
   return stat && knowledge.tradeStatId(stat);
 }
 
+/** What a search asks for to have `ref`: any element will do when the build pays the same for each. */
+const askedAs = (ref: string, scale: Scale): string | undefined =>
+  isElemental(ref) && elementsAlike(scale) ? ELEMENTAL : siteId(ref, scale);
+
 function needOf(lines: StatLine[], { id, min }: MustHave): Need[] {
   const value = statValue(lines, id) ?? 0;
   return value > 0 ? [{ id, ref: weightName(id), value, min: min ?? leastOf(value) }] : [];
@@ -66,6 +71,16 @@ const PICKS = 2;
 /** Less of the score than this isn't what an item is bought for. */
 const PICK_SHARE = 0.04;
 
+/**
+ * What was chosen for an item counts for every build it could be sold to:
+ * the choice is about the item. One made before 1.25 was kept for a single
+ * build; the last of those speaks for the rest.
+ */
+export const chosenFor = (
+  chosen: Record<string, MustHave[]> | undefined,
+  buildId: string,
+): MustHave[] | undefined => chosen?.[buildId] ?? Object.values(chosen ?? {}).at(-1);
+
 /** In force for `item`: the ones chosen for it, else its pairs and its strongest other modifiers. */
 export function needsOf(item: ParsedItem, scale: Scale, chosen: MustHave[] | undefined): Need[] {
   if (chosen) return chosen.flatMap((m) => needOf(statLines(item), m));
@@ -74,11 +89,11 @@ export function needsOf(item: ParsedItem, scale: Scale, chosen: MustHave[] | und
   const halves = new Set(scale.worth?.together.flatMap((t) => t.refs));
   const parts = scoreParts(statLines(item), scale);
   const least = parts.reduce((n, p) => n + p.points, 0) * PICK_SHARE;
-  const picks = parts
+  const possible = possibleNeeds(item, scale, []);
+  const strongest = parts
     .filter((p) => p.points >= least && p.points > 0 && !halves.has(p.ref))
-    .flatMap((p) => possibleNeeds(item, scale, []).find((n) => n.ref === p.ref) ?? [])
-    .slice(0, PICKS);
-  return [...pairs, ...picks];
+    .flatMap((p) => possible.find((n) => n.id === askedAs(p.ref, scale)) ?? []);
+  return [...pairs, ...[...new Set(strongest)].slice(0, PICKS)];
 }
 
 /** Both halves of each of the build's pairs it has. */
@@ -100,11 +115,16 @@ export function possibleNeeds(item: ParsedItem, scale: Scale, inForce: readonly 
     .filter((own) => scoreParts(own, scale).length === 0)
     .flatMap((own) => own.map((l) => l.ref));
   const out = new Map(inForce.map((n) => [n.id, n]));
+  // One build's link asks for dexterity by its total, another's by the modifier: on this item they are the same.
+  const about = (id: string) => lines.flatMap((l, i) => (statValue([l], id) ? [i] : [])).join();
+  const taken = new Set(inForce.map((n) => about(n.id)));
   const offer = (id: string | undefined, least = 0) => {
-    const [need] = id && !out.has(id) ? needOf(lines, { id }) : [];
-    if (need && need.value >= least) out.set(need.id, need);
+    const [need] = id && !taken.has(about(id)) ? needOf(lines, { id }) : [];
+    if (!need || need.value < least) return;
+    out.set(need.id, need);
+    taken.add(about(need.id));
   };
-  for (const ref of counted) offer(siteId(ref, scale));
+  for (const ref of counted) offer(askedAs(ref, scale));
   // Buyers fix their resistances with any element: the total is what they search by, once it is worth having.
   if (others.some(isElemental)) offer(ELEMENTAL, LEAST_ELEMENTAL);
   for (const ref of others) if (!isElemental(ref)) offer(siteId(ref, scale));
@@ -127,7 +147,6 @@ export function placeNeeds(
   return { on, across };
 }
 
-const ELEMENTAL = "pseudo.pseudo_total_elemental_resistance";
 const isElemental = (ref: string): boolean =>
   (statValue([{ ref, text: "", kind: "explicit", value: 1 }], ELEMENTAL) ?? 0) > 0;
 /** Under one middling roll in all, nobody buys it for that. */
