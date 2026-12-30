@@ -113,13 +113,16 @@ export function EmptyCells() {
 export function TotalRow({
   grade,
   sum,
-  must,
+  guessed = 0,
+  after,
 }: {
   grade?: GradeResult;
   /** By a build's weights. */
   sum?: number;
-  /** A must-have column follows. */
-  must: boolean;
+  /** What the estimates come to, kept out of the sum. */
+  guessed?: number;
+  /** Columns that follow. */
+  after: number;
 }) {
   const notes: string[] = [];
   if (grade) {
@@ -127,12 +130,13 @@ export function TotalRow({
     if (synergy !== 1) notes.push(`${grade.counts.premium} premium together ×${synergy}`);
     if (relevant !== 1) notes.push(`${grade.relevantCount} relevant ×${relevant}`);
   }
+  if (guessed > 0) notes.push(`≈${Math.round(guessed)} more no weight covers`);
   const subtotal = grade?.matches.reduce((s, m) => s + m.credit, 0);
   return (
     <div className="mod-list__total">
       <span
         className="label r mod-list__wide"
-        title={grade && `Credits: ${subtotal}${notes.length ? `, then ${notes.join(", ")}` : ""}`}
+        title={grade && `Credits: ${subtotal}${notes.length ? `; ${notes.join(", ")}` : ""}`}
       >
         {sum === undefined ? "Score " : ""}
         <span className="dim" style={{ textTransform: "none", letterSpacing: 0 }}>
@@ -153,7 +157,7 @@ export function TotalRow({
           {sum}
         </b>
       )}
-      {must && <span />}
+      {after > 0 && <span style={{ gridColumn: `span ${after}` }} />}
     </div>
   );
 }

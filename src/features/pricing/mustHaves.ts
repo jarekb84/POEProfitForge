@@ -7,6 +7,7 @@
  * brings its own. Pure; needs the modifier data.
  */
 
+import type { Item } from "@/domain/batch";
 import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
 import type { MustHave } from "@/domain/market";
 import { activeGroups, type TradeQuery } from "@/domain/trade-query";
@@ -74,12 +75,14 @@ const PICK_SHARE = 0.04;
 /**
  * What was chosen for an item counts for every build it could be sold to:
  * the choice is about the item. One made before 1.25 was kept for a single
- * build; the last of those speaks for the rest.
+ * build; the last of those speaks for the rest, but not for a build it was
+ * checked for without any.
  */
 export const chosenFor = (
-  chosen: Record<string, MustHave[]> | undefined,
+  { mustHaves = {}, checked }: Pick<Item, "mustHaves" | "checked">,
   buildId: string,
-): MustHave[] | undefined => chosen?.[buildId] ?? Object.values(chosen ?? {}).at(-1);
+): MustHave[] | undefined =>
+  mustHaves[buildId] ?? (checked?.[buildId] ? undefined : Object.values(mustHaves).at(-1));
 
 /** In force for `item`: the ones chosen for it, else its pairs and its strongest other modifiers. */
 export function needsOf(item: ParsedItem, scale: Scale, chosen: MustHave[] | undefined): Need[] {
@@ -159,18 +162,25 @@ export function meets(lines: StatLine[], needs: readonly Need[]): boolean {
   });
 }
 
+interface Compared {
+  needs: readonly Need[];
+  /** What its check asks for. */
+  search: TradeQuery;
+  build: Scale;
+}
+
 /**
  * What a search as it ran on the site asks for, to compare the item by the
  * same: a filter added, dropped or loosened there counts here too. The
  * build's pairs stay: a page without them is most likely another item's.
- * Undefined when that is what it is compared by already, or when the search
- * asks for something the item hasn't got, so wasn't made for it.
+ * Undefined when the search asks for something the item hasn't got, so
+ * wasn't made for it.
  */
-export function needsSearched(
+export function needsOn(
   item: ParsedItem,
-  { needs, search, build }: { needs: readonly Need[]; search: TradeQuery; build: Scale },
+  { needs, search, build }: Compared,
   query: TradeQuery,
-): MustHave[] | undefined {
+): Array<Required<MustHave>> | undefined {
   const asks = (q: TradeQuery) =>
     activeGroups(q)
       .filter((g) => g.type === "and")
@@ -188,9 +198,19 @@ export function needsSearched(
   };
   if (!asked.every(has)) return undefined;
   const pairs = pairNeeds(item, build).filter((n) => !asked.some((a) => a.id === n.id));
-  const next = [...pairs.map(({ id, min }) => ({ id, min })), ...asked];
+  return [...pairs.map(({ id, min }) => ({ id, min })), ...asked];
+}
+
+/** The same, when it isn't what the item is compared by already. */
+export function needsSearched(
+  item: ParsedItem,
+  compared: Compared,
+  query: TradeQuery,
+): MustHave[] | undefined {
+  const next = needsOn(item, compared, query);
+  const { needs } = compared;
   const same =
-    next.length === needs.length &&
+    next?.length === needs.length &&
     next.every((a) => needs.some((n) => n.id === a.id && n.min === a.min));
   return same ? undefined : next;
 }

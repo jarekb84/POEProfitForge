@@ -224,14 +224,16 @@ describe("one item, several builds", () => {
   const cold = { id: "pseudo.pseudo_total_elemental_resistance" };
 
   it("asks for what was chosen on the item whichever build is checked", () => {
-    const chosen = { deadeye: [cold] };
+    const chosen = { mustHaves: { deadeye: [cold] } };
     for (const build of ["deadeye", "infiltrator"]) {
       const scale = scaleOf(TOTAL, 1.57);
       const needs = needsOf(own(), scale, chosenFor(chosen, build));
       const { query } = searchFor(own(), scale, needs);
       expect(query.stats[1]).toEqual({ type: "and", filters: [{ ...cold, value: { min: 32 } }] });
     }
-    expect(chosenFor(undefined, "deadeye")).toBeUndefined();
+    expect(chosenFor({}, "deadeye")).toBeUndefined();
+    // Checked before with the build's own pick: that stays what it was compared by.
+    expect(chosenFor({ ...chosen, checked: { infiltrator: "p" } }, "infiltrator")).toBeUndefined();
   });
 
   it("offers a modifier once, though the builds' links name it differently", () => {

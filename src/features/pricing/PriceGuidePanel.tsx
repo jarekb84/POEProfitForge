@@ -11,11 +11,11 @@ import { relativeTime, shortDate } from "@/ui/time";
 import { BuildLine, MoneyUnit } from "./BuildLine";
 import { Competition } from "./Competition";
 import { aimCheck, checkFor, dropCheck } from "./checkTarget";
-import { MarketSearched } from "./MarketSearched";
 import { PairOnly } from "./PairOnly";
 import { repriceCut } from "./suggest";
+import { TriedSearches } from "./TriedSearches";
 import { useMarketPaste } from "./useMarketPaste";
-import { comparedBy, type PriceGuide, toCheck } from "./usePriceGuide";
+import { type BuildGuide, leadOf, type PriceGuide } from "./usePriceGuide";
 
 /** Saved searches named before the rest are only counted. */
 const SEARCHES = 3;
@@ -25,6 +25,8 @@ export function PriceGuidePanel({
   craft,
   guide,
   own,
+  shown,
+  onShow,
   pricing,
   focusCheck,
   onUse,
@@ -35,53 +37,66 @@ export function PriceGuidePanel({
   guide: PriceGuide;
   /** The user's own items for sale. */
   own: readonly ParsedItem[];
+  /** The build in view: its weights are on the result, its rivals here. */
+  shown: BuildGuide | undefined;
+  onShow: (buildId: string) => void;
   /** Opened to be priced: the competition shows at once. */
   pricing: boolean;
   /** Nothing fresh to suggest: put the focus on the check. */
   focusCheck: boolean;
-  /** Ask this price. */
-  onUse: (price: Money) => void;
-  /** A page was just kept (its id): the price is next. */
-  onRead: (pageId: string) => void;
+  /** Ask this price, as a build's listings suggest it. */
+  onUse: (price: Money, of?: BuildGuide) => void;
+  /** A page was just kept, for this build: the price is next. */
+  onRead: (pageId: string, buildId: string) => void;
 }) {
   const { snapshot, builds, searches } = guide;
-  const lead = toCheck(builds);
-  const leadId = lead?.build.id;
+  const lead = leadOf(builds);
+  const shownId = shown?.build.id;
   const itemId = item.id;
   // The item last opened takes a paste, until a check is opened by hand.
   useEffect(() => {
-    if (leadId && !checkFor(itemId)) aimCheck({ itemId, buildId: leadId });
+    if (shownId && !checkFor(itemId)) aimCheck({ itemId, buildId: shownId });
     return () => dropCheck(itemId);
-  }, [itemId, leadId]);
+  }, [itemId, shownId]);
+  const show = (b: BuildGuide) => {
+    aimCheck({ itemId, buildId: b.build.id });
+    onShow(b.build.id);
+  };
 
   const paste = useMarketPaste({ item, craft, guide, own, onRead });
 
   const asked = currentExpected(item);
   // A blind cut only while nothing better is known: a price read for it, or a saved search already under the ask.
   const seen = searches.find((s) => s.sure)?.tier.observed?.price.divine;
-  const known =
-    builds[0]?.suggestion !== undefined || (seen ?? Infinity) < (asked?.price.divine ?? 0);
+  const known = lead?.suggestion !== undefined || (seen ?? Infinity) < (asked?.price.divine ?? 0);
   const cut = known ? undefined : repriceCut(asked, Date.now(), snapshot.rates);
-  const rivalsOf = comparedBy(guide);
   return (
     <div className="inset guide">
-      {builds.map((b, i) => (
-        <BuildLine
-          key={b.build.id}
-          guide={b}
-          lead={i === 0}
-          focusCheck={focusCheck && b === lead}
-          onOpen={() => aimCheck({ itemId, buildId: b.build.id })}
-          onPaste={() => void paste(b)}
-          onUse={onUse}
-        />
-      ))}
-      {rivalsOf?.plain && <PairOnly view={rivalsOf.plain} />}
-      {rivalsOf && <MarketSearched item={item} guide={rivalsOf} />}
-      {rivalsOf && (
+      {builds.length > 0 && (
+        <div className="guide__builds">
+          {builds.map((b) => (
+            <BuildLine
+              key={b.build.id}
+              guide={b}
+              lead={b === lead}
+              shown={b === shown}
+              several={builds.length > 1}
+              focusCheck={focusCheck && b === shown}
+              onShow={() => show(b)}
+              onPaste={() => void paste(b)}
+              onUse={(price) => onUse(price, b)}
+            />
+          ))}
+        </div>
+      )}
+      {shown && <TriedSearches item={item} guide={guide} shown={shown} own={own} onShow={onShow} />}
+      {shown?.plain && (
+        <PairOnly view={shown.plain} pairs={(shown.build.worth?.together.length ?? 0) > 0} />
+      )}
+      {shown && (
         <Competition
-          key={rivalsOf.build.id}
-          guide={rivalsOf}
+          key={shown.build.id}
+          guide={shown}
           own={own}
           ask={asked?.price.divine}
           startOpen={pricing}

@@ -17,11 +17,14 @@ export function WeighCell({
   build,
   mod,
   worth,
+  estimate,
 }: {
   craft: Craft;
   build: WeightedBuild;
   mod: ParsedModifier;
   worth: ModPoints;
+  /** Points its grade suggests, where no weight says. */
+  estimate?: number;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
@@ -38,12 +41,12 @@ export function WeighCell({
       <button
         type="button"
         className={`weigh__btn num ${points > 0 ? "gain" : points < 0 ? "loss" : "dim"}`}
-        title={`${partsText(parts) || "Not one of the build's weights"}\nClick to weigh it`}
+        title={`${partsText(parts) || (estimate ? `No weight covers it: about ${estimate} going by its grade, not counted in the score` : "Not one of the build's weights")}\nClick to weigh it`}
         aria-label={`Weigh ${mod.lines.map((l) => l.text).join(" / ")}`}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {points}
+        {estimate ? `≈${estimate}` : points}
       </button>
       {open && <Weigh craft={craft} build={build} mod={mod} worth={worth} />}
     </span>
@@ -51,7 +54,12 @@ export function WeighCell({
 }
 
 /** One line per stat: a line the link counts in a site total ("total Elemental Resistance") is weighed as that total. */
-function Weigh({ craft, build, mod, worth: { parts } }: Parameters<typeof WeighCell>[0]) {
+function Weigh({
+  craft,
+  build,
+  mod,
+  worth: { parts },
+}: Omit<Parameters<typeof WeighCell>[0], "estimate">) {
   const { asks, sales, rows } = useWorthRows(craft, build, NO_ITEMS);
   const lines =
     parts.length > 0

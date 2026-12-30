@@ -29,7 +29,7 @@ export function mustHavesOf(
   const { build, needs } = guide;
   const possible = possibleNeeds(parsed, build, needs);
   if (possible.length === 0) return undefined;
-  const chosen = chosenFor(item.mustHaves, build.id);
+  const chosen = chosenFor(item, build.id);
   return {
     ...placeNeeds(parsed, possible),
     isOn: (n) => needs.some((m) => m.id === n.id),

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Item } from "@/domain/batch";
 import { itemActive, itemCostSnapshotId, itemProfit } from "@/domain/item";
@@ -13,8 +13,15 @@ import { PriceGuidePanel } from "@/features/pricing/PriceGuidePanel";
 import { weightedBuild } from "@/features/pricing/points";
 import { ResultHint } from "@/features/pricing/ResultHint";
 import { useOwnForSale } from "@/features/pricing/useBuildMarkets";
-import { basisOf, comparedBy, usePriceGuide } from "@/features/pricing/usePriceGuide";
+import {
+  type BuildGuide,
+  basisOf,
+  inView,
+  leadOf,
+  usePriceGuide,
+} from "@/features/pricing/usePriceGuide";
 import { useAllVariants } from "@/features/variants/variant.repo";
+import { useModValues } from "@/features/worth/useModValues";
 import { useKnowledge } from "@/knowledge/ready";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -78,14 +85,23 @@ export function ItemDossier({
   const guarded = useGuarded();
   // Points only while it can still be priced: a sold item keeps the grade it sold with.
   const ready = useKnowledge();
-  // By the build its price is read for, so the points and the must-haves are one search's.
+  // One build at a time: the points, the must-haves and the rivals are its.
+  const [picked, setPicked] = useState<string>();
+  const shown = guide && inView(guide.builds, picked, currentExpected(item)?.basis);
   const build =
-    ready && itemActive(item)
-      ? ((guide && comparedBy(guide)?.build) ?? weightedBuild(craft, variant))
-      : undefined;
+    ready && itemActive(item) ? (shown?.build ?? weightedBuild(craft, variant)) : undefined;
+  const rules = useMemo(() => craft && rulesFor(craft, variant), [craft, variant]);
+  const values = useModValues({
+    craft,
+    build,
+    desired: rules?.desiredMods,
+    // A white base's name has its quality in it ("Exceptional ..."): the result says the base itself.
+    base: (item.result ?? item.base).baseType,
+    grading: weights,
+  });
   // A trade page was just kept: once it gives a suggestion, the price comes next.
   const [readId, setReadId] = useState<string>();
-  const lead = guide?.builds[0];
+  const lead = guide && leadOf(guide.builds);
   const justRead =
     guide?.builds.some((b) => b.suggestion && b.pages.some((p) => p.id === readId)) ?? false;
   const toPrice = focus === "projected" && craft !== undefined;
@@ -96,13 +112,12 @@ export function ItemDossier({
     lead.score > 0 &&
     !lead.suggestion &&
     !currentExpected(item);
-  const ask = (price: Money) => {
+  const ask = (price: Money, of?: BuildGuide) => {
     if (!guide) return;
-    const basis = basisOf(guide, toDivine(price, guide.snapshot.rates));
+    const basis = basisOf(guide, toDivine(price, guide.snapshot.rates), of);
     void guarded(() => setExpectedPrice(item.id, price, guide.snapshot, basis));
     onPriced?.();
   };
-  const compared = guide && comparedBy(guide);
   const { result } = item;
   return (
     <div className="stack dossier-box">
@@ -128,7 +143,7 @@ export function ItemDossier({
           </div>
           <CaptureHistory
             item={item}
-            rules={craft && rulesFor(craft, variant)}
+            rules={rules}
             build={build}
             onRemove={
               mode === "crafting" ? (capturedAt) => removeCapture(item.id, capturedAt) : undefined
@@ -169,6 +184,14 @@ export function ItemDossier({
                 {captures > 1 && ` · capture ${captures}`}
               </span>
             )}
+            {build && guide && guide.builds.length > 1 && (
+              <span
+                className="dossier__when"
+                title="Whose weights and must-haves these are. Click another build below for its own."
+              >
+                weighed for {build.name}
+              </span>
+            )}
             {build && craft && (
               <ResultHint
                 item={item}
@@ -186,7 +209,8 @@ export function ItemDossier({
               grade={item.grade}
               build={build}
               craft={craft}
-              must={mustHavesOf(item, compared, guide?.builds.map((b) => b.build.id) ?? [])}
+              values={values}
+              must={mustHavesOf(item, shown, guide?.builds.map((b) => b.build.id) ?? [])}
               onTag={
                 craft
                   ? (mod, cls) => tagModifier(craft, variant, item, mod, cls, weights, newId)
@@ -217,10 +241,15 @@ export function ItemDossier({
               craft={craft}
               guide={guide}
               own={own}
+              shown={shown}
+              onShow={setPicked}
               pricing={pricing}
               focusCheck={checkFirst}
               onUse={ask}
-              onRead={setReadId}
+              onRead={(pageId, buildId) => {
+                setReadId(pageId);
+                setPicked(buildId);
+              }}
             />
           )}
         </div>

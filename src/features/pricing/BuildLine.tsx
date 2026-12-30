@@ -17,16 +17,23 @@ export function MoneyUnit({ money }: { money: Money }) {
 export function BuildLine({
   guide,
   lead,
+  shown,
+  several,
   focusCheck,
-  onOpen,
+  onShow,
   onPaste,
   onUse,
 }: {
   guide: BuildGuide;
+  /** It would pay the most. */
   lead: boolean;
+  /** Its weights and must-haves are the ones on the result. */
+  shown: boolean;
+  /** There are others to choose. */
+  several: boolean;
   focusCheck: boolean;
-  onOpen: () => void;
-  /** Take a results page off the clipboard for this build. */
+  onShow: () => void;
+  /** Take a results page off the clipboard. */
   onPaste: () => void;
   onUse: (price: Money) => void;
 }) {
@@ -38,32 +45,50 @@ export function BuildLine({
     if (focusCheck && url) checkLink.current?.querySelector("a")?.focus();
   }, [focusCheck, url]);
   return (
-    <div className="guide__build">
-      <span className="guide__name">{build.name}</span>
+    <div className={`guide__line ${several && shown ? "guide__line--on" : ""}`}>
+      {several ? (
+        <button
+          type="button"
+          className="guide__name guide__pick"
+          aria-pressed={shown}
+          title={
+            shown
+              ? "The weights and must-haves above are this build's"
+              : "Show this build's weights and must-haves above, and its rivals below"
+          }
+          onClick={onShow}
+        >
+          {build.name}
+        </button>
+      ) : (
+        <span className="guide__name">{build.name}</span>
+      )}
       <span
         className="guide__score"
         title={parts.length === 0 ? "None of its modifiers count for this build" : partsText(parts)}
       >
         <Pill tone={lead ? "gold" : "default"}>{score}</Pill>
       </span>
-      {suggestion && (
-        <button
-          type="button"
-          className={`btn btn--sm ${lead ? "btn--primary" : ""}`}
-          onClick={() => onUse(suggestion.price)}
-          title="A tenth under the third-cheapest listing that is as good, or a cheaper one when there are only a few: your weights, and what it must have"
-        >
-          Ask {suggestion.price.amount} <MoneyUnit money={suggestion.price} />
-        </button>
-      )}
-      <MarketLine guide={guide} />
+      <span className="row row--wrap guide__says">
+        {suggestion && (
+          <button
+            type="button"
+            className={`btn btn--sm ${lead ? "btn--primary" : ""}`}
+            onClick={() => onUse(suggestion.price)}
+            title="A tenth under the third-cheapest listing that is as good, or a cheaper one when there are only a few: your weights, and what it must have"
+          >
+            Ask {suggestion.price.amount} <MoneyUnit money={suggestion.price} />
+          </button>
+        )}
+        <MarketLine guide={guide} />
+      </span>
       {check > 0 && (
         <span className="guide__check">
           {url && (
             <span
               ref={checkLink}
-              onClickCapture={onOpen}
-              onAuxClickCapture={onOpen}
+              onClickCapture={onShow}
+              onAuxClickCapture={onShow}
               role="presentation"
             >
               <LeagueLink
@@ -75,14 +100,16 @@ export function BuildLine({
               </LeagueLink>
             </span>
           )}
-          <button
-            type="button"
-            className="btn btn--sm"
-            onClick={onPaste}
-            title="Take the copied results page off the clipboard. Ctrl+V anywhere here does the same."
-          >
-            Paste results
-          </button>
+          {shown && (
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={onPaste}
+              title={`Take the copied results page off the clipboard. Ctrl+V anywhere here does the same.${several ? " It goes to the build whose Check it came from." : ""}`}
+            >
+              Paste results
+            </button>
+          )}
         </span>
       )}
     </div>

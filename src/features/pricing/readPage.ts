@@ -91,6 +91,35 @@ export function readPage(
   };
 }
 
+/** Weights agree to what a link rounds them to. */
+const CLOSE = 0.01;
+
+/**
+ * The build whose check a page answers, told by the weights its search
+ * carries: with several builds open side by side, the page knows better than
+ * the button that was pressed. Undefined when none fits, or two as well.
+ */
+export function buildOfPage<T extends { search: TradeQuery }>(
+  query: TradeQuery,
+  guides: readonly T[],
+): T | undefined {
+  const weightsIn = (q: TradeQuery) =>
+    new Map((weightGroup(q)?.filters ?? []).map((f) => [f.id, f.value?.weight ?? 0]));
+  const asked = weightsIn(query);
+  const alike = (own: Map<string, number>) => {
+    const ids = [...new Set([...asked.keys(), ...own.keys()])];
+    const same = ids.filter((id) => {
+      const [a, b] = [asked.get(id), own.get(id)];
+      return a !== undefined && b !== undefined && Math.abs(a - b) <= Math.abs(b) * CLOSE;
+    });
+    return ids.length > 0 ? same.length / ids.length : 0;
+  };
+  const [first, second] = guides
+    .map((g) => ({ g, share: alike(weightsIn(g.search)) }))
+    .sort((a, b) => b.share - a.share);
+  return first && first.share > 0.5 && first.share > (second?.share ?? 0) ? first.g : undefined;
+}
+
 const categoryOf = (base: string | undefined): string | undefined =>
   base === undefined ? undefined : knowledge.baseNamed(base)?.category;
 

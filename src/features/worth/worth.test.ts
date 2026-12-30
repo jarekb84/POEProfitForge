@@ -1,13 +1,19 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { DesiredModifier } from "@/domain/craft";
+import type { GradeMatch } from "@/domain/grade";
+import { parseItemText } from "@/domain/item-text/parse";
+import type { ParsedModifier } from "@/domain/item-text/types";
 import { looksLikeSiteData, parseSiteData } from "@/domain/site-data";
 import type { TradeQuery } from "@/domain/trade-query";
 import type { PremiumReading } from "@/domain/worth";
-import type { WeightedBuild } from "@/features/pricing/score";
+import { DEFAULT_WEIGHTS } from "@/features/grading/weights";
+import type { Scale, WeightedBuild } from "@/features/pricing/score";
 import { knowledge } from "@/knowledge";
 import { modPool } from "@/knowledge/modpool";
 import { decodeTradeLink } from "@/knowledge/trade-link";
 import { affixesOf } from "./affixes";
+import { estimateFor, pointsPerGrade } from "./estimate";
 import { isSure, type Sample, weighAlike, weighEvidence } from "./evidence";
 import { premiumOf } from "./premium";
 import { guessUses } from "./uses";
@@ -277,5 +283,71 @@ describe("what the site scripts copy", () => {
     expect(
       parseSiteData(JSON.stringify({ profitForge: "premium-page", url: "u", mods: counts })),
     ).toMatchObject({ premium: { url: "u", mods: [{ text: "B" }] } });
+  });
+});
+
+describe("a modifier no weight covers", () => {
+  const BASE = "Polished Bracers";
+  const weigh = (weights: Record<string, number>) =>
+    ({
+      weights: {
+        id: "w",
+        at: "",
+        url: "",
+        query: {
+          stats: [
+            {
+              type: "weight",
+              filters: Object.entries(weights).map(([id, weight]) => ({ id, value: { weight } })),
+            },
+          ],
+        },
+      },
+    }) as Scale;
+  const wish = (statRef: string, cls: DesiredModifier["class"]): DesiredModifier => ({
+    id: statRef,
+    template: statRef,
+    statRef,
+    affix: "suffix",
+    class: cls,
+  });
+  const FOUR = {
+    "explicit.stat_4220027924": 1, // cold resistance
+    "explicit.stat_3372524247": 1, // fire
+    "explicit.stat_1671376347": 1, // lightning
+    "explicit.stat_3556824919": 1, // critical damage
+  };
+  const wishes = [
+    wish("#% to Cold Resistance", "filler"),
+    wish("#% to Fire Resistance", "filler"),
+    wish("#% to Lightning Resistance", "filler"),
+    wish("#% increased Critical Damage Bonus", "good"),
+  ];
+  const item = parseItemText(
+    `Item Class: Gloves\nRarity: Rare\nX\n${BASE}\n--------\nItem Level: 81\n--------\n+40% to Cold Resistance\n+20 to Strength`,
+  );
+  const [cold, strength] = item.modifiers as [ParsedModifier, ParsedModifier];
+  const credited = (credit: number) => ({ credit, landedAffix: "suffix" }) as GradeMatch;
+
+  it("is guessed at half of what its grade is worth on the ones with both", () => {
+    const scale = weigh(FOUR);
+    const each = pointsPerGrade(scale, wishes, BASE, DEFAULT_WEIGHTS) ?? 0;
+    // Three resistances of up to 45 points for a filler's 10: the middle one.
+    expect(each).toBeCloseTo((topRolls(BASE).get("#% to Cold Resistance") ?? 0) / 10, 5);
+    expect(estimateFor(strength, credited(10), scale, each)).toBeCloseTo(each * 5, 0);
+  });
+
+  it("is left alone when a weight says, nothing included, or too few do", () => {
+    const scale = weigh(FOUR);
+    expect(estimateFor(cold, credited(10), scale, 4)).toBeUndefined();
+    const total = weigh({ "pseudo.pseudo_total_elemental_resistance": 1 });
+    expect(estimateFor(cold, credited(10), total, 4)).toBeUndefined();
+    const nothing = {
+      ...scale,
+      worth: { mods: [{ ref: "# to Strength", weight: 0 }], together: [] },
+    };
+    expect(estimateFor(strength, credited(10), nothing, 4)).toBeUndefined();
+    expect(estimateFor(strength, undefined, scale, 4)).toBeUndefined();
+    expect(pointsPerGrade(scale, wishes.slice(0, 3), BASE, DEFAULT_WEIGHTS)).toBeUndefined();
   });
 });

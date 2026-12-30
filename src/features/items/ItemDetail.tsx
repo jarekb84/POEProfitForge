@@ -6,11 +6,12 @@ import { isModifier, type ParsedItem } from "@/domain/item-text/types";
 import { MustHaveChips, type MustHaves } from "@/features/pricing/MustHaveChips";
 import { pointsOf } from "@/features/pricing/points";
 import type { WeightedBuild } from "@/features/pricing/score";
+import type { ModValues } from "@/features/worth/useModValues";
 import { shortStat } from "@/knowledge/trade-describe";
 import { IconCopy } from "@/ui/icons";
 import { SlotPill } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { EmptyCells, TotalRow } from "./ModCells";
+import { EmptyCells, matchFor, TotalRow } from "./ModCells";
 import { type Columns, Heads, ModLine, type TagModifier } from "./ModLine";
 
 /**
@@ -26,6 +27,7 @@ export function ItemDetail({
   grade,
   build,
   craft,
+  values,
   must,
   onTag,
 }: {
@@ -35,13 +37,21 @@ export function ItemDetail({
   build?: WeightedBuild;
   /** With `build`: its weights can be changed from the lines. */
   craft?: Craft;
+  /** With `build`: what else is known of each line's worth. */
+  values?: ModValues;
   /** With `build`: what a listing must have to compete with it. */
   must?: MustHaves;
   /** When given, an unlisted line can be filed on the wish list from here. */
   onTag?: TagModifier;
 }) {
   const points = build && pointsOf(item, build);
-  const columns: Columns = { grade, points, weigh: build && craft && { craft, build }, must };
+  const weigh = build && craft && { craft, build };
+  const columns: Columns = { grade, points, weigh, values: build && values, must };
+  const market = columns.values?.market !== undefined;
+  const guessed = item.modifiers.reduce(
+    (n, m, i) => n + (columns.values?.estimate(m, matchFor(grade, "explicit", i)) ?? 0),
+    0,
+  );
   const [raw, setRaw] = useState(false);
   const toast = useToast();
   const copy = async () => {
@@ -80,7 +90,7 @@ export function ItemDetail({
       <div
         className="mod-grid"
         style={{
-          gridTemplateColumns: `max-content max-content minmax(0, 1fr) repeat(${(grade ? 2 : 0) + (points ? 1 : 0) + (must ? 1 : 0) || 1}, max-content)`,
+          gridTemplateColumns: `max-content max-content minmax(0, 1fr) repeat(${(grade ? 2 : 0) + (points ? 1 : 0) + (market ? 1 : 0) + (must ? 1 : 0) || 1}, max-content)`,
         }}
       >
         {points && <Heads columns={columns} build={build.name} />}
@@ -128,12 +138,20 @@ export function ItemDetail({
                 </span>
                 {grade && <EmptyCells />}
                 <span />
+                {market && <span />}
                 <MustHaveChips of={must} needs={[n]} />
               </li>
             ))}
           </ul>
         )}
-        {(grade || points) && <TotalRow grade={grade} sum={points?.score} must={!!must} />}
+        {(grade || points) && (
+          <TotalRow
+            grade={grade}
+            sum={points?.score}
+            guessed={guessed}
+            after={(market ? 1 : 0) + (must ? 1 : 0)}
+          />
+        )}
       </div>
       {item.warnings.length > 0 && (
         <div className="warn" style={{ fontSize: 12 }}>

@@ -57,7 +57,7 @@ interface SearchGuide {
 export interface PriceGuide {
   league: string;
   snapshot: PriceSnapshot;
-  /** Highest suggestion first, then the builds with none yet, in build order. */
+  /** The highest score first, whatever was read since: a line stays where it is. */
   builds: BuildGuide[];
   /** Dearest first. Only prices seen in this league. */
   searches: SearchGuide[];
@@ -71,12 +71,12 @@ export function buildGuides(
   own: readonly ParsedItem[],
   rates: Rates,
   now: number,
-  mustHaves: Item["mustHaves"] = {},
+  chosen: Pick<Item, "mustHaves" | "checked"> = {},
 ): BuildGuide[] {
   const guides = (craft.builds ?? []).filter(isWeighted).map((build): BuildGuide => {
     const { weights } = build;
     const scored = scoreItem(item, build);
-    const needs = needsOf(item, build, chosenFor(mustHaves, build.id));
+    const needs = needsOf(item, build, chosenFor(chosen, build.id));
     const defences = defencesAsked(weights, item);
     const { query: search, least: check } = searchFor(item, build, needs, defences);
     const { pages = [], offers = [] } = markets.get(build.id) ?? {};
@@ -105,18 +105,32 @@ export function buildGuides(
       suggestion: suggestPrice(view, rates),
     };
   });
-  return guides.sort((a, b) => (b.suggestion?.divine ?? -1) - (a.suggestion?.divine ?? -1));
+  return guides.sort((a, b) => b.score - a.score);
 }
 
-/** The build whose rivals are shown: the one whose suggestion leads, else the one to check first. */
-export const comparedBy = ({ builds }: PriceGuide): BuildGuide | undefined =>
-  builds[0]?.suggestion ? builds[0] : toCheck(builds);
-export const toCheck = (builds: readonly BuildGuide[]): BuildGuide | undefined =>
-  builds.find((b) => !b.suggestion && b.score > 0) ?? builds[0];
+/** The build that would pay the most by what was read; before that, the one it scores highest for. */
+export const leadOf = (builds: readonly BuildGuide[]): BuildGuide | undefined =>
+  builds.reduce(
+    (best, b) => ((b.suggestion?.divine ?? -1) > (best?.suggestion?.divine ?? -1) ? b : best),
+    builds[0],
+  );
 
-/** Why `divine` was asked: the leading suggestion, and whether it was taken. */
-export function basisOf(guide: PriceGuide | undefined, divine: number): PriceBasis | undefined {
-  const lead = guide?.builds[0];
+/** The build whose weights, must-haves and rivals are shown: the one picked, else the one it was priced for, else the lead. */
+export const inView = (
+  builds: readonly BuildGuide[],
+  picked: string | undefined,
+  basis: PriceBasis | undefined,
+): BuildGuide | undefined =>
+  builds.find((b) => b.build.id === picked) ??
+  builds.find((b) => b.build.id === basis?.buildId) ??
+  leadOf(builds);
+
+/** Why `divine` was asked: the suggestion taken, or the leading one, and whether it was taken as it stood. */
+export function basisOf(
+  guide: PriceGuide | undefined,
+  divine: number,
+  lead = guide && leadOf(guide.builds),
+): PriceBasis | undefined {
   if (!lead?.suggestion) return undefined;
   const { suggestion, build, score, needs } = lead;
   return {
@@ -151,15 +165,7 @@ export function usePriceGuide(
     if (!ready || !craft || !parsed || !snapshot || !league || league !== selected)
       return undefined;
     if (!itemActive(item)) return undefined;
-    const builds = buildGuides(
-      craft,
-      parsed,
-      markets,
-      own,
-      snapshot.rates,
-      Date.now(),
-      item.mustHaves,
-    );
+    const builds = buildGuides(craft, parsed, markets, own, snapshot.rates, Date.now(), item);
     const searches = tiers
       .flatMap((tier): SearchGuide[] => {
         const query = queries.get(tier.tradeUrl ?? "");

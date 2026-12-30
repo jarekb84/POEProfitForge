@@ -5,6 +5,7 @@ import { moveFocusInColumn, NumberField } from "@/ui/inputs";
 import { InfoTip, Pill } from "@/ui/primitives";
 import { type Sorters, SortHeader, useSort } from "@/ui/sort";
 import { type Evidence, isSure } from "./evidence";
+import { PremiumMark, timesText } from "./PremiumMark";
 import { CHECKS, type WeightHint } from "./suggestions";
 import { UsePicker } from "./UsePicker";
 import { useModifierUses } from "./uses";
@@ -22,9 +23,6 @@ const SORTERS: Sorters<WorthRow, Column> = {
   asks: (r) => r.asks?.times,
   sales: (r) => r.sales?.times,
 };
-
-/** This many times as common on dear items as it should be: what people pay up for. */
-const PREMIUM = 3;
 
 const tidy = (n: number) => Number(n.toPrecision(3));
 
@@ -121,17 +119,7 @@ export function WorthTable({
               <td className="r num">{r.usage !== undefined && `${Math.round(r.usage)}%`}</td>
             )}
             {has.premium && (
-              <td className="r num">
-                {r.premium && (
-                  <span
-                    className={r.premium.times >= PREMIUM ? "gold-text" : "subtle"}
-                    title={`${r.premium.above} dear items have it, and ${r.premium.below}${r.premium.atMost ? " or more" : ""} ordinary ones`}
-                  >
-                    {r.premium.atMost && "≤"}
-                    {times(r.premium.times)}
-                  </span>
-                )}
-              </td>
+              <td className="r num">{r.premium && <PremiumMark of={r.premium} />}</td>
             )}
             {has.asks && <EvidenceCell of={r.asks} what="listings" />}
             {has.sales && <EvidenceCell of={r.sales} what="sales" />}
@@ -178,8 +166,6 @@ export function WorthTable({
   );
 }
 
-const times = (n: number) => `${n >= 10 ? Math.round(n) : n.toFixed(n < 2 ? 2 : 1)}×`;
-
 function EvidenceCell({ of, what }: { of: Evidence | undefined; what: "listings" | "sales" }) {
   if (!of) return <td />;
   const sure = isSure(of);
@@ -190,9 +176,9 @@ function EvidenceCell({ of, what }: { of: Evidence | undefined; what: "listings"
     <td className="r num">
       <span
         className={sure ? "" : "dim"}
-        title={`${of.count} ${what} with it, ${of.without} without: ${times(of.times)} what the score says, ${verdict}`}
+        title={`${of.count} ${what} with it, ${of.without} without: ${timesText(of.times)} what the score says, ${verdict}`}
       >
-        {times(of.times)}
+        {timesText(of.times)}
       </span>
     </td>
   );

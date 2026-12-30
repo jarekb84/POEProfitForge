@@ -10,11 +10,14 @@ import { aimCheck, checkFor } from "./checkTarget";
 import { statLines } from "./itemStats";
 import { keepCheckedPage } from "./market.repo";
 import { needsSearched } from "./mustHaves";
-import { readPage } from "./readPage";
+import { buildOfPage, readPage } from "./readPage";
 import { siteScore } from "./score";
 import type { BuildGuide, PriceGuide } from "./usePriceGuide";
 
-/** Returns the button's action: take the page off the clipboard for one build. */
+/**
+ * Returns the button's action: take the page off the clipboard. It goes to
+ * the build whose search it is; one that doesn't say, to the build in hand.
+ */
 export function useMarketPaste({
   item,
   craft,
@@ -27,17 +30,18 @@ export function useMarketPaste({
   guide: PriceGuide;
   /** The user's own items for sale. */
   own: readonly ParsedItem[];
-  /** A page was just kept (its id). */
-  onRead: (pageId: string) => void;
+  /** A page was just kept: its id, and the build it is for. */
+  onRead: (pageId: string, buildId: string) => void;
 }): (b: BuildGuide) => Promise<void> {
   const toast = useToast();
   const guarded = useGuarded();
   const { snapshot, league, builds } = guide;
 
-  const take = (b: BuildGuide, text: string) =>
+  const take = (inHand: BuildGuide, text: string) =>
     guarded(async () => {
       const results = parseTradeResults(text);
       const query = results.url ? await decodeTradeLink(results.url) : undefined;
+      const b = (query && buildOfPage(query, builds)) ?? inHand;
       const parsed = item.result ?? item.base;
       const read = readPage(results, {
         rates: snapshot.rates,
@@ -57,14 +61,15 @@ export function useMarketPaste({
         );
       // The search as it ran on the site is what the item is compared by, filters changed there included.
       const asked = query && needsSearched(parsed, b, query);
-      const kept = { ...page, craftId: craft.id, buildId: b.build.id };
+      const kept = { ...page, craftId: craft.id, buildId: b.build.id, itemId: item.id };
       const id = await keepCheckedPage(
         kept,
         item.id,
         asked,
         builds.map((x) => x.build.id),
       );
-      onRead(id);
+      onRead(id, b.build.id);
+      if (builds.length > 1) toast.notify(`Read for ${b.build.name}.`);
       if (!page.query)
         toast.warn(
           "Those sums aren't from this build's weights: the listings are scored and compared, but no price is read from them alone.",

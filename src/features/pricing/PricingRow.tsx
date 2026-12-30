@@ -7,7 +7,7 @@ import { ItemTitle } from "@/features/items/ItemView";
 import { OutcomePill } from "@/features/items/OutcomePill";
 import { MoneyText } from "@/ui/money";
 import { ListRow, Pill } from "@/ui/primitives";
-import type { BuildGuide } from "./usePriceGuide";
+import { type BuildGuide, leadOf } from "./usePriceGuide";
 
 export function PricingRow({
   item,
@@ -28,6 +28,8 @@ export function PricingRow({
   onPriced: () => void;
 }) {
   const shown = item.result ?? item.base;
+  // Of several builds the one that pays most; the rest are a hover, or the open row, away.
+  const lead = leadOf(builds);
   return (
     <ListRow
       open={open}
@@ -47,17 +49,20 @@ export function PricingRow({
     >
       <ItemTitle item={shown} />
       <GradePill grade={item.grade} />
-      {builds.map((b) => (
-        <span key={b.build.id} className="lrow__meta" title={`Score for ${b.build.name}`}>
-          {b.build.name} <Pill tone="gold">{b.score}</Pill>
-          {b.suggestion && (
+      {lead && (
+        <span
+          className="lrow__meta"
+          title={["Score by build", ...builds.map((b) => `${b.score}  ${b.build.name}`)].join("\n")}
+        >
+          {lead.build.name} <Pill tone="gold">{lead.score}</Pill>
+          {lead.suggestion && (
             <>
               {" "}
-              · ask <MoneyText divine={b.suggestion.divine} />
+              · ask <MoneyText divine={lead.suggestion.divine} />
             </>
           )}
         </span>
-      ))}
+      )}
       <span className="lrow__meta craft-cost" title="Base cost + crafting cost">
         <ItemCostLine item={item} />
         <OutcomePill item={item} />

@@ -42,9 +42,7 @@ export function PricingStage({
     const scored = items.filter(itemActive).flatMap((item): PricedRow[] => {
       if (!item.result) return [];
       const builds =
-        ready && rates
-          ? buildGuides(craft, item.result, markets, own, rates, now, item.mustHaves)
-          : [];
+        ready && rates ? buildGuides(craft, item.result, markets, own, rates, now, item) : [];
       return [{ item, builds }];
     });
     if (!bestFirst) return scored;

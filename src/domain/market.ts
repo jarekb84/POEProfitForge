@@ -28,6 +28,8 @@ export interface MarketPage {
   at: Timestamp;
   craftId: Id;
   buildId: Id;
+  /** The item it was copied for. Absent before 1.25. */
+  itemId?: Id;
   /**
    * The search it answers, weights and all, so it says which items it prices
    * whatever happens to the build's weights since. Absent before 1.18, and
