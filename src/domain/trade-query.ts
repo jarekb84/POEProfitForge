@@ -56,12 +56,17 @@ export interface ActiveFilter {
   value: { min?: number; max?: number; option?: unknown };
 }
 
+/** One left on "Any" is written with an empty option: it asks for nothing, so it isn't here. */
 export function activeFilters(query: TradeQuery): ActiveFilter[] {
   return Object.entries(query.filters ?? {}).flatMap(([group, g]) =>
     g.disabled
       ? []
-      : Object.entries(g.filters).flatMap(([name, value]) =>
-          value && typeof value === "object" ? [{ key: `${group}.${name}`, value }] : [],
-        ),
+      : Object.entries(g.filters).flatMap(([name, value]) => {
+          if (!value || typeof value !== "object") return [];
+          const said = Object.entries(value).filter(([, v]) => v !== null && v !== undefined);
+          return said.length > 0
+            ? [{ key: `${group}.${name}`, value: Object.fromEntries(said) }]
+            : [];
+        }),
   );
 }
