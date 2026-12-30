@@ -1,7 +1,9 @@
 // The user's own sales that speak for a build, scored by its weights as they are now: this league's, or every league's.
 import { useMemo } from "react";
-import type { Craft } from "@/domain/craft";
+import type { Batch, Item } from "@/domain/batch";
+import type { Craft, Variant } from "@/domain/craft";
 import { displayName, type ParsedItem } from "@/domain/item-text/types";
+import { kept } from "@/domain/kept";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useAllItems } from "@/features/items/item.repo";
 import { useLeague } from "@/features/settings/settings.repo";
@@ -33,8 +35,18 @@ export function useEverySale(craft: Craft, build: WeightedBuild | undefined): Ow
   const items = useAllItems();
   const batches = useAllBatches();
   const variants = useAllVariants();
-  return useMemo(() => {
-    if (!ready || !build || !items || !batches || !variants) return NONE;
+  if (!ready || !build || !items || !batches || !variants) return NONE;
+  return salesOf(items, batches, variants, craft.id, build);
+}
+
+const salesOf = kept(
+  (
+    items: readonly Item[],
+    batches: readonly Batch[],
+    variants: readonly Variant[],
+    ofCraft: string,
+    build: WeightedBuild,
+  ): OwnSale[] => {
     const leagues = new Map(batches.map((b) => [b.id, b.league]));
     // Made for another build: another kind of item.
     const elsewhere = new Set(
@@ -42,8 +54,7 @@ export function useEverySale(craft: Craft, build: WeightedBuild | undefined): Ow
     );
     return items.flatMap(({ id, craftId, batchId, variantId, result, sale }): OwnSale[] => {
       const league = leagues.get(batchId);
-      if (craftId !== craft.id || !result || !sale || !league || elsewhere.has(variantId))
-        return [];
+      if (craftId !== ofCraft || !result || !sale || !league || elsewhere.has(variantId)) return [];
       return [
         {
           id,
@@ -56,5 +67,5 @@ export function useEverySale(craft: Craft, build: WeightedBuild | undefined): Ow
         },
       ];
     });
-  }, [ready, items, batches, variants, craft.id, build]);
-}
+  },
+);

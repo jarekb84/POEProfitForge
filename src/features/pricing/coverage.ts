@@ -18,7 +18,7 @@ import {
 import { filterName, statName, weightName } from "@/knowledge/trade-describe";
 import type { StatLine } from "./itemStats";
 import { matchesOf } from "./marketSize";
-import { linesMatch } from "./match";
+import { hasAsked } from "./match";
 import type { Need } from "./mustHaves";
 import { siteScore, weightGroup } from "./score";
 
@@ -154,7 +154,9 @@ export function wouldShow(
   if (!isWhole(page) && !(page.cheapest && divine < dearest)) return false;
   const query = searchOf(page, weights);
   if (!query || page.asked === undefined || !sameShelf(page, older)) return false;
-  return siteScore(lines, query) >= page.asked + 1 && linesMatch(lines, query) === "yes";
+  const sum = siteScore(lines, query);
+  const most = weightGroup(query)?.value?.max ?? Infinity;
+  return sum >= page.asked + 1 && sum <= most && hasAsked(lines, query);
 }
 
 /** Both looked among the same kind of items: a listing says nothing of the level or evasion a search asked for. */

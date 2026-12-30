@@ -66,7 +66,18 @@ export function weighAlike(
 ): Weigh {
   const all = weighEvidence(samples);
   const alike = pairs.length > 0 ? weighEvidence(alikeOf(samples, pairs)) : undefined;
-  return alike ? (refs) => (refs.length > 1 ? all?.(refs) : alike(refs)) : all;
+  return remembered(alike ? (refs) => (refs.length > 1 ? all?.(refs) : alike(refs)) : all);
+}
+
+/** The table, its hints and the pairs ask for the same modifiers, each a pass over every sample. */
+function remembered(weigh: Weigh): Weigh {
+  if (!weigh) return undefined;
+  const known = new Map<string, Evidence | undefined>();
+  return (refs) => {
+    const key = refs.join("|");
+    if (!known.has(key)) known.set(key, weigh(refs));
+    return known.get(key);
+  };
 }
 
 /** Undefined when there is too little to draw a line through. */

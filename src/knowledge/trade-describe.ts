@@ -29,9 +29,17 @@ export function statName(id: string): string {
  * a modifier and once, differently, as the base's own.
  */
 export function weightName(id: string): string {
+  const known = weightNames.get(id);
+  if (known !== undefined) return known;
   const scope = id.split(".")[0];
-  return scope === "explicit" || scope === "pseudo" ? statName(id) : `${statName(id)} (${scope})`;
+  const name =
+    scope === "explicit" || scope === "pseudo" ? statName(id) : `${statName(id)} (${scope})`;
+  // Before the data is in, the id stands in for the name.
+  if (knowledge.isLoaded) weightNames.set(id, name);
+  return name;
 }
+/** Asked for by every weight on every listing scored. */
+const weightNames = new Map<string, string>();
 
 /** A modifier's wording cut to what tells it apart: "projectile levels", "flat fire", "cold res". */
 export function shortStat(ref: string): string {

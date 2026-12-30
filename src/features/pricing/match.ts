@@ -25,9 +25,15 @@ export function matchSearch(item: ParsedItem, query: TradeQuery): Match {
   ]);
 }
 
-/** The modifiers it asks for alone, for a listing: a page doesn't show the rest. */
-export function linesMatch(lines: StatLine[], query: TradeQuery): Match {
+function linesMatch(lines: StatLine[], query: TradeQuery): Match {
   return all(activeGroups(query).map((g) => groupMatch(lines, g)));
+}
+
+/** The modifiers it asks for by themselves, its weighted sum apart: for a listing, whose page doesn't show the rest. */
+export function hasAsked(lines: StatLine[], query: TradeQuery): boolean {
+  return activeGroups(query).every(
+    (g) => g.type.startsWith("weight") || groupMatch(lines, g) === "yes",
+  );
 }
 
 const all = (checks: Match[]): Match =>

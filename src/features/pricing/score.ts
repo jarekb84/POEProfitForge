@@ -51,10 +51,33 @@ export function weightsOf({ weights, worth }: Scale): TradeStatFilter[] {
 
 /** What the site's sum would be. */
 export function siteScore(lines: StatLine[], query: TradeQuery): number {
-  const filters = weightGroup(query)?.filters ?? [];
-  return roundPoints(
-    filters.reduce((n, f) => n + (statValue(lines, f.id) ?? 0) * (f.value?.weight ?? 0), 0),
-  );
+  const weights = weightsKey(query);
+  let known = sums.get(lines);
+  if (!known) {
+    known = new Map();
+    sums.set(lines, known);
+  }
+  let sum = known.get(weights);
+  if (sum === undefined) {
+    const filters = weightGroup(query)?.filters ?? [];
+    sum = roundPoints(
+      filters.reduce((n, f) => n + (statValue(lines, f.id) ?? 0) * (f.value?.weight ?? 0), 0),
+    );
+    known.set(weights, sum);
+  }
+  return sum;
+}
+
+/** Every listing is held against every newer page's search, and those mostly share their weights: added up once for each set. */
+const sums = new WeakMap<StatLine[], Map<string, number>>();
+const keys = new WeakMap<TradeQuery, string>();
+function weightsKey(query: TradeQuery): string {
+  let key = keys.get(query);
+  if (key === undefined) {
+    key = (weightGroup(query)?.filters ?? []).map((f) => `${f.id}=${f.value?.weight}`).join();
+    keys.set(query, key);
+  }
+  return key;
 }
 
 /** What `lines` have of each modifier: by its wording, and the link's site totals by theirs. */
