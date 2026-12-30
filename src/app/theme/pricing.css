@@ -31,6 +31,8 @@
 /* One line per build that would buy the item: score, suggestion, and where it comes from. */
 .guide {
   display: grid;
+  /* No wider than its box: a long reason wraps, and the check stays in reach. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 8px 12px;
 }
@@ -41,6 +43,10 @@
   gap: 2px 10px;
   min-height: 28px;
   font-size: 13px;
+}
+.guide__build .lrow__meta {
+  min-width: 0;
+  white-space: normal;
 }
 .guide__name {
   min-width: 96px;
