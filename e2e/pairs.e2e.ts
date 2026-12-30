@@ -179,10 +179,11 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   await expect(row.locator(".mat-slot__qty")).toHaveText("65");
 
   await row.locator(".item-name").click();
-  const guide = row.locator(".guide");
+  const guide = row.locator(".dossier");
+  const inForce = guide.locator(".searches__row--on");
   // Three at 1 div score as much on life alone. The third-cheapest with both manas asks 10.
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();
-  await expect(guide).toContainText("6 as good, from 4");
+  await expect(inForce.locator(".searches__cheapest")).toHaveText(/4.*5.*10/);
   // On the modifiers themselves.
   const must = (name: RegExp) => row.locator(".must").getByRole("button", { name });
   await expect(must(/^mana 160\+$/)).toHaveAttribute("aria-pressed", "true");
@@ -214,7 +215,7 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   // Compared by rarity as well, the market is another one; and back.
   await must(/rarity/).click();
   await expect(guide.getByRole("button", { name: "Ask 35 div" })).toBeVisible();
-  await expect(guide).toContainText("without the other must-haves 10");
+  await expect(inForce).toContainText("rarity of items found");
   if (shot) await page.screenshot({ path: `${shot}/1-must-have.png`, fullPage: true });
   await must(/rarity/).click();
   await expect(guide.getByRole("button", { name: "Ask 9 div" })).toBeVisible();
@@ -257,9 +258,8 @@ test("rings with both manas price a ring with both; the search, the row and a mi
   // 20, 20 and 22.
   await expect(guide.getByRole("button", { name: "Ask 20 div" })).toBeVisible();
   // And kept with it: how big that market was, and the way back to the very same search.
-  await expect(guide).toContainText("60 on the site");
-  await expect(guide).toContainText("a good number");
-  await expect(guide.getByRole("link", { name: "Open it" })).toHaveAttribute(
+  await expect(inForce.getByTitle(/^A good number/)).toHaveText("60");
+  await expect(inForce.getByRole("link", { name: /^Open this search/ })).toHaveAttribute(
     "href",
     narrowed ?? "",
   );

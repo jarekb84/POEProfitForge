@@ -1,5 +1,5 @@
 // An item in full, as the game's tooltip lays it out: every modifier (ModLine.tsx) between its properties and its sums. Names and pills are ItemView.tsx.
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Craft } from "@/domain/craft";
 import type { GradeResult } from "@/domain/grade";
 import { isModifier, type ParsedItem } from "@/domain/item-text/types";
@@ -29,6 +29,7 @@ export function ItemDetail({
   craft,
   values,
   must,
+  strip,
   onTag,
 }: {
   item: ParsedItem;
@@ -41,6 +42,8 @@ export function ItemDetail({
   values?: ModValues;
   /** With `build`: what a listing must have to compete with it. */
   must?: MustHaves;
+  /** Over the columns: whose weights they show. */
+  strip?: ReactNode;
   /** When given, an unlisted line can be filed on the wish list from here. */
   onTag?: TagModifier;
 }) {
@@ -87,6 +90,7 @@ export function ItemDetail({
           </span>
         ))}
       </div>
+      {strip}
       <div
         className="mod-grid"
         style={{

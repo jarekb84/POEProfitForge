@@ -69,7 +69,6 @@ export function useMarketPaste({
         builds.map((x) => x.build.id),
       );
       onRead(id, b.build.id);
-      if (builds.length > 1) toast.notify(`Read for ${b.build.name}.`);
       if (!page.query)
         toast.warn(
           "Those sums aren't from this build's weights: the listings are scored and compared, but no price is read from them alone.",

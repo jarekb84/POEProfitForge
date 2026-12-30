@@ -191,7 +191,7 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   // The same pairs, all there are: one scoring too little doesn't count.
   await pasteItem(page, results(4, pairs));
   await expect(asking).toHaveValue("4.5"); // a tenth under 5: of only six as good, the second-cheapest
-  await expect(open).toContainText("6 as good, from 4");
+  await expect(open.locator(".searches__row--on .searches__cheapest")).toHaveText(/4.*5/);
   await expect(open.locator(".market-plot circle")).toHaveCount(7);
   if (shot) await page.screenshot({ path: `${shot}/3-pasted.png`, fullPage: true });
   await asking.press("Enter");
@@ -245,11 +245,11 @@ test("weights from a link; the pricing step suggests, reuses a reading, and read
   await expect(open).toContainText("Best Grip");
   await pasteItem(page, copied);
   // It has no attack speed, one of the two asked for by themselves; left out at a click, it is a rival.
-  await expect(open).toContainText("none as good under your 18");
+  await expect(open).not.toContainText("as good for less");
   const speed = open.locator(".must").getByRole("button", { name: /attack speed/i });
   await expect(speed).toHaveAttribute("aria-pressed", "true");
   await speed.click();
-  await expect(open).toContainText("1 as good under your 18");
+  await expect(open).toContainText("1 as good for less than yours");
 
   // Why each listing scores what it does: the same ones as a table, capped by price.
   await open.getByRole("button", { name: "Table" }).click();

@@ -1,111 +1,51 @@
-// What an item should sell for, on its dossier: per build a score and a suggestion, what else is for sale, its price in saved searches, and a cut when it sits unsold.
-import { useEffect } from "react";
+// Under an item's price: the searches it was checked with, what else is for sale, and the saved searches it would show up in.
 import type { Item } from "@/domain/batch";
-import type { Craft } from "@/domain/craft";
 import type { ParsedItem } from "@/domain/item-text/types";
-import type { Money } from "@/domain/money";
 import { currentExpected } from "@/features/items/expected";
 import { LeagueLink } from "@/features/league/LeagueLink";
-import { MoneyAsPaid, MoneyText } from "@/ui/money";
-import { relativeTime, shortDate } from "@/ui/time";
-import { BuildLine, MoneyUnit } from "./BuildLine";
+import { MoneyAsPaid } from "@/ui/money";
+import { relativeTime } from "@/ui/time";
 import { Competition } from "./Competition";
-import { aimCheck, checkFor, dropCheck } from "./checkTarget";
-import { PairOnly } from "./PairOnly";
-import { repriceCut } from "./suggest";
-import { TriedSearches } from "./TriedSearches";
-import { useMarketPaste } from "./useMarketPaste";
-import { type BuildGuide, leadOf, type PriceGuide } from "./usePriceGuide";
+import { SearchTable } from "./SearchTable";
+import type { SearchRow } from "./searches";
+import type { ItemPricing } from "./useItemPricing";
 
 /** Saved searches named before the rest are only counted. */
 const SEARCHES = 3;
 
 export function PriceGuidePanel({
   item,
-  craft,
-  guide,
-  own,
-  shown,
-  onShow,
   pricing,
-  focusCheck,
-  onUse,
-  onRead,
+  own,
+  arrived,
+  onPeek,
 }: {
   item: Item;
-  craft: Craft;
-  guide: PriceGuide;
+  pricing: ItemPricing;
   /** The user's own items for sale. */
   own: readonly ParsedItem[];
-  /** The build in view: its weights are on the result, its rivals here. */
-  shown: BuildGuide | undefined;
-  onShow: (buildId: string) => void;
   /** Opened to be priced: the competition shows at once. */
-  pricing: boolean;
-  /** Nothing fresh to suggest: put the focus on the check. */
-  focusCheck: boolean;
-  /** Ask this price, as a build's listings suggest it. */
-  onUse: (price: Money, of?: BuildGuide) => void;
-  /** A page was just kept, for this build: the price is next. */
-  onRead: (pageId: string, buildId: string) => void;
+  arrived: boolean;
+  onPeek: (row: SearchRow | undefined) => void;
 }) {
-  const { snapshot, builds, searches } = guide;
-  const lead = leadOf(builds);
-  const shownId = shown?.build.id;
-  const itemId = item.id;
-  // The item last opened takes a paste, until a check is opened by hand.
-  useEffect(() => {
-    if (shownId && !checkFor(itemId)) aimCheck({ itemId, buildId: shownId });
-    return () => dropCheck(itemId);
-  }, [itemId, shownId]);
-  const show = (b: BuildGuide) => {
-    aimCheck({ itemId, buildId: b.build.id });
-    onShow(b.build.id);
-  };
-
-  const paste = useMarketPaste({ item, craft, guide, own, onRead });
-
-  const asked = currentExpected(item);
-  // A blind cut only while nothing better is known: a price read for it, or a saved search already under the ask.
-  const seen = searches.find((s) => s.sure)?.tier.observed?.price.divine;
-  const known = lead?.suggestion !== undefined || (seen ?? Infinity) < (asked?.price.divine ?? 0);
-  const cut = known ? undefined : repriceCut(asked, Date.now(), snapshot.rates);
+  const { guide, shown } = pricing;
+  const searches = guide?.searches ?? [];
   return (
-    <div className="inset guide">
-      {builds.length > 0 && (
-        <div className="guide__builds">
-          {builds.map((b) => (
-            <BuildLine
-              key={b.build.id}
-              guide={b}
-              lead={b === lead}
-              shown={b === shown}
-              several={builds.length > 1}
-              focusCheck={focusCheck && b === shown}
-              onShow={() => show(b)}
-              onPaste={() => void paste(b)}
-              onUse={(price) => onUse(price, b)}
-            />
-          ))}
-        </div>
-      )}
-      {shown && <TriedSearches item={item} guide={guide} shown={shown} own={own} onShow={onShow} />}
-      {shown?.plain && (
-        <PairOnly view={shown.plain} pairs={(shown.build.worth?.together.length ?? 0) > 0} />
-      )}
+    <>
+      <SearchTable item={item} pricing={pricing} onPeek={onPeek} />
       {shown && (
         <Competition
           key={shown.build.id}
           guide={shown}
           own={own}
-          ask={asked?.price.divine}
-          startOpen={pricing}
+          ask={currentExpected(item)?.price.divine}
+          startOpen={arrived}
         />
       )}
       {searches.length > 0 && (
-        <div className="guide__build">
+        <div className="for-sale">
           <span
-            className="guide__name subtle"
+            className="label"
             title="Your saved searches this item would show up in, dearest first"
           >
             In your searches
@@ -139,30 +79,6 @@ export function PriceGuidePanel({
           )}
         </div>
       )}
-      {asked && (cut || asked.basis) && (
-        <div className="guide__build">
-          <span className="guide__name subtle">Asked {relativeTime(asked.at)}</span>
-          {asked.basis && (
-            <span
-              className="lrow__meta"
-              title={`Priced for ${asked.basis.build}, scoring ${asked.basis.score} then`}
-            >
-              {asked.basis.accepted ? "as suggested" : "the suggestion was"}{" "}
-              <MoneyText divine={asked.basis.suggested} at={asked.price.snapshotId} />
-            </span>
-          )}
-          {cut && (
-            <button
-              type="button"
-              className="btn btn--sm"
-              onClick={() => onUse(cut.price)}
-              title={`Unsold since ${shortDate(asked.at)}. A check above beats a blind cut.`}
-            >
-              Cut {cut.pct}% to {cut.price.amount} <MoneyUnit money={cut.price} />
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

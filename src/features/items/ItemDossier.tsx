@@ -2,37 +2,34 @@ import { type ReactNode, useMemo, useState } from "react";
 import { newId } from "@/db/ids";
 import type { Item } from "@/domain/batch";
 import { itemActive, itemCostSnapshotId, itemProfit } from "@/domain/item";
-import { type Money, toDivine } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { useCraft } from "@/features/crafts/craft.repo";
 import { rulesFor } from "@/features/grading/rules";
 import { tagModifier } from "@/features/grading/tag.repo";
 import { useGradingWeights } from "@/features/grading/weights.repo";
+import { BuildStrip } from "@/features/pricing/BuildStrip";
+import { CheckActions } from "@/features/pricing/CheckActions";
 import { mustHavesOf } from "@/features/pricing/MustHaveChips";
 import { PriceGuidePanel } from "@/features/pricing/PriceGuidePanel";
 import { weightedBuild } from "@/features/pricing/points";
 import { ResultHint } from "@/features/pricing/ResultHint";
+import { MoneyUnit } from "@/features/pricing/SearchTable";
+import type { SearchRow } from "@/features/pricing/searches";
 import { useOwnForSale } from "@/features/pricing/useBuildMarkets";
-import {
-  type BuildGuide,
-  basisOf,
-  inView,
-  leadOf,
-  usePriceGuide,
-} from "@/features/pricing/usePriceGuide";
+import { useItemPricing } from "@/features/pricing/useItemPricing";
+import { blindCut } from "@/features/pricing/usePriceGuide";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { useModValues } from "@/features/worth/useModValues";
 import { useKnowledge } from "@/knowledge/ready";
 import { ConfirmButton } from "@/ui/inputs";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { shortMoment } from "@/ui/time";
-import { useGuarded } from "@/ui/toast";
 import { CaptureHistory } from "./CaptureHistory";
 import { ExpectedPriceField } from "./ExpectedPriceField";
 import { currentExpected } from "./expected";
 import { ItemCostLine } from "./ItemCost";
 import { ItemDetail } from "./ItemDetail";
-import { removeCapture, scrapItem, setExpectedPrice } from "./item.repo";
+import { removeCapture, scrapItem } from "./item.repo";
 import { MaterialsApplied } from "./MaterialsApplied";
 import { PriceCell } from "./PriceCell";
 
@@ -81,13 +78,12 @@ export function ItemDossier({
   const variant = useAllVariants()?.find((v) => v.id === item.variantId);
   const weights = useGradingWeights();
   const own = useOwnForSale();
-  const guide = usePriceGuide(item, craft, own);
-  const guarded = useGuarded();
+  const toPrice = focus === "projected" && craft !== undefined;
+  const price = useItemPricing({ item, craft, own, arriving: toPrice && pricing, onPriced });
+  const { guide, shown, lead } = price;
   // Points only while it can still be priced: a sold item keeps the grade it sold with.
   const ready = useKnowledge();
   // One build at a time: the points, the must-haves and the rivals are its.
-  const [picked, setPicked] = useState<string>();
-  const shown = guide && inView(guide.builds, picked, currentExpected(item)?.basis);
   const build =
     ready && itemActive(item) ? (shown?.build ?? weightedBuild(craft, variant)) : undefined;
   const rules = useMemo(() => craft && rulesFor(craft, variant), [craft, variant]);
@@ -99,25 +95,8 @@ export function ItemDossier({
     base: (item.result ?? item.base).baseType,
     grading: weights,
   });
-  // A trade page was just kept: once it gives a suggestion, the price comes next.
-  const [readId, setReadId] = useState<string>();
-  const lead = guide && leadOf(guide.builds);
-  const justRead =
-    guide?.builds.some((b) => b.suggestion && b.pages.some((p) => p.id === readId)) ?? false;
-  const toPrice = focus === "projected" && craft !== undefined;
-  const checkFirst =
-    toPrice &&
-    pricing &&
-    lead !== undefined &&
-    lead.score > 0 &&
-    !lead.suggestion &&
-    !currentExpected(item);
-  const ask = (price: Money, of?: BuildGuide) => {
-    if (!guide) return;
-    const basis = basisOf(guide, toDivine(price, guide.snapshot.rates), of);
-    void guarded(() => setExpectedPrice(item.id, price, guide.snapshot, basis));
-    onPriced?.();
-  };
+  const [peek, setPeek] = useState<SearchRow>();
+  const cut = guide && blindCut(currentExpected(item), guide, lead);
   const { result } = item;
   return (
     <div className="stack dossier-box">
@@ -184,14 +163,6 @@ export function ItemDossier({
                 {captures > 1 && ` · capture ${captures}`}
               </span>
             )}
-            {build && guide && guide.builds.length > 1 && (
-              <span
-                className="dossier__when"
-                title="Whose weights and must-haves these are. Click another build below for its own."
-              >
-                weighed for {build.name}
-              </span>
-            )}
             {build && craft && (
               <ResultHint
                 item={item}
@@ -210,7 +181,15 @@ export function ItemDossier({
               build={build}
               craft={craft}
               values={values}
-              must={mustHavesOf(item, shown, guide?.builds.map((b) => b.build.id) ?? [])}
+              must={mustHavesOf(
+                item,
+                shown,
+                guide?.builds.map((b) => b.build.id) ?? [],
+                peek?.guide.needs,
+              )}
+              strip={
+                guide && <BuildStrip builds={guide.builds} shown={shown} onShow={price.show} />
+              }
               onTag={
                 craft
                   ? (mod, cls) => tagModifier(craft, variant, item, mod, cls, weights, newId)
@@ -225,31 +204,43 @@ export function ItemDossier({
               <ExpectedPriceField
                 item={item}
                 onDone={onPriced}
-                autoFocus={(toPrice && !checkFirst) || justRead}
+                autoFocus={(toPrice && !price.checkFirst) || price.justRead}
                 onFocused={() => {
-                  setReadId(undefined);
+                  price.clearRead();
                   onFocused();
                 }}
                 suggested={pricing ? lead?.suggestion?.price : undefined}
-                basisOf={(divine) => basisOf(guide, divine)}
+                basisOf={price.basisFor}
               />
+              {cut && (
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => price.ask(cut.price)}
+                  title="Unsold for a while. A check beats a blind cut."
+                >
+                  Cut {cut.pct}% to {cut.price.amount} <MoneyUnit money={cut.price} />
+                </button>
+              )}
+              {guide && craft && shown && (
+                <CheckActions
+                  item={item}
+                  craft={craft}
+                  guide={guide}
+                  shown={shown}
+                  own={own}
+                  pricing={price}
+                />
+              )}
             </div>
           )}
-          {guide && craft && (
+          {guide && (
             <PriceGuidePanel
               item={item}
-              craft={craft}
-              guide={guide}
+              pricing={price}
               own={own}
-              shown={shown}
-              onShow={setPicked}
-              pricing={pricing}
-              focusCheck={checkFirst}
-              onUse={ask}
-              onRead={(pageId, buildId) => {
-                setReadId(pageId);
-                setPicked(buildId);
-              }}
+              arrived={pricing}
+              onPeek={setPeek}
             />
           )}
         </div>

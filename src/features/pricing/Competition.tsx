@@ -1,4 +1,4 @@
-// What else a buyer could have, under a build's price line: how many beat the item or come close, then those like it as a plot or a table.
+// What else a buyer could have, under the searches: the listings with the must-haves as a plot or a table; once priced, how many are as good for less.
 import { useMemo, useState } from "react";
 import type { ParsedItem } from "@/domain/item-text/types";
 import { MoneyText } from "@/ui/money";
@@ -49,26 +49,23 @@ export function Competition({
   const cheapest = (some: readonly Offer[]) => Math.min(...some.map((r) => r.divine));
   return (
     <div>
-      <div className="guide__build">
-        <span className="guide__name subtle">Rivals</span>
+      <div className="for-sale">
         <span
-          className={ask !== undefined && better.length >= 3 ? "warn" : "subtle"}
-          title={`Of ${all.length} copied in the last day, ${alike.length} have the must-haves. As good: scoring ${guide.score} or more.`}
+          className="label"
+          title={`Copied in the last day: ${all.length}, of which ${alike.length} have the must-haves`}
         >
-          {better.length || "none"} as good
-          {ask !== undefined && (
-            <>
-              {" "}
-              under your <MoneyText divine={ask} />
-            </>
-          )}
-          {better.length > 0 && (
-            <>
-              , from <MoneyText divine={cheapest(better)} />
-            </>
-          )}
+          Listings
         </span>
-        {nearly.length > 0 && (
+        {ask !== undefined && better.length > 0 && (
+          <span
+            className={better.length >= 3 ? "warn" : "subtle"}
+            title={`They have the must-haves, and score ${guide.score} or more`}
+          >
+            {better.length} as good for less than yours, from{" "}
+            <MoneyText divine={cheapest(better)} />
+          </span>
+        )}
+        {ask !== undefined && nearly.length > 0 && (
           <span
             className="subtle"
             title="They have what it must and score up to a tenth less. Much cheaper ones are what a buyer weighs yours against."
@@ -76,9 +73,6 @@ export function Competition({
             {nearly.length} a little worse, from <MoneyText divine={cheapest(nearly)} />
           </span>
         )}
-        <span className="lrow__meta">
-          of {alike.length} {needs.length > 0 ? "with its must-haves" : "copied"}
-        </span>
         {(["plot", "table"] as const).map((v) => (
           <button
             key={v}

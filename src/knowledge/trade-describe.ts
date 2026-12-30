@@ -61,6 +61,7 @@ const FILTER_NAMES: Record<string, string> = {
   "equipment_filters.es": "energy shield",
   "equipment_filters.crit": "crit chance",
   "equipment_filters.rune_sockets": "rune sockets",
+  "equipment_filters.total_augment_sockets": "sockets",
   "type_filters.ilvl": "item level",
   "req_filters.lvl": "level requirement",
   "req_filters.str": "strength requirement",

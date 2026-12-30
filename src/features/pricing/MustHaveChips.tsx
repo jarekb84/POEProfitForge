@@ -15,6 +15,7 @@ import type { BuildGuide } from "./usePriceGuide";
 
 export interface MustHaves extends ReturnType<typeof placeNeeds> {
   isOn: (n: Need) => boolean;
+  isPeeked: (n: Need) => boolean;
   toggle: (n: Need) => void;
 }
 
@@ -23,6 +24,8 @@ export function mustHavesOf(
   item: Item,
   guide: BuildGuide | undefined,
   buildIds: readonly string[],
+  /** What the search pointed at asked for: outlined. */
+  peek?: readonly Need[],
 ): MustHaves | undefined {
   const parsed = item.result;
   if (!parsed || !guide) return undefined;
@@ -33,6 +36,7 @@ export function mustHavesOf(
   return {
     ...placeNeeds(parsed, possible),
     isOn: (n) => needs.some((m) => m.id === n.id),
+    isPeeked: (n) => peek?.some((m) => m.id === n.id) ?? false,
     toggle: ({ id }) => {
       const on = needs.some((n) => n.id === id);
       const next = needs
@@ -61,7 +65,7 @@ export function MustHaveChips({ of, needs }: { of: MustHaves; needs: readonly Ne
           <button
             key={n.id}
             type="button"
-            className={`must__chip ${on ? "must__chip--on" : ""}`}
+            className={`must__chip ${on ? "must__chip--on" : ""} ${of.isPeeked(n) ? "must__chip--peek" : ""}`}
             aria-pressed={on}
             aria-label={leastText(n)}
             title={`${n.ref}: it has ${n.value}. ${

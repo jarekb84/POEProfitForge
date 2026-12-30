@@ -8,13 +8,14 @@
 import type { BuildWeights } from "@/domain/craft";
 import type { MarketPage } from "@/domain/market";
 import {
+  type ActiveFilter,
   activeFilters,
   activeGroups,
   type TradeQuery,
   type TradeStatFilter,
   type TradeStatGroup,
 } from "@/domain/trade-query";
-import { statName, weightName } from "@/knowledge/trade-describe";
+import { filterName, statName, weightName } from "@/knowledge/trade-describe";
 import type { StatLine } from "./itemStats";
 import { matchesOf } from "./marketSize";
 import { linesMatch } from "./match";
@@ -87,12 +88,26 @@ export function gapOf(page: MarketPage, weights: BuildWeights, asker: Asker): Ga
   const query = searchOf(page, weights);
   if (!query) return { why: "other search" };
   if (!page.cheapest && !isWhole(page)) return { why: "unsorted" };
-  const asks = plain(query).flatMap((g) => asksMore(g, asker));
+  const asks = [
+    ...plain(query).flatMap((g) => asksMore(g, asker)),
+    ...filtersBeyond(query, asker.search).map((f) => ({ ref: filterName(f), min: 0 })),
+  ];
   if (asks.length > 0) return { why: "narrower", asks };
   const asked = page.asked ?? weightGroup(query)?.value?.min ?? 0;
   const sum = siteScore(asker.lines, query);
   // Sums are rounded, and lines read off a page aren't exact.
   return asked > sum + 1 ? { why: "above", asked, sum } : undefined;
+}
+
+/** What a rival is told apart by elsewhere: its kind, its price, how well it is protected (defences.ts). */
+const COMPARED_APART =
+  /^(?:type_filters\.(?:category|rarity)|trade_filters\..*|equipment_filters\.(?:ar|ev|es))$/;
+
+/** Properties `query` asks for (sockets, corrupted, a level) that `search` doesn't: it leaves out rivals without them. */
+export function filtersBeyond(query: TradeQuery, search: TradeQuery): ActiveFilter[] {
+  const said = (f: ActiveFilter) => JSON.stringify([f.key, f.value]);
+  const own = new Set(activeFilters(search).map(said));
+  return activeFilters(query).filter((f) => !COMPARED_APART.test(f.key) && !own.has(said(f)));
 }
 
 /** What `group` asks for that the comparison doesn't: a rival without it isn't on the page. */

@@ -18,7 +18,7 @@ import { asGood, competing, type Offer } from "./offers";
 
 const HOUR = 3_600_000;
 /** A page is good for this long; asks on dear items move faster. */
-const FRESH_MS = 12 * HOUR;
+export const FRESH_MS = 12 * HOUR;
 const FRESH_DEAR_MS = 2 * HOUR;
 const DEAR_DIVINE = 20;
 /** The two cheapest are often mistakes, or gone already. */
