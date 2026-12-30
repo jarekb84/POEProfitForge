@@ -9,10 +9,10 @@ History.
 
 | Check | How | Last done | Result |
 |---|---|---|---|
-| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-22 | No known vulnerabilities. Took the baked releases: TanStack Virtual 3.14.28, Vitest 5.1.1, knip 6.48.0. |
+| Dependencies | `npm run audit`, then the policy in [security.md](security.md) | 2026-12-30 | Two advisories on `ws`, in Wrangler's local server only: Waiting. Took the baked releases: TanStack Virtual 3.14.31, Biome 2.6.9, @types/react 19.3.3, knip 6.49.0, Vite 8.4.0, Vitest 5.1.2. |
 | Code security review | The checklist in [security.md](security.md) | 2026-12-23 | Over 92 commits since 2026-12-15. Worker unchanged; no new requests, no HTML from strings. New ways in: trade links and copied trade pages, both read into plain records field by field. New way out: a script the user runs by hand on the trade site ([security.md](security.md)). |
-| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-23 | `BuildLine.tsx` out of the price guide; `ItemView.tsx` at 356 is the next to watch. |
-| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-23 | Clean. Nothing kept on purpose. |
+| Hotspots | `npm run hotspots`, then [hotspots.md](hotspots.md) | 2026-12-30 | `ModLine.tsx` out of `ItemDetail.tsx`, pricing an opened item out of `ItemDossier.tsx`. `features/pricing/` is due its folder of panels before the next one. |
+| Dead code | `npm run dead` (also in `npm run check` and the pre-commit hook) | 2026-12-30 | Clean. Nothing kept on purpose. |
 
 ## Waiting
 
@@ -24,9 +24,15 @@ the revisit date.
 | `overrides.source-map-js` = 1.2.2 in package.json | Pins the oldest release with the DoS fix; 1.3.0 was 7 days old. Remove the override once 1.3.x is 30 days old. | 2027-01-06 |
 | Vitest's `fsModuleCache` (off in `vitest.config.ts`) | It went stale after edits and broke every test file's load (History, 2026-12-06). Turn it back on when a release fixes it, and edit-format-test a few times to check. Twice on 2026-12-15, with the cache off, the first run after edits failed every file at `describe` ("Cannot read properties of undefined (reading 'config')": the runner missing) and the next run passed; not reproduced on demand. A third and fourth time the same day: each the first run after files changed on disk (once `npm run lint:fix`, once only `npm version` writing package.json); each rerun passed. The trigger looks like "first run after any change", not the tests. If it recurs, look at Vitest's runner resolution, not at the tests. 2026-12-17: reproducible — a new test file fails for about a minute after it is written (History). | 2027-01-06 |
 | @types/node 26 | We build and run on Node 22. Move with the Node version. | 2027-01-15 |
-| Wrangler, @types/react, plugin-react, fake-indexeddb, TypeScript, Biome, Vite, Playwright newer releases; TanStack Virtual, Vitest and knip past the ones taken | Newer than ours, all under 30 days old on 2026-12-22. Several have baked since (History, 2026-12-29): take them next. | 2026-12-30 |
+| `ws` 8.23.1 (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, both high: denial of service) | Only through Wrangler → miniflare, the server behind `npm run cf:dev`; the app and the deployed Worker have none of it. 8.23.2 has the fix and was 21 days old on 2026-12-30. Take it by an override, or a Wrangler that has it. | 2027-01-08 |
+| Newer releases of everything taken on 2026-12-30, and of Wrangler, plugin-react, fake-indexeddb, TypeScript and Playwright | All under 30 days old that day. | 2027-01-06 |
 
 ## History
+
+- **2026-12-30, one item, several builds.** Dependencies taken by exact version first: `npm install -D vite@^8.4.0` takes the newest in the
+  range, not the baked one. Install `vite@8.4.0 --save-exact --package-lock-only`, put the `^` back, then `npm ci`.
+  Vitest's load failure came back on most first runs after an edit (5.1.1); the drive letter's case is not the cause. On 5.1.2 it hasn't
+  shown yet, in a handful of runs. "Invalid hook call" once: `node_modules/.vite/deps` deleted, server restarted.
 
 - **2026-12-29, forty rings.** Dependencies looked at early: no known vulnerabilities. Baked and not taken this round: TanStack Virtual 3.14.29, Biome 2.6.9,
   @types/react 19.3.3, knip 6.49.0, Vite 8.4.0, Vitest 5.1.2. Dead code clean.

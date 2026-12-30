@@ -7,7 +7,7 @@
  * Why not the weight times the grade: on 185 ring sales and 1,550 captured
  * listings (2026-12-30) that ranked items worse than the weights alone,
  * raw or damped. Filling the gaps ranked listings a little better, and sales
- * about the same (docs/prds/2026-12-30/one-item-several-builds.md). Pure;
+ * about the same (docs/ideas/grade-and-weight.md). Pure;
  * needs the modifier and the mod-pool data.
  */
 import type { DesiredModifier } from "@/domain/craft";
