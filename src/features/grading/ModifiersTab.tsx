@@ -8,8 +8,8 @@ import { WorthPanel } from "@/features/worth/WorthPanel";
 import { IconPlus } from "@/ui/icons";
 import { useToast } from "@/ui/toast";
 import { GradingPanels } from "./GradingPanels";
-import { gradeIsStale, gradeItem } from "./grade";
-import { rulesFor, wishListFor, wishLists } from "./rules";
+import { gradeItem } from "./grade";
+import { rulesFor, toRegrade, wishListFor, wishLists } from "./rules";
 import { WishListPanel } from "./WishListPanel";
 import { useGradingWeights } from "./weights.repo";
 import { createBuildWishList, dropBuildWishList } from "./wishlist.repo";
@@ -54,7 +54,7 @@ export function ModifiersTab({
       const k = keyOf(wishListFor(craft, v).buildId);
       const entry = m.get(k) ?? { items: [], stale: [] };
       entry.items.push(it);
-      if (it.result && gradeIsStale(rulesFor(craft, v), it.grade, weights)) entry.stale.push(it);
+      if (toRegrade(craft, v, it, weights)) entry.stale.push(it);
       m.set(k, entry);
     }
     return m;

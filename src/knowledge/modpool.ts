@@ -3,7 +3,7 @@
  * with its tiers ranked the way the game numbers them (highest required
  * level first). Answers come from the vendored RePoE poe2 export
  * (./vendor/repoe/VERSION.json); the seam is the same shape as `knowledge`
- * and loads its ~1 MB lazily on first use — only the research tab asks.
+ * and loads its ~1 MB lazily on first use — it starts in the background with the app (ready.ts).
  */
 
 import { toTemplate } from "@/domain/item-text/parse";

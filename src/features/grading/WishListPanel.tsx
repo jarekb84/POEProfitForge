@@ -83,7 +83,7 @@ export function WishListPanel({
               type="button"
               className="btn btn--sm btn--primary"
               onClick={onRegrade}
-              title="Rules changed since these were graded"
+              title="Rules changed since these were graded. Sold items keep the grade they sold with."
             >
               <IconRefresh /> Re-grade {staleCount}
             </button>

@@ -4,9 +4,26 @@
  * build the variant is bound to, when that build has its own, else the
  * craft's.
  */
+import type { Item } from "@/domain/batch";
 import type { Craft, DesiredModifier, Variant } from "@/domain/craft";
 import { buildOf } from "@/features/builds/bound";
-import type { GradeRules } from "./grade";
+import { type GradeRules, gradeIsStale, isClassGrade } from "./grade";
+import type { GradingWeights } from "./weights";
+
+/**
+ * Whether a re-grade changes this item: its rules did, and it isn't sold. A
+ * sold item keeps the grade it sold with, unless that is from before classes
+ * and says nothing any more.
+ */
+export function toRegrade(
+  craft: Craft,
+  variant: Variant | undefined,
+  { result, sale, grade }: Pick<Item, "result" | "sale" | "grade">,
+  weights?: GradingWeights,
+): boolean {
+  if (!result || (sale && grade && isClassGrade(grade))) return false;
+  return gradeIsStale(rulesFor(craft, variant), grade, weights);
+}
 
 /** A wish list and where it lives: `buildId` absent = the craft's own. */
 export interface WishList {

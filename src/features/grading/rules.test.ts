@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Item } from "@/domain/batch";
 import type { Craft, DesiredModifier, Variant } from "@/domain/craft";
-import { rulesFor, wishListFor, wishLists } from "./rules";
+import type { GradeResult } from "@/domain/grade";
+import type { ParsedItem } from "@/domain/item-text/types";
+import { rulesFor, toRegrade, wishListFor, wishLists } from "./rules";
 
 const mod = (id: string, template: string): DesiredModifier => ({
   id,
@@ -36,6 +39,22 @@ const variant = (buildId?: string): Variant => ({
   createdAt: "",
   updatedAt: "",
   archived: false,
+});
+
+describe("a re-grade", () => {
+  const graded = (over = {}) => ({ rulesVersion: "old", counts: {}, ...over }) as GradeResult;
+  const item = (over: Partial<Item>) => ({ result: {} as ParsedItem, ...over });
+  const changes = (over: Partial<Item>) => toRegrade(craft, variant(), item(over));
+
+  it("leaves a sold item the grade it sold with", () => {
+    const sale = {} as Item["sale"];
+    expect(changes({ grade: graded() })).toBe(true);
+    expect(changes({ grade: graded(), sale })).toBe(false);
+    // From before classes, or none: nothing to keep.
+    expect(changes({ grade: graded({ counts: undefined }), sale })).toBe(true);
+    expect(changes({ sale })).toBe(true);
+    expect(changes({ result: undefined })).toBe(false);
+  });
 });
 
 describe("which wish list grades an item", () => {

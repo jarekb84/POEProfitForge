@@ -56,7 +56,7 @@ export function GradePill({ grade }: { grade: GradeResult | undefined }) {
     return (
       <Pill
         tone="muted"
-        title="Graded before modifier classes existed — re-grade on the research tab"
+        title="Graded before modifier classes existed — re-grade on the Modifiers tab"
       >
         ↻ stale · {grade.score}
       </Pill>

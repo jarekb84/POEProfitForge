@@ -75,8 +75,8 @@ export function GradingWeightsPanel() {
       <div className="stack">
         <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>
           A landed modifier earns <b>(class points + build %) × tier factor</b>. These apply to
-          every craft; changing one makes every grade stale, and each craft's research tab offers to
-          re-grade.
+          every craft; changing one makes every grade stale, and each craft's Modifiers tab offers
+          to re-grade.
         </p>
         <Row
           label="Class points"
