@@ -3,8 +3,8 @@ import { mockPrices } from "./support";
 
 /**
  * The summary's two planning views over seeded data, relative to now:
- * "Worth a second look" lights the mark of what just happened and opens on
- * the last day; the restock list counts a week of materials by window,
+ * the second look counts what just happened on its tab and opens on the last
+ * day; the restock list counts a week of materials by window,
  * reads a price history at the week's low, and opens the exchange from a row.
  */
 
@@ -142,14 +142,13 @@ test("the summary: what just happened worth a second look, and what to restock",
   await seed(page);
   await page.goto("/#/summary");
 
-  // Folded: each kind a mark, the quick sale lit for the last hour.
-  const quick = page.locator(".review-mark--quick");
-  await expect(quick).toContainText("1 sold quickly");
-  await expect(quick).toHaveClass(/review-mark--1h/);
-  await expect(page.locator(".review-mark--stale")).toContainText("1 stale");
+  // Its views are a click apart; the second look's tab counts what is new: a quick sale.
+  const view = (name: string) => page.locator(".page-title button.tab", { hasText: name });
+  await expect(view("Second look").locator(".tab__count")).toHaveText("1");
 
-  // Open: the last day first, the older one a click away.
-  await page.getByRole("button", { name: "Worth a second look" }).click();
+  // Opened: the last day first, the older one a click away.
+  await view("Second look").click();
+  await expect(page).toHaveURL(/#\/summary\/review$/);
   const reviewRows = page.locator("tr.items__row");
   await expect(reviewRows).toHaveCount(1);
   await expect(reviewRows.first()).toContainText("m ago");
@@ -159,7 +158,7 @@ test("the summary: what just happened worth a second look, and what to restock",
   await expect(reviewRows).toHaveCount(1);
 
   // Restock: a week of use by window, the dip read from the history.
-  await page.getByRole("button", { name: "Restock" }).click();
+  await view("Restock").click();
   const greater = page.locator("tr.restock__row", { hasText: GREATER });
   await expect(greater.locator("td.r").nth(0)).toHaveText("20");
   await expect(greater.locator("td.r").nth(1)).toHaveText("40");

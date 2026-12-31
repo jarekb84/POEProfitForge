@@ -1,5 +1,5 @@
 // The summary's restock list: what crafting used over the last day, three days, week and ever, its prices' trend, how many to keep; sortable.
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { Batch, Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";
 import {
@@ -12,9 +12,8 @@ import {
 import { ExchangeDrawer } from "@/features/exchange/ExchangeDrawer";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { labelFor } from "@/features/summary/grouping";
-import { IconChevron } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
-import { CurrencyIcon, Panel, Pill, Tabs } from "@/ui/primitives";
+import { CurrencyIcon, Empty, Panel, Pill, Tabs } from "@/ui/primitives";
 import { Sparkline } from "@/ui/Sparkline";
 import { type Sorters, SortHeader, type SortState, sortRows, useSort } from "@/ui/sort";
 import { relativeTime } from "@/ui/time";
@@ -43,9 +42,8 @@ const BY_THREE_DAYS: SortState<Column> = { key: "three", dir: -1 };
 
 /**
  * Going into a session with everything the batch needs, without sitting on
- * a week of something whose price is sliding. Folded on every visit, and
- * low on the page: a planning view, not a resting one.
- * Prices are fetched only while it is open. `items` is one league's.
+ * a week of something whose price is sliding. A planning view, so a view of its
+ * own: prices are fetched only while it is open. `items` is one league's.
  */
 export function RestockPanel({
   league,
@@ -53,21 +51,21 @@ export function RestockPanel({
   crafts,
   variants,
   batches,
+  controls,
 }: {
   league: string;
   items: Item[];
   crafts: Map<string, Craft>;
   variants: Map<string, Variant>;
   batches: Map<string, Batch>;
+  controls?: ReactNode;
 }) {
-  // Folded on every visit: open last time is no reason to be open now.
-  const [open, setOpen] = useState(false);
   const [grouping, setGrouping] = useState<UseGrouping>("all");
   const [buying, setBuying] = useState<CurrencyName>();
   const groups = useMemo(() => materialUse(items, grouping), [items, grouping]);
   const everything = useMemo(() => materialUse(items, "all")[0]?.uses ?? [], [items]);
   const currencies = useMemo(() => everything.map((u) => u.currency), [everything]);
-  const histories = usePriceHistories(league, currencies, open);
+  const histories = usePriceHistories(league, currencies);
   const rates = useLatestSnapshot(league)?.rates;
   const readings = useMemo(() => {
     const out = new Map<CurrencyName, PriceReading>();
@@ -97,132 +95,127 @@ export function RestockPanel({
     () => groups.map((g) => ({ ...g, uses: sortRows(g.uses, sorters, sort) })),
     [groups, sorters, sort],
   );
-  if (everything.length === 0) return null;
+  if (everything.length === 0)
+    return (
+      <Panel title="Restock" right={controls}>
+        <Empty title="Nothing used yet">Materials show up here once crafting uses them.</Empty>
+      </Panel>
+    );
   const head = { sort, onSort: toggle };
   const dips = [...readings.values()].filter((r) => r.signal === "dip").length;
 
   return (
     <Panel
-      title={
-        <button
-          type="button"
-          className="panel-toggle"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <IconChevron /> Restock
-        </button>
-      }
+      title="Restock"
       right={
-        <span className="subtle">
-          {everything.length} material{everything.length === 1 ? "" : "s"} used this week
-          {dips > 0 && ` · ${dips} at the week's low`}
+        <span className="row" style={{ gap: 12 }}>
+          <span className="subtle">
+            {everything.length} material{everything.length === 1 ? "" : "s"} used this week
+            {dips > 0 && ` · ${dips} at the week's low`}
+          </span>
+          {controls}
         </span>
       }
     >
-      {open && (
-        <>
-          <div className="row row--between row--wrap mb">
-            <Tabs<UseGrouping> value={grouping} onChange={setGrouping} tabs={GROUPINGS} />
-            <span className="subtle" style={{ fontSize: 12 }}>
-              What crafting used, and how many to have on hand before the next session. A row opens
-              the exchange.
-            </span>
-          </div>
-          <table className="table table--compact restock">
-            <thead>
-              <tr>
-                <th>
-                  <SortHeader label="Material" column="material" {...head} />
-                </th>
-                <th className="r">
-                  <SortHeader
-                    label="Day"
-                    column="day"
-                    title="Units used in the last 24 hours"
-                    {...head}
-                  />
-                </th>
-                <th className="r">
-                  <SortHeader
-                    label="3 days"
-                    column="three"
-                    title="Units used in the last 72 hours"
-                    {...head}
-                  />
-                </th>
-                <th className="r">
-                  <SortHeader
-                    label="Week"
-                    column="week"
-                    title="Units used in the last 7 days"
-                    {...head}
-                  />
-                </th>
-                <th className="r">
-                  <SortHeader label="All" column="all" title="Units used ever" {...head} />
-                </th>
-                <th className="r">
-                  <SortHeader label="Price" column="price" {...head} />
-                </th>
-                <th>
-                  <SortHeader
-                    label="Trend"
-                    column="trend"
-                    title="poe.ninja's price over the last week, and its change over a day, a week and a month; sorts by the week's change"
-                    {...head}
-                  />
-                </th>
-                <th className="r">
-                  <SortHeader
-                    label="Keep"
-                    column="keep"
-                    title="How many to have on hand before the next session"
-                    {...head}
-                  />
-                </th>
-              </tr>
-            </thead>
-            <VirtualList
-              table={{ columns: COLUMNS }}
-              items={sortedGroups}
-              getKey={groupKey}
-              estimateSize={33 * 4}
-              renderItem={(g) => (
-                <>
-                  {grouping !== "all" && (
-                    <tr className="restock__group">
-                      <td colSpan={COLUMNS}>
-                        {labelFor(grouping, g.key, crafts, variants, batches)}
-                        <span className="dim"> · last used {relativeTime(g.lastAt)}</span>
-                      </td>
-                    </tr>
-                  )}
-                  {g.uses.map((u) => (
-                    <RestockRow
-                      key={u.currency}
-                      use={u}
-                      history={histories.get(u.currency)}
-                      reading={readings.get(u.currency)}
-                      rates={rates}
-                      onBuy={() => setBuying(u.currency)}
-                    />
-                  ))}
-                </>
+      <div className="row row--between row--wrap mb">
+        <Tabs<UseGrouping> value={grouping} onChange={setGrouping} tabs={GROUPINGS} />
+        <span className="subtle" style={{ fontSize: 12 }}>
+          What crafting used, and how many to have on hand before the next session. A row opens the
+          exchange.
+        </span>
+      </div>
+      <table className="table table--compact restock">
+        <thead>
+          <tr>
+            <th>
+              <SortHeader label="Material" column="material" {...head} />
+            </th>
+            <th className="r">
+              <SortHeader
+                label="Day"
+                column="day"
+                title="Units used in the last 24 hours"
+                {...head}
+              />
+            </th>
+            <th className="r">
+              <SortHeader
+                label="3 days"
+                column="three"
+                title="Units used in the last 72 hours"
+                {...head}
+              />
+            </th>
+            <th className="r">
+              <SortHeader
+                label="Week"
+                column="week"
+                title="Units used in the last 7 days"
+                {...head}
+              />
+            </th>
+            <th className="r">
+              <SortHeader label="All" column="all" title="Units used ever" {...head} />
+            </th>
+            <th className="r">
+              <SortHeader label="Price" column="price" {...head} />
+            </th>
+            <th>
+              <SortHeader
+                label="Trend"
+                column="trend"
+                title="poe.ninja's price over the last week, and its change over a day, a week and a month; sorts by the week's change"
+                {...head}
+              />
+            </th>
+            <th className="r">
+              <SortHeader
+                label="Keep"
+                column="keep"
+                title="How many to have on hand before the next session"
+                {...head}
+              />
+            </th>
+          </tr>
+        </thead>
+        <VirtualList
+          table={{ columns: COLUMNS }}
+          items={sortedGroups}
+          getKey={groupKey}
+          estimateSize={33 * 4}
+          renderItem={(g) => (
+            <>
+              {grouping !== "all" && (
+                <tr className="restock__group">
+                  <td colSpan={COLUMNS}>
+                    {labelFor(grouping, g.key, crafts, variants, batches)}
+                    <span className="dim"> · last used {relativeTime(g.lastAt)}</span>
+                  </td>
+                </tr>
               )}
-            />
-          </table>
-          <div className="kbd-hint mt">
-            <WeekdayLine
-              readings={readings}
-              days={Math.max(0, ...[...histories.values()].map((h) => h.length))}
-            />{" "}
-            Keep: a crafting day's worth (the week's use over the days it was used on), never under
-            the biggest batch this week; three days' worth at the week's low; only the next batch
-            while the price falls (10% over the week, or 20% over the month).
-          </div>
-        </>
-      )}
+              {g.uses.map((u) => (
+                <RestockRow
+                  key={u.currency}
+                  use={u}
+                  history={histories.get(u.currency)}
+                  reading={readings.get(u.currency)}
+                  rates={rates}
+                  onBuy={() => setBuying(u.currency)}
+                />
+              ))}
+            </>
+          )}
+        />
+      </table>
+      <div className="kbd-hint mt">
+        <WeekdayLine
+          readings={readings}
+          days={Math.max(0, ...[...histories.values()].map((h) => h.length))}
+        />{" "}
+        Keep: a crafting day's worth (the week's use over the days it was used on), never under the
+        biggest batch this week; three days' worth at the week's low; only the next batch while the
+        price falls (10% over the week, or 20% over the month).
+      </div>
       {buying && <ExchangeDrawer item={buying} onClose={() => setBuying(undefined)} />}
     </Panel>
   );

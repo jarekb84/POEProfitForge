@@ -34,13 +34,25 @@ export function Panel({
   );
 }
 
-/** Page heading. Carries the lens badge so no page can show another league's data unlabelled. */
-export function PageTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
+/**
+ * Page heading. Carries the lens badge so no page can show another league's
+ * data unlabelled. `nav`: the page's own views, beside its name.
+ */
+export function PageTitle({
+  children,
+  nav,
+  right,
+}: {
+  children: ReactNode;
+  nav?: ReactNode;
+  right?: ReactNode;
+}) {
   return (
-    <div className="row row--between mb" style={{ marginBottom: 18 }}>
+    <div className={`row row--between mb page-title ${nav ? "row--wrap" : ""}`}>
       <span className="row" style={{ gap: 10 }}>
         <h1 className="heading heading--xl">{children}</h1>
         <LensBadge />
+        {nav && <nav className="page-title__nav">{nav}</nav>}
       </span>
       {right}
     </div>

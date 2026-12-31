@@ -19,14 +19,12 @@ export interface DailyPoint {
 export function usePriceHistories(
   league: string,
   currencies: CurrencyName[],
-  enabled: boolean,
 ): Map<CurrencyName, DailyPoint[]> {
   const [got, setGot] = useState<{ league: string; byCurrency: Map<CurrencyName, DailyPoint[]> }>(
     () => ({ league, byCurrency: new Map() }),
   );
   const key = currencies.join("\u0000");
   useEffect(() => {
-    if (!enabled) return;
     let live = true;
     for (const currency of key.split("\u0000")) {
       if (!currency || currency === DIVINE) continue;
@@ -46,6 +44,6 @@ export function usePriceHistories(
     return () => {
       live = false;
     };
-  }, [league, key, enabled]);
+  }, [league, key]);
   return got.league === league ? got.byCurrency : NONE;
 }

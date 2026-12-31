@@ -61,7 +61,7 @@ function Page({ route }: { route: Route }) {
     case "inventory":
       return <InventoryPage />;
     case "summary":
-      return <SummaryPage craftId={route.craftId} />;
+      return <SummaryPage tab={route.tab} />;
     case "exchange":
       return <ExchangePage />;
     case "settings":

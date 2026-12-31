@@ -59,3 +59,15 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* A page's name, its own views beside it, the prices at the end (under them when short of room). */
+.page-title {
+  margin-bottom: 18px;
+}
+.page-title__nav {
+  margin-left: 14px;
+}
+.page-title__nav .tabs {
+  margin: 0;
+  border: 0;
+}

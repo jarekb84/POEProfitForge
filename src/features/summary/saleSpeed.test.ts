@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/batch";
 import { DIVINE } from "@/domain/money";
 import { daysToSell, itemAgeDays } from "./profit";
-import { recencyOf, saleSpeedFlags, staleAfterDays } from "./saleSpeed";
+import { happenedWithin, saleSpeedFlags, staleAfterDays } from "./saleSpeed";
 
 const T0 = Date.UTC(2026, 11, 1);
 const at = (hours: number) => new Date(T0 + hours * 3_600_000).toISOString();
@@ -118,12 +118,10 @@ describe("saleSpeedFlags", () => {
   });
 });
 
-describe("recencyOf", () => {
-  it("places a moment in the smallest of the last hour, twelve hours and day", () => {
-    const now = T0 + 48 * 3_600_000;
-    expect(recencyOf(at(47.5), now)).toBe(1);
-    expect(recencyOf(at(40), now)).toBe(12);
-    expect(recencyOf(at(25), now)).toBe(24);
-    expect(recencyOf(at(23), now)).toBeUndefined();
+describe("happenedWithin", () => {
+  it("counts back from now, the edge included", () => {
+    const at = (h: number) => new Date(T0 - h * 3_600_000).toISOString();
+    expect(happenedWithin(at(12), 12, T0)).toBe(true);
+    expect(happenedWithin(at(12.1), 12, T0)).toBe(false);
   });
 });

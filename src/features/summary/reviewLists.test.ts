@@ -23,7 +23,6 @@ describe("reviewLists", () => {
     const { priced } = reviewLists(items, new Map(), slips, NOW);
     expect(priced.all.map((i) => i.id)).toEqual(["soldToday", "asking", "soldLastWeek"]);
     expect(priced.recent.map((i) => i.id)).toEqual(["soldToday", "asking"]);
-    expect(priced.latest).toBe(hoursAgo(3));
   });
 
   it("lists an item under every kind it is flagged for", () => {

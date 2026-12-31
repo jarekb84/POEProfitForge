@@ -7,7 +7,7 @@
  */
 import type { Item } from "@/domain/batch";
 import type { PriceSlip } from "@/features/items/priceCheck";
-import { recencyOf, type SpeedFlag, type SpeedKind } from "./saleSpeed";
+import { happenedWithin, type SpeedFlag, type SpeedKind } from "./saleSpeed";
 
 export type ReviewKind = "priced" | SpeedKind;
 export const REVIEW_KINDS: readonly ReviewKind[] = ["priced", "quick", "slow", "stale"];
@@ -19,8 +19,6 @@ export interface KindList {
   recent: Item[];
   /** When each became worth a look: the sale, the price set, the wait crossing the line. */
   at: Map<string, string>;
-  /** The newest of those. */
-  latest?: string;
 }
 
 interface Entry {
@@ -50,15 +48,10 @@ export function reviewLists(
     const entries = by[k];
     if (k === "stale") entries.sort((a, b) => (b.days ?? 0) - (a.days ?? 0));
     else entries.sort((a, b) => b.at.localeCompare(a.at));
-    const latest = entries.reduce<string | undefined>(
-      (m, e) => (!m || e.at > m ? e.at : m),
-      undefined,
-    );
     out[k] = {
       all: entries.map((e) => e.item),
-      recent: entries.filter((e) => e.ongoing || recencyOf(e.at, now)).map((e) => e.item),
+      recent: entries.filter((e) => e.ongoing || happenedWithin(e.at, 24, now)).map((e) => e.item),
       at: new Map(entries.map((e) => [e.item.id, e.at])),
-      latest,
     };
   }
   return out;

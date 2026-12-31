@@ -45,7 +45,7 @@ function speedHintText(f: SpeedFlag): string {
 }
 
 /** Each kind's mark: a bolt for a quick sale, an hourglass for a slow one or stale stock. */
-export const SPEED_ICON: Record<SpeedKind, typeof IconBolt> = {
+const SPEED_ICON: Record<SpeedKind, typeof IconBolt> = {
   quick: IconBolt,
   slow: IconHourglass,
   stale: IconHourglass,

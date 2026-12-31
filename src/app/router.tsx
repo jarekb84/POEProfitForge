@@ -12,7 +12,8 @@ export type Route =
   | { view: "batch"; batchId: string }
   | { view: "batches"; tab?: "open" | "closed" }
   | { view: "inventory" }
-  | { view: "summary"; craftId?: string }
+  /** `tab`: which of its views; absent, the profit. */
+  | { view: "summary"; tab?: string }
   | { view: "exchange" }
   | { view: "settings" };
 
@@ -29,7 +30,7 @@ function parse(hash: string): Route {
     case "inventory":
       return { view: "inventory" };
     case "summary":
-      return { view: "summary", craftId: a };
+      return { view: "summary", tab: a };
     case "exchange":
       return { view: "exchange" };
     case "settings":
@@ -52,7 +53,7 @@ export function href(route: Route): string {
     case "inventory":
       return "#/inventory";
     case "summary":
-      return route.craftId ? `#/summary/${route.craftId}` : "#/summary";
+      return route.tab ? `#/summary/${route.tab}` : "#/summary";
     case "exchange":
       return "#/exchange";
     case "settings":

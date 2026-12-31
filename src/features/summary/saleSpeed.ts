@@ -112,12 +112,6 @@ function flagOf(
   return { kind: "stale", days: waited, at, usual, sales };
 }
 
-/** The review's recency marks, in hours: what happened while away for a moment, an evening, a day. */
-export const RECENT_HOURS = [1, 12, 24] as const;
-export type Recency = (typeof RECENT_HOURS)[number];
-
-/** The smallest recency mark `at` falls within, or undefined when it is older than a day. */
-export function recencyOf(at: string, now = Date.now()): Recency | undefined {
-  const hours = (now - new Date(at).getTime()) / 3_600_000;
-  return RECENT_HOURS.find((h) => hours <= h);
-}
+/** Whether `at` is no more than `hours` ago. */
+export const happenedWithin = (at: string, hours: number, now = Date.now()): boolean =>
+  now - Date.parse(at) <= hours * 3_600_000;

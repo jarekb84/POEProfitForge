@@ -1,5 +1,6 @@
-// The summary: one league's tiles, what's worth a second look, profit grouped by day, batch, craft, variant or week, time spent, and restocking.
-import { Fragment, useMemo, useState } from "react";
+// The summary: which of its views is open (profit, returns, second look, restock), for which craft, a league at a time.
+import { Fragment, type ReactNode, useMemo } from "react";
+import { navigate } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";
 import { useCrafts } from "@/features/crafts/craft.repo";
@@ -9,29 +10,48 @@ import { PriceStrip } from "@/features/prices/PriceStrip";
 import { RestockPanel } from "@/features/restock/RestockPanel";
 import { TimingPanel } from "@/features/timing/TimingPanel";
 import { useAllVariants } from "@/features/variants/variant.repo";
-import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
-import { useSort } from "@/ui/sort";
-import { useOpenRows, VirtualList } from "@/ui/VirtualList";
-import { GroupRow } from "./GroupRow";
-import { GROUPING_NAME, type Grouping, groupKey, labelFor, weekday } from "./grouping";
-import { ProfitChart } from "./ProfitChart";
-import { bucketBy, summarize } from "./profit";
-import { ReviewPanel } from "./ReviewPanel";
-import { GROUP_SORTERS, type SummaryGroup, SummaryHeader } from "./SummaryColumns";
-import { SummaryTiles } from "./SummaryTiles";
+import { Empty, LeagueHeading, PageTitle, Tabs } from "@/ui/primitives";
+import { useRemembered } from "@/ui/useRemembered";
+import { ProfitView } from "./ProfitView";
+import { ReviewPanel, reviewCount } from "./ReviewPanel";
+import { useSaleSpeed } from "./SpeedHint";
 
-export function SummaryPage({ craftId }: { craftId?: string }) {
+/** Each view answers one question, at an address of its own (`#/summary/returns`). */
+const VIEWS = [
+  { id: "profit", label: "Profit", title: "What came in, by day, batch, craft, variant or week" },
+  {
+    id: "returns",
+    label: "Returns",
+    title: "What each craft makes per item, per hour of work and per day of waiting",
+  },
+  {
+    id: "review",
+    label: "Second look",
+    title: "Prices and sales worth a second look; the count is what's new in the last 12 hours",
+  },
+  { id: "restock", label: "Restock", title: "What crafting used, and how many to keep on hand" },
+] as const;
+type View = (typeof VIEWS)[number]["id"];
+
+export interface Names {
+  crafts: Map<string, Craft>;
+  variants: Map<string, Variant>;
+  batches: Map<string, Batch>;
+}
+
+export function SummaryPage({ tab }: { tab?: string }) {
   // The lens decides the league. Under "All leagues" every section below is
   // one league's figures; there is deliberately no grand total across them.
   const { items, batches, viewing, all } = useViewedData();
   const crafts = useCrafts();
   const variants = useAllVariants();
-  const [grouping, setGrouping] = useState<Grouping>("day");
-  const [filterCraft, setFilterCraft] = useState(craftId ?? "");
+  const speed = useSaleSpeed();
+  const view: View = VIEWS.find((v) => v.id === tab)?.id ?? "profit";
+  const [craft, setCraft] = useRemembered("summary.craft", "");
 
   const scoped = useMemo(
-    () => (items ?? []).filter((i) => !filterCraft || i.craftId === filterCraft),
-    [items, filterCraft],
+    () => (items ?? []).filter((i) => !craft || i.craftId === craft),
+    [items, craft],
   );
   const sections = useMemo(
     () =>
@@ -42,57 +62,55 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
           : [],
     [all, viewing, scoped, batches],
   );
-
-  const craftById = useMemo(() => new Map((crafts ?? []).map((c) => [c.id, c])), [crafts]);
-  const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
-  const batchById = useMemo(() => new Map((batches ?? []).map((b) => [b.id, b])), [batches]);
-
-  const controls = (
-    <span className="row" style={{ gap: 12 }}>
-      <select
-        className="input input--sm"
-        value={filterCraft}
-        onChange={(e) => setFilterCraft(e.target.value)}
-      >
-        <option value="">All crafts</option>
-        {(crafts ?? []).map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-    </span>
+  const names = useMemo(
+    (): Names => ({
+      crafts: new Map((crafts ?? []).map((c) => [c.id, c])),
+      variants: new Map((variants ?? []).map((v) => [v.id, v])),
+      batches: new Map((batches ?? []).map((b) => [b.id, b])),
+    }),
+    [crafts, variants, batches],
   );
-  const groupingTabs = (
-    <Tabs<Grouping>
-      value={grouping}
-      onChange={setGrouping}
-      tabs={Object.entries(GROUPING_NAME).map(([id, label]) => ({ id: id as Grouping, label }))}
-    />
+  const news = sections.reduce((n, [, list]) => n + reviewCount(list, speed), 0);
+
+  const filter = (
+    <select className="input input--sm" value={craft} onChange={(e) => setCraft(e.target.value)}>
+      <option value="">All crafts</option>
+      {(crafts ?? []).map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name}
+        </option>
+      ))}
+    </select>
   );
 
   return (
     <>
-      <PageTitle right={<PriceStrip />}>Summary</PageTitle>
-      {all && (
-        <div className="row row--between mb">
-          {groupingTabs}
-          {controls}
-        </div>
-      )}
+      <PageTitle
+        right={<PriceStrip />}
+        nav={
+          <Tabs<View>
+            value={view}
+            onChange={(t) => navigate({ view: "summary", tab: t === "profit" ? undefined : t })}
+            tabs={VIEWS.map((v) => ({
+              ...v,
+              count: v.id === "review" && news > 0 ? news : undefined,
+            }))}
+          />
+        }
+      >
+        Summary
+      </PageTitle>
+      {all && <div className="row row--end mb">{filter}</div>}
       {all && sections.length === 0 && <Empty title="Nothing to report yet" />}
       {sections.map(([league, list]) => (
         <Fragment key={league}>
           {all && <LeagueHeading league={league} />}
-          <LeagueSummary
+          <LeagueView
+            view={view}
             league={league}
             items={list}
-            grouping={grouping}
-            craftById={craftById}
-            variantById={variantById}
-            batchById={batchById}
-            controls={all ? undefined : controls}
-            groupingTabs={all ? undefined : groupingTabs}
+            names={names}
+            filter={all ? undefined : filter}
           />
         </Fragment>
       ))}
@@ -100,124 +118,41 @@ export function SummaryPage({ craftId }: { craftId?: string }) {
   );
 }
 
-/** One league's tiles, chart and grouped rows. Never receives items from two leagues. */
-function LeagueSummary({
+/** One league's view. Never receives items from two leagues. */
+function LeagueView({
+  view,
   league,
-  items: scoped,
-  grouping,
-  craftById,
-  variantById,
-  batchById,
-  controls,
-  groupingTabs,
+  items,
+  names,
+  filter,
 }: {
+  view: View;
   league: string;
   items: Item[];
-  grouping: Grouping;
-  craftById: Map<string, Craft>;
-  variantById: Map<string, Variant>;
-  batchById: Map<string, Batch>;
-  /** Page-level controls, rendered inside the panel when there is a single section. */
-  controls?: React.ReactNode;
-  groupingTabs?: React.ReactNode;
+  names: Names;
+  /** The craft filter, in the view's own heading when there is a single section. */
+  filter?: ReactNode;
 }) {
-  const total = useMemo(() => summarize(scoped), [scoped]);
-  const rows = useOpenRows();
-
-  // Default order: calendar for day and week, batch number, else most profit first.
-  const groups = useMemo(() => {
-    const rows = [...bucketBy(scoped, (i) => groupKey(grouping, i))].map(
-      ([key, items]): SummaryGroup => {
-        const label = labelFor(grouping, key, craftById, variantById, batchById);
-        return {
-          key,
-          items,
-          line: summarize(items),
-          label,
-          name:
-            grouping === "day" || grouping === "week"
-              ? key
-              : grouping === "batch"
-                ? batchById.get(key)?.number
-                : label,
-        };
-      },
-    );
-    if (grouping === "week" || grouping === "day") rows.sort((a, b) => b.key.localeCompare(a.key));
-    else if (grouping === "batch")
-      rows.sort(
-        (a, b) => (batchById.get(b.key)?.number ?? 0) - (batchById.get(a.key)?.number ?? 0),
-      );
-    else rows.sort((a, b) => b.line.profit - a.line.profit);
-    return rows;
-  }, [scoped, grouping, craftById, variantById, batchById]);
-
-  // The batches behind these items: the timing panel's, under the same craft filter.
+  // The batches behind these items, under the same craft filter.
   const batches = useMemo(() => {
-    const ids = new Set(scoped.map((i) => i.batchId));
-    return [...ids].flatMap((id) => batchById.get(id) ?? []);
-  }, [scoped, batchById]);
-
-  const losses = groups.filter((g) => g.line.profit < 0).length;
-  const { sorted, sort, toggle } = useSort(groups, GROUP_SORTERS);
-
-  return (
-    <>
-      <SummaryTiles total={total} losses={losses} groups={groups.length} />
-      <ReviewPanel items={scoped} />
-
-      <Panel flourish title="Profit by" right={controls}>
-        {groupingTabs}
-        {groups.length === 0 && (
-          <Empty title="Nothing to report yet">Sell something and it shows up here.</Empty>
-        )}
-        {groups.length > 1 && (
-          <div className="mb">
-            <ProfitChart
-              bars={[...groups].reverse().map((g) => ({
-                key: g.key,
-                label: g.label,
-                tick: grouping === "day" ? weekday(g.key) : undefined,
-                value: g.line.profit,
-              }))}
-            />
-          </div>
-        )}
-        {groups.length > 0 && (
-          <SummaryHeader name={GROUPING_NAME[grouping]} sort={sort} onSort={toggle} />
-        )}
-        <VirtualList
-          items={sorted}
-          getKey={groupKeyOf}
-          estimateSize={44}
-          gap={4}
-          renderItem={(g) => (
-            <GroupRow
-              label={g.label}
-              line={g.line}
-              items={g.items}
-              batch={grouping === "batch" ? batchById.get(g.key) : undefined}
-              open={rows.isOpen(`${grouping}:${g.key}`)}
-              onToggle={() => rows.toggle(`${grouping}:${g.key}`)}
-            />
-          )}
+    const ids = new Set(items.map((i) => i.batchId));
+    return [...ids].flatMap((id) => names.batches.get(id) ?? []);
+  }, [items, names]);
+  switch (view) {
+    case "profit":
+      return <ProfitView items={items} names={names} controls={filter} />;
+    case "returns":
+      return (
+        <TimingPanel
+          batches={batches}
+          crafts={names.crafts}
+          variants={names.variants}
+          batchById={names.batches}
         />
-      </Panel>
-      <TimingPanel
-        batches={batches}
-        crafts={craftById}
-        variants={variantById}
-        batchById={batchById}
-      />
-      <RestockPanel
-        league={league}
-        items={scoped}
-        crafts={craftById}
-        variants={variantById}
-        batches={batchById}
-      />
-    </>
-  );
+      );
+    case "review":
+      return <ReviewPanel items={items} controls={filter} />;
+    case "restock":
+      return <RestockPanel league={league} items={items} controls={filter} {...names} />;
+  }
 }
-
-const groupKeyOf = (g: { key: string }) => g.key;
