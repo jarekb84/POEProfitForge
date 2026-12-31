@@ -25,6 +25,8 @@ export interface ProfitLine {
   profit: number;
   /** revenue / cost, undefined when cost is 0. */
   multiple: number | undefined;
+  /** Average profit of the sold items alone, undefined before the first sale. What each made more closely: `salesStats`. */
+  perSale: number | undefined;
   /** Average days from listing (`listedAt`) to sale, over sold items. */
   avgDaysToSell: number | undefined;
   /** Average days the unsold items have waited so far — how stale the stock is. */
@@ -78,6 +80,7 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
     revenue: 0,
     profit: 0,
     multiple: undefined,
+    perSale: undefined,
     avgDaysToSell: undefined,
     avgUnsoldAgeDays: undefined,
     priced: 0,
@@ -87,6 +90,7 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
   };
   let sellDays = 0;
   let unsoldDays = 0;
+  let soldCost = 0;
   for (const it of items) {
     line.items++;
     const baseCost = itemBaseCost(it);
@@ -97,6 +101,7 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
     if (rev !== undefined) {
       line.sold++;
       line.revenue += rev;
+      soldCost += baseCost + craftCost;
       const d = daysToSell(it);
       if (d !== undefined) sellDays += d;
     } else if (it.scrapped) {
@@ -118,6 +123,7 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
   line.cost = line.baseCost + line.craftCost;
   line.profit = line.revenue - line.cost;
   line.multiple = ratio(line.revenue, line.cost);
+  line.perSale = line.sold > 0 ? (line.revenue - soldCost) / line.sold : undefined;
   line.avgDaysToSell = line.sold > 0 ? sellDays / line.sold : undefined;
   line.avgUnsoldAgeDays = line.unsold > 0 ? unsoldDays / line.unsold : undefined;
   return line;

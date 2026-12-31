@@ -30,6 +30,7 @@ export type GroupColumn =
   | "cost"
   | "profit"
   | "return"
+  | "perSale"
   | "projected";
 
 export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
@@ -44,6 +45,7 @@ export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
   cost: (g) => g.line.cost,
   profit: (g) => g.line.profit,
   return: (g) => g.line.multiple,
+  perSale: (g) => g.line.perSale,
   // By the ceiling, which the low end's setting doesn't move.
   projected: (g) => (g.line.priced > 0 ? g.line.asking - g.line.pricedCost : undefined),
 };
@@ -112,6 +114,14 @@ export function SummaryHeader({
             {...head}
           />
         </span>
+        <span className="r sumgrid__money">
+          <SortHeader
+            label="Per sale"
+            column="perSale"
+            title="Average profit on the items that sold; open the row for the usual sale and the good ones"
+            {...head}
+          />
+        </span>
         <span className="r">
           <SortHeader
             label="Projected"
@@ -170,6 +180,9 @@ export function SummaryCells({ label, line }: { label: string; line: ProfitLine 
       </span>
       <span className="r">
         {line.multiple !== undefined ? `${line.multiple.toFixed(2)}×` : null}
+      </span>
+      <span className="r sumgrid__money">
+        <MoneyText divine={line.perSale} />
       </span>
       <span className="r">
         <ProjectedPill line={line} bare />
