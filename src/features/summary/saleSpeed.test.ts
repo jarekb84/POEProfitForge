@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/batch";
 import { DIVINE } from "@/domain/money";
 import { daysToSell, itemAgeDays } from "./profit";
-import { median, recencyOf, saleSpeedFlags, staleAfterDays } from "./saleSpeed";
+import { recencyOf, saleSpeedFlags, staleAfterDays } from "./saleSpeed";
 
 const T0 = Date.UTC(2026, 11, 1);
 const at = (hours: number) => new Date(T0 + hours * 3_600_000).toISOString();
@@ -125,13 +125,5 @@ describe("recencyOf", () => {
     expect(recencyOf(at(40), now)).toBe(12);
     expect(recencyOf(at(25), now)).toBe(24);
     expect(recencyOf(at(23), now)).toBeUndefined();
-  });
-});
-
-describe("median", () => {
-  it("takes the middle, or the mean of the two middles", () => {
-    expect(median([3, 1, 2])).toBe(2);
-    expect(median([4, 1, 3, 2])).toBe(2.5);
-    expect(median([])).toBeUndefined();
   });
 });

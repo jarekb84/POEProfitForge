@@ -11,6 +11,7 @@
  */
 import type { Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";
+import { median } from "@/domain/stats";
 import { daysToSell, itemAgeDays, listedAt } from "./profit";
 
 const DAY_MS = 86_400_000;
@@ -45,14 +46,6 @@ export interface SpeedFlag {
   usual?: number;
   /** Sales behind `usual`. */
   sales: number;
-}
-
-/** The middle value; the mean of the two middle ones for an even count. */
-export function median(values: number[]): number | undefined {
-  if (values.length === 0) return undefined;
-  const s = [...values].sort((a, b) => a - b);
-  const mid = s.length >> 1;
-  return s.length % 2 ? s[mid] : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
 }
 
 /**

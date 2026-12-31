@@ -12,6 +12,7 @@
  * median, so one odd batch doesn't move it. Pure.
  */
 import type { Batch, Item } from "@/domain/batch";
+import { median } from "@/domain/stats";
 
 export type Phase = "acquire" | "craft" | "price";
 export const PHASES: readonly Phase[] = ["acquire", "craft", "price"];
@@ -100,13 +101,6 @@ function unitOf(items: number, spans: readonly Span[]): Unit {
 
 const sum = (u: Unit) => u.ms.acquire + u.ms.craft + u.ms.price;
 
-function median(values: number[]): number {
-  if (values.length === 0) return 0;
-  const s = [...values].sort((a, b) => a - b);
-  const mid = s.length >> 1;
-  return s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
-}
-
 function rowOf(key: string, units: Unit[]): TimeRow {
   const perItem = units.filter((u) => u.items > 0).map((u) => sum(u) / u.items);
   return {
@@ -114,12 +108,12 @@ function rowOf(key: string, units: Unit[]): TimeRow {
     batches: units.length,
     items: units.reduce((n, u) => n + u.items, 0),
     typical: {
-      acquire: median(units.map((u) => u.ms.acquire)),
-      craft: median(units.map((u) => u.ms.craft)),
-      price: median(units.map((u) => u.ms.price)),
-      total: median(units.map(sum)),
+      acquire: median(units.map((u) => u.ms.acquire)) ?? 0,
+      craft: median(units.map((u) => u.ms.craft)) ?? 0,
+      price: median(units.map((u) => u.ms.price)) ?? 0,
+      total: median(units.map(sum)) ?? 0,
     },
-    perItem: perItem.length > 0 ? median(perItem) : undefined,
+    perItem: median(perItem),
     total: units.reduce((n, u) => n + sum(u), 0),
   };
 }

@@ -10,6 +10,7 @@
  */
 import type { Item } from "@/domain/batch";
 import { DIVINE, type FrozenMoney } from "@/domain/money";
+import { median } from "@/domain/stats";
 import { currentExpected } from "./expected";
 
 /** Peers are graded within this share of the item's score, either way. */
@@ -61,19 +62,17 @@ export function priceSlip(point: PricePoint, peers: Iterable<PricePoint>): Price
       p.id !== point.id && p.craftId === point.craftId && Math.abs(p.score - point.score) <= band,
   );
   if (near.length < MIN_PEERS) return undefined;
-  const prices = near.map((p) => p.money.divine).sort((a, b) => a - b);
-  const low = prices[0] ?? 0;
-  const high = prices.at(-1) ?? 0;
-  const mid = prices.length >> 1;
-  const median =
-    prices.length % 2 ? (prices[mid] ?? 0) : ((prices[mid - 1] ?? 0) + (prices[mid] ?? 0)) / 2;
-  if (median < SEVERAL_DIVINES || point.money.divine > median * FAR_BELOW) return undefined;
+  const prices = near.map((p) => p.money.divine);
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const middle = median(prices) ?? 0;
+  if (middle < SEVERAL_DIVINES || point.money.divine > middle * FAR_BELOW) return undefined;
   const asDivines = point.money.amount;
   if (asDivines < low * FIT_LOW || asDivines > high * FIT_HIGH) return undefined;
   const scores = near.map((p) => p.score);
   return {
     point,
-    peers: { count: near.length, low, high, median },
+    peers: { count: near.length, low, high, median: middle },
     scores: { low: Math.min(...scores), high: Math.max(...scores) },
   };
 }
