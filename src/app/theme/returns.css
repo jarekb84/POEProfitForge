@@ -1,0 +1,158 @@
+/* ---------------------------------------------------------------------------
+ * Returns: what each craft gives back per item, hour and day of waiting, and
+ * the "Craft next" line on the summary's first view.
+ * ------------------------------------------------------------------------- */
+
+/* The summary's row grid with columns of its own; the figures are divines, said once in the heading. */
+.sumgrid.retgrid {
+  --sum-cols: minmax(0, 1fr) 58px 58px 52px 58px 60px 200px 104px;
+}
+.retgrid--plain.sumgrid.retgrid {
+  --sum-cols: minmax(0, 1fr) 58px 58px 52px 58px 60px 200px;
+}
+.retgrid__hand {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  column-gap: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.retgrid__hand > .r {
+  text-align: right;
+}
+.sumhead .retgrid__hand {
+  border-left-color: var(--line-strong);
+}
+.retgrid__over {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--text-dim);
+}
+.sumhead .sumgrid.retgrid {
+  align-items: end;
+}
+.retgrid__strong {
+  font-weight: 600;
+}
+.retgrid--early .r {
+  opacity: 0.6;
+}
+/* Short of room: first how the average is made up, then the ends of the wait. An opened row has them all. */
+@container page (max-width: 1000px) {
+  .sumgrid.retgrid {
+    --sum-cols: minmax(0, 1fr) 58px 58px 60px 200px 104px;
+  }
+  .retgrid--plain.sumgrid.retgrid {
+    --sum-cols: minmax(0, 1fr) 58px 58px 60px 200px;
+  }
+  .retgrid__spread {
+    display: none;
+  }
+}
+@container page (max-width: 820px) {
+  .sumgrid.retgrid {
+    --sum-cols: minmax(0, 1fr) 58px 58px 60px 108px 104px;
+  }
+  .retgrid--plain.sumgrid.retgrid {
+    --sum-cols: minmax(0, 1fr) 58px 58px 60px 108px;
+  }
+  .retgrid__hand {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .retgrid__hand > .retgrid__end {
+    display: none;
+  }
+}
+
+@container page (max-width: 680px) {
+  .sumgrid.retgrid {
+    --sum-cols: minmax(0, 1fr) 58px 60px 108px 104px;
+  }
+  .retgrid--plain.sumgrid.retgrid {
+    --sum-cols: minmax(0, 1fr) 58px 60px 108px;
+  }
+  .retgrid__sold {
+    display: none;
+  }
+}
+.retgrid__next {
+  padding-left: 10px;
+}
+
+/* A verdict: a dot and a word, the reason beside or under it. */
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.verdict::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.verdict--ready {
+  color: var(--gain);
+}
+.verdict--ready::before {
+  background: currentColor;
+}
+.verdict--selling,
+.verdict--bench {
+  color: var(--gold);
+}
+.verdict--losing {
+  color: var(--loss);
+}
+
+/* Craft next: a line per craft worth starting, each a way to its variant, in columns so they compare. */
+.craftnext {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr auto;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-inset);
+  font-size: 13px;
+}
+.craftnext__item {
+  grid-column: 2 / 5;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.craftnext__item:hover .craftnext__name {
+  color: var(--gold-bright);
+}
+.craftnext__name {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.craftnext__more {
+  grid-area: 1 / 5;
+  color: var(--text-dim);
+}
+/* Short of room: the reason goes under its craft. */
+@container page (max-width: 1000px) {
+  .craftnext__item {
+    grid-column: 2 / -1;
+  }
+  .craftnext__item > :last-child {
+    grid-column: 2 / -1;
+  }
+  .craftnext__more {
+    grid-area: 2 / 1;
+  }
+}

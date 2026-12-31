@@ -8,6 +8,8 @@ import { itemsByLeague } from "@/features/league/league";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { RestockPanel } from "@/features/restock/RestockPanel";
+import { CraftNext } from "@/features/returns/CraftNext";
+import { ReturnsPanel } from "@/features/returns/ReturnsPanel";
 import { TimingPanel } from "@/features/timing/TimingPanel";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { Empty, LeagueHeading, PageTitle, Tabs } from "@/ui/primitives";
@@ -42,7 +44,7 @@ export interface Names {
 export function SummaryPage({ tab }: { tab?: string }) {
   // The lens decides the league. Under "All leagues" every section below is
   // one league's figures; there is deliberately no grand total across them.
-  const { items, batches, viewing, all } = useViewedData();
+  const { items, batches, viewing, selected, all } = useViewedData();
   const crafts = useCrafts();
   const variants = useAllVariants();
   const speed = useSaleSpeed();
@@ -111,6 +113,7 @@ export function SummaryPage({ tab }: { tab?: string }) {
             items={list}
             names={names}
             filter={all ? undefined : filter}
+            current={league === selected}
           />
         </Fragment>
       ))}
@@ -125,6 +128,7 @@ function LeagueView({
   items,
   names,
   filter,
+  current,
 }: {
   view: View;
   league: string;
@@ -132,6 +136,8 @@ function LeagueView({
   names: Names;
   /** The craft filter, in the view's own heading when there is a single section. */
   filter?: ReactNode;
+  /** The selected league: where new batches go. */
+  current: boolean;
 }) {
   // The batches behind these items, under the same craft filter.
   const batches = useMemo(() => {
@@ -140,15 +146,26 @@ function LeagueView({
   }, [items, names]);
   switch (view) {
     case "profit":
-      return <ProfitView items={items} names={names} controls={filter} />;
+      // What to craft next is a question about the league being played.
+      return (
+        <ProfitView
+          items={items}
+          names={names}
+          controls={filter}
+          next={current && <CraftNext items={items} names={names} />}
+        />
+      );
     case "returns":
       return (
-        <TimingPanel
-          batches={batches}
-          crafts={names.crafts}
-          variants={names.variants}
-          batchById={names.batches}
-        />
+        <>
+          <ReturnsPanel items={items} names={names} controls={filter} />
+          <TimingPanel
+            batches={batches}
+            crafts={names.crafts}
+            variants={names.variants}
+            batchById={names.batches}
+          />
+        </>
       );
     case "review":
       return <ReviewPanel items={items} controls={filter} />;

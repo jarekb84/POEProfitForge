@@ -67,13 +67,14 @@ async function seed(page: Page) {
       for (const [b, hours] of [
         ["b1", 2],
         ["b2", 50],
+        ["b3", 80],
       ] as const) {
         await db.batches.add({
           id: b,
           craftId: "c",
           variantId: "v",
           league: snap.league,
-          number: b === "b1" ? 2 : 1,
+          number: { b1: 2, b2: 1, b3: 0 }[b],
           stage: "done",
           createdAt: ago(hours + 1),
         });
@@ -123,6 +124,15 @@ async function seed(page: Page) {
           applications: [apply(greater, 20, 50)],
           sale: { price: money(30), soldAt: ago(48.5) },
         }),
+        // Sold out over an evening, at a good price: what makes the craft worth another batch.
+        ...[79, 78].map((hours) =>
+          item("b3", {
+            status: "sold",
+            acquiredAt: ago(80),
+            resultCapturedAt: ago(hours),
+            sale: { price: money(410), soldAt: ago(hours - 5) },
+          }),
+        ),
         // Listed four days ago, still for sale: stale.
         item("b2", { acquiredAt: ago(100), resultCapturedAt: ago(96) }),
       ]);
@@ -145,6 +155,21 @@ test("the summary: what just happened worth a second look, and what to restock",
   // Its views are a click apart; the second look's tab counts what is new: a quick sale.
   const view = (name: string) => page.locator(".page-title button.tab", { hasText: name });
   await expect(view("Second look").locator(".tab__count")).toHaveText("1");
+
+  // Craft next: a whole batch sold, so it speaks; two sales of +400 ex over the rest's losses.
+  const next = page.locator(".craftnext__item");
+  await expect(next).toHaveCount(1);
+  await expect(next).toContainText(/ready\s*Rings · Life/);
+  await expect(next).toContainText("one sale made 63% of that");
+
+  // Returns: 4 of 6 sold, and what an item makes over all of them: 640 ex ÷ 6.
+  await page.getByRole("link", { name: "Returns" }).click();
+  const row = page.locator(".lrow__main", { hasText: "Rings · Life" });
+  await expect(row).toContainText("4/6");
+  await expect(row).toContainText("0.27");
+  await expect(row).toContainText("ready");
+  await row.click();
+  await expect(page.locator(".lrow__detail")).toContainText("2 for sale");
 
   // Opened: the last day first, the older one a click away.
   await view("Second look").click();

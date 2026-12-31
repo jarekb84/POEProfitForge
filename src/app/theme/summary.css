@@ -6,7 +6,7 @@
 /* Summary rows: a column grid shared by the header and every row, so the
  * figures line up vertically without turning the rows into a spreadsheet. */
 .sumgrid {
-  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 84px 84px 92px 56px 118px;
+  --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 78px 84px 92px 56px 68px 112px;
   display: grid;
   grid-template-columns: var(--sum-cols);
   column-gap: 12px;
@@ -36,7 +36,7 @@
   margin-right: 5px;
   color: var(--text-dim);
 }
-/* Short of room: first revenue and cost go (profit and return sum them up), then age and scrapped (on the hover of Sold). */
+/* Short of room: first revenue, cost and per sale go (profit and return sum them up, an opened row says the last), then age and scrapped (on the hover of Sold). */
 @container page (max-width: 1020px) {
   .sumgrid {
     --sum-cols: minmax(0, 1fr) 40px 96px 60px 52px 48px 68px 92px 56px 118px;

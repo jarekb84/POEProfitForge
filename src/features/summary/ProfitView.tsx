@@ -19,10 +19,13 @@ export function ProfitView({
   items: scoped,
   names,
   controls,
+  next,
 }: {
   items: Item[];
   names: Names;
   controls?: ReactNode;
+  /** What to craft next, between the totals and what they are made of. */
+  next?: ReactNode;
 }) {
   const [grouping, setGrouping] = useRemembered<Grouping>("summary.grouping", "day");
   const total = useMemo(() => summarize(scoped), [scoped]);
@@ -60,6 +63,7 @@ export function ProfitView({
   return (
     <>
       <SummaryTiles total={total} losses={losses} groups={groups.length} />
+      {next}
       <Panel flourish title="Profit by" right={controls}>
         <Tabs<Grouping> value={grouping} onChange={setGrouping} tabs={TABS} />
         {groups.length === 0 && (

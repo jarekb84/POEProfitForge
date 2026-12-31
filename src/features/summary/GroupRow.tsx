@@ -1,12 +1,14 @@
 // A summary group as a row: its figures at rest, its cost mix, score spread and items when open.
 import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";
+import { salesStats } from "@/features/returns/returns";
 import { MoneyText } from "@/ui/money";
 import { ListRow } from "@/ui/primitives";
 import { costComposition } from "./analytics";
 import { askingRecord } from "./expectations";
 import { ItemTable } from "./ItemTable";
 import type { ProfitLine } from "./profit";
+import { SalesLine } from "./SalesLine";
 import { ScoreDistribution } from "./ScoreDistribution";
 import { SummaryCells } from "./SummaryColumns";
 
@@ -40,6 +42,7 @@ export function GroupRow({
 function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; batch?: Batch }) {
   const comp = costComposition(items);
   const asked = askingRecord(items);
+  const stats = salesStats(items);
   return (
     <div className="stack">
       <div className="row row--wrap" style={{ gap: 18 }}>
@@ -69,6 +72,7 @@ function GroupDetail({ line, items, batch }: { line: ProfitLine; items: Item[]; 
           </a>
         )}
       </div>
+      {stats && <SalesLine stats={stats} />}
       <ScoreDistribution items={items} />
       <ItemTable items={items} />
     </div>

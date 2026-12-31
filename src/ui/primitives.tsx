@@ -48,7 +48,7 @@ export function PageTitle({
   right?: ReactNode;
 }) {
   return (
-    <div className={`row row--between mb page-title ${nav ? "row--wrap" : ""}`}>
+    <div className={`row row--between page-title ${nav ? "row--wrap" : ""}`}>
       <span className="row" style={{ gap: 10 }}>
         <h1 className="heading heading--xl">{children}</h1>
         <LensBadge />
