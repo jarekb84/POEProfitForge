@@ -107,6 +107,18 @@ test("400 items: lists stay virtual, a paste still reaches the bottom row", asyn
   await expect(page.locator(".lrow").first()).toBeVisible();
   expect(await page.locator(".lrow").count()).toBeLessThan(60);
 
+  // Down to one row, the page is as long as that row needs, not as the 200 it held before.
+  const search = page.locator("input[placeholder^='Search names']");
+  await search.fill("Needle Band");
+  await expect(page.locator(".lrow")).toHaveCount(1);
+  const spare = () =>
+    page.evaluate(() => {
+      const bottom = (s: string) => document.querySelector(s)?.getBoundingClientRect().bottom ?? 0;
+      return bottom(".panel") - bottom(".lrow");
+    });
+  await expect.poll(spare).toBeLessThan(60);
+  await search.fill("");
+
   // Paste the one at the bottom: it scrolls into view, opens, and takes the cursor to sell it.
   await pasteItem(page, ring("Needle Band"));
   const row = page.locator(".lrow", { hasText: "Needle Band" });

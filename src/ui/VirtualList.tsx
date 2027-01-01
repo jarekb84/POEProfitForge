@@ -99,8 +99,10 @@ export function VirtualList<T>({
   }, [reveal]);
 
   const rows = v.getVirtualItems();
-  const before = rows.length > 0 ? (rows[0]?.start ?? 0) - margin : 0;
-  const after = rows.length > 0 ? v.getTotalSize() - (rows.at(-1)?.end ?? 0) : v.getTotalSize();
+  // Rows are placed from the top of the page's content, the total is the list's alone. Never below
+  // zero: a browser drops a negative height and keeps the one before, as tall as the list once was.
+  const before = Math.max(0, (rows[0]?.start ?? margin) - margin);
+  const after = Math.max(0, v.getTotalSize() - ((rows.at(-1)?.end ?? margin) - margin));
 
   const body = rows.map((r) => {
     const item = items[r.index];
