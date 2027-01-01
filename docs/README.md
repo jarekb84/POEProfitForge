@@ -57,6 +57,7 @@
 | 2026-12-30 | [Should a build's weights change the grade?](ideas/grade-and-weight.md) | decided: side by side, gaps estimated (1.25.0) |
 | 2026-12-30 | [Idea: compare rivals by every modifier, not only the weighted ones](ideas/compare-rivals-by-a-full-score.md) | parked: no option clearly better |
 | 2026-12-31 | [Returns: profit per item, per hour and how soon; what to craft next](prds/2026-12-31/returns-and-craft-next.md) | implemented (1.26.0) |
+| 2027-01-01 | [Numbers and modifier colours as in-game](prds/2027-01-01/numbers-and-colours-as-in-game.md) | implemented (1.26.1) |
 | 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | shipped (1.14.0) |
 | 2026-12-23 | [What beats an item — whole trade pages, a plot, each modifier's worth](prds/2026-12-23/competition-and-modifier-worth.md) | shipped (1.15.0) |
 
