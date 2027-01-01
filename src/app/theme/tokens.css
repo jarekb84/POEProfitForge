@@ -22,9 +22,9 @@
   --text-dim: #675c4d;
 
   --mod: #8f8fff; /* the game's modifier blue */
-  /* Where a modifier came from, as the game tints it. Gold and sea green are as light as the blue, and apart from it and from a gain at text size. */
-  --mod-fractured: #d1a24c;
-  --mod-desecrated: #58b3a0;
+  /* Where a modifier came from, as the game tints it. Fractured and crafted are its text colours (read off a screenshot); a desecrated line is blue there on an olive band, so it wears the band's hue, light enough to read. */
+  --mod-fractured: #a29160;
+  --mod-desecrated: #9bb347;
   --mod-crafted: #c9dcee;
   --rarity-normal: #c8c8c8;
   --rarity-magic: #8888ff;
