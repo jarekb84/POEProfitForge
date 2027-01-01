@@ -102,7 +102,7 @@ test("400 items: lists stay virtual, a paste still reaches the bottom row", asyn
   await expect(page.locator("body")).toContainText("400");
   await seed(page);
 
-  await page.goto("/#/inventory");
+  await page.goto("/#/inventory/unsold");
   await expect(page.locator("button.tab", { hasText: "Unsold" })).toContainText(String(N / 2));
   await expect(page.locator(".lrow").first()).toBeVisible();
   expect(await page.locator(".lrow").count()).toBeLessThan(60);

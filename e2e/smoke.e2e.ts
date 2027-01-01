@@ -176,7 +176,7 @@ test("craft → batch → base → plan → result → sale → profit", async (
   // Sale: type the amount in the exalt cell, Enter. Revenue freezes now.
   // First the asking price, on the opened item: one cell per currency;
   // 25 typed in the divine cell, "e" moves it to the exalt cell, Enter.
-  await page.goto("/#/inventory");
+  await page.goto("/#/inventory/unsold");
   await page.locator(".lrow__main").first().click();
   const asking = (c: string) => page.locator(`.expect [data-projected-cell='${c}']`);
   await asking("Divine Orb").fill("25");
