@@ -94,6 +94,8 @@ export interface ParsedItem {
   listedPrice?: { amount: number; tag: string };
   /** True when the paste carried "{ Prefix Modifier ... (Tier: N) }" info lines. */
   hasAdvancedInfo: boolean;
+  /** Text under the modifiers that isn't one: "Build the mind, so that it may serve." */
+  flavour?: string;
   /** Sections we could not classify. Kept so nothing is lost. */
   unparsedSections: string[][];
   /** Human-readable problems found while parsing. Never fatal. */
@@ -104,15 +106,27 @@ export interface ParsedItem {
 export const FRACTURED_LINE = "Fractured Item";
 
 /**
- * The item's modifiers, without that closing line: items pasted before
- * 1.15 stored it as one.
+ * The item's modifiers, without that closing line and the flavour text:
+ * items pasted before 1.15 and 1.26.2 stored them as modifiers.
  */
 export function realModifiers(item: ParsedItem): ParsedModifier[] {
-  return item.modifiers.filter(isModifier);
+  return item.modifiers.filter((m) => isModifier(m, item));
 }
 
-export function isModifier(m: ParsedModifier): boolean {
-  return m.lines[0]?.text !== FRACTURED_LINE;
+/**
+ * With Advanced Mod Descriptions every modifier has its "{ … }" line, or a
+ * marker like "(rune)"; a line with neither is flavour text. True of all
+ * 2,183 pastes kept by 2026-12-31. A skill the base grants has neither too,
+ * and is worth seeing. Without the descriptions nothing tells them apart.
+ */
+export function isModifier(
+  m: ParsedModifier,
+  { hasAdvancedInfo }: Pick<ParsedItem, "hasAdvancedInfo">,
+): boolean {
+  const text = m.lines[0]?.text ?? "";
+  if (text === FRACTURED_LINE) return false;
+  const marked = m.infoLine !== undefined || m.kind !== "explicit";
+  return marked || !hasAdvancedInfo || text.startsWith("Grants Skill: ");
 }
 
 export function prefixCount(item: ParsedItem): number {

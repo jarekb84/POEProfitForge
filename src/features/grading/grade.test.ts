@@ -163,6 +163,17 @@ describe("gradeWithRules", () => {
     expect(g.counts.trash).toBe(3); // the listed one plus two unlisted
   });
 
+  it("flavour text stored as a modifier before 1.26.2 is not trash", () => {
+    const text = "Build the mind, so that it may serve.";
+    const line = { raw: text, text, template: text, values: [], ranges: [] };
+    const stored = {
+      ...RESULT,
+      modifiers: [...RESULT.modifiers, { kind: "explicit" as const, tags: [], lines: [line] }],
+    };
+    const trash = (item: typeof RESULT) => gradeWithRules(rules, item, W, NO_LOOKUPS).counts.trash;
+    expect(trash(stored)).toBe(trash(RESULT));
+  });
+
   it("a hybrid wish needs every part on the same modifier", () => {
     const hybrid = parseItemText(`Item Class: Helmets
 Rarity: Rare

@@ -211,6 +211,46 @@ describe("parseItemText — a fractured item's closing line", () => {
   });
 });
 
+describe("parseItemText — flavour text", () => {
+  const FLAVOUR = "Build the mind, so that it may serve.";
+  const text = `Item Class: Rings
+Rarity: Rare
+Dread Circle
+Mnemonic Ring
+--------
+Item Level: 82
+--------
+{ Implicit Modifier — Mana }
+6(4-6)% increased maximum Mana
+--------
+{ Suffix Modifier "of Archaeology" (Tier: 1) }
+18(15-18)% increased Rarity of Items found
+Cannot be Frozen (rune)
+--------
+${FLAVOUR}
+--------
+Fractured Item`;
+
+  it("is told from a modifier by having no description, pasted now or stored as one before", () => {
+    const now = parseItemText(text);
+    expect(now.modifiers.map((m) => m.kind)).toEqual(["explicit", "rune"]);
+    expect(now.flavour).toBe(FLAVOUR);
+    const line = parseModifierLine(FLAVOUR);
+    const before = {
+      ...now,
+      modifiers: [...now.modifiers, { kind: "explicit" as const, tags: [], lines: [line] }],
+    };
+    expect(realModifiers(before)).toEqual(now.modifiers);
+  });
+
+  it("stays where it can't be told apart, and a granted skill always does", () => {
+    const plain = parseItemText(text.replace(/^\{.*\n/gm, ""));
+    expect(plain.modifiers.map((m) => m.lines[0]?.text)).toContain(FLAVOUR);
+    const wand = parseItemText(text.replace(FLAVOUR, "Grants Skill: Level 11 Chaos Bolt"));
+    expect(wand.modifiers).toHaveLength(3);
+  });
+});
+
 describe("toTemplate", () => {
   it("matches the vendored stat matcher format", () => {
     expect(toTemplate("+31(31-35)% to Cold Resistance")).toBe("#% to Cold Resistance");

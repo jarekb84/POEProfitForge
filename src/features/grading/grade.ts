@@ -35,7 +35,7 @@
  */
 import type { DesiredModifier, EffectiveClass, OutcomeTier } from "@/domain/craft";
 import type { ClassCounts, GradeMatch, GradeResult } from "@/domain/grade";
-import type { ParsedItem, ParsedModifier } from "@/domain/item-text/types";
+import { isModifier, type ParsedItem, type ParsedModifier } from "@/domain/item-text/types";
 import { templateKey } from "@/knowledge";
 import type { ImpliedTier } from "@/knowledge/implied-tier";
 import { defaultLookups, type GradeLookups, type StatResolver } from "./lookups";
@@ -288,7 +288,7 @@ export function gradeWithRules(
   for (const m of matches) counts[m.effectiveClass]++;
   const usedExplicit = new Set([...used].filter((c) => c.slot !== "implicit").map((c) => c.index));
   const extraCount = item.modifiers.filter(
-    (m, i) => !usedExplicit.has(i) && !SKIP_KINDS.has(m.kind),
+    (m, i) => !usedExplicit.has(i) && !SKIP_KINDS.has(m.kind) && isModifier(m, item),
   ).length;
   // An unlisted modifier is trash by definition.
   counts.trash += extraCount;

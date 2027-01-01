@@ -9,11 +9,13 @@
 import {
   type AffixKind,
   FRACTURED_LINE,
+  isModifier,
   type ModifierKind,
   type ModifierLine,
   type ParsedItem,
   type ParsedModifier,
   type Rarity,
+  realModifiers,
 } from "./types";
 
 const SECTION_BREAK = "--------";
@@ -121,6 +123,13 @@ export function parseItemText(raw: string, opts: ParseOptions = {}): ParsedItem 
     }
   }
 
+  // Only now is it known whether the paste describes its modifiers.
+  const flavour = item.modifiers.filter((m) => !isModifier(m, item));
+  if (flavour.length > 0) {
+    item.flavour = flavour.flatMap((m) => m.lines.map((l) => l.raw)).join("\n");
+    item.modifiers = realModifiers(item);
+  }
+
   const gradeable = item.rarity === "Rare" || item.rarity === "Magic";
   if (gradeable && item.modifiers.length > 0 && !item.hasAdvancedInfo) {
     warnings.push(
@@ -212,8 +221,8 @@ function classifySection(section: string[], seenItemLevel: boolean): SectionKind
   if (first.startsWith("Requires") || first.startsWith("Sockets: ")) return "keyValues";
   if (!seenItemLevel && section.every((l) => /^[A-Za-z' ()]+: /.test(l))) return "keyValues";
   // After item level, anything not recognized above is modifier text in
-  // non-advanced pastes (or unique flavour text, which we can't distinguish
-  // here — it is kept as a modifier so nothing is lost).
+  // non-advanced pastes, or flavour text, which `isModifier` tells apart once
+  // the whole paste is read.
   return seenItemLevel ? "modifiers" : "unknown";
 }
 

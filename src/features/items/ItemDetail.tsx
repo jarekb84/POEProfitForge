@@ -117,7 +117,7 @@ export function ItemDetail({
             {item.modifiers.map(
               (m, i) =>
                 // Skipped rather than filtered out: the grade points at lines by index.
-                isModifier(m) && (
+                isModifier(m, item) && (
                   <ModLine
                     // biome-ignore lint/suspicious/noArrayIndexKey: mod lists are static per paste and may repeat text
                     key={`m${i}-${m.lines[0]?.template}`}
