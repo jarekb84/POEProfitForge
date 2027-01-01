@@ -7,9 +7,9 @@ import type { Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";
 import { SCORE_BUCKET, scoreFloor } from "@/features/summary/analytics";
 
-export type InventoryTab = "unsold" | "sold" | "scrapped";
+export type StockTab = "unsold" | "sold" | "scrapped";
 
-export function onTab(tab: InventoryTab, i: Item): boolean {
+export function onTab(tab: StockTab, i: Item): boolean {
   return tab === "sold" ? !!i.sale : tab === "scrapped" ? !!i.scrapped : itemActive(i);
 }
 

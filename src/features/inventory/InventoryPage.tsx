@@ -1,73 +1,70 @@
-// Everything in stock and sold, across crafts: found by name, filtered, sold from its row.
+// Inventory & sales: which of its views is open, sales imported from the trade site, and an item found by pasting it.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { navigate } from "@/app/router";
 import type { Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";
 import { parseItemText } from "@/domain/item-text/parse";
 import { useCrafts } from "@/features/crafts/craft.repo";
-import { matchExactItem, textMatches } from "@/features/items/match";
-import { itemsByLeague } from "@/features/league/league";
+import { matchExactItem } from "@/features/items/match";
 import { useViewedData } from "@/features/league/lens";
 import { refreshIfStale } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
-import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
 import { useAllVariants } from "@/features/variants/variant.repo";
-import { IconSearch } from "@/ui/icons";
 import { usePageItemPaste } from "@/ui/paste";
-import { Empty, LeagueHeading, PageTitle, Panel, Tabs } from "@/ui/primitives";
+import { PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { useOpenRows, VirtualList } from "@/ui/VirtualList";
-import { InventoryFilterBar } from "./InventoryFilterBar";
-import { InventoryRow } from "./InventoryRow";
-import { filterChoices, type InventoryTab, NO_FILTERS, onTab, passes } from "./inventoryFilters";
-import { focusFirstSaleCell, SaleColumnsHeader } from "./SaleEntry";
+import { useOpenRows } from "@/ui/VirtualList";
+import type { StockTab } from "./inventoryFilters";
 import { SalesImportPanel } from "./SalesImportPanel";
+import { StockTable } from "./StockTable";
 import { useSalesImport } from "./useSalesImport";
 
-type Tab = InventoryTab;
+const NO_ITEMS: Item[] = [];
+const TABS: readonly StockTab[] = ["unsold", "sold", "scrapped"];
 
-export function InventoryPage() {
+/** `tab`: the view in the address (`#/inventory/sold`). */
+export function InventoryPage({ tab: asked }: { tab?: string }) {
   // The lens decides which league's stock this is; under "All leagues" each
   // league gets its own section and sells against its own snapshot.
-  const { items, batches, viewing, all, selected: league } = useViewedData();
+  const { items = NO_ITEMS, batches, viewing, all, selected: league } = useViewedData();
   const crafts = useCrafts();
   const variants = useAllVariants();
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>("unsold");
-  const [q, setQ] = useState("");
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const [highlight, setHighlight] = useState<string>();
-  // The row to bring into view once it is in the list (after a paste found it).
-  const [reveal, setReveal] = useState<string>();
   const rows = useOpenRows();
+  /** The item the last paste landed on; `n` tells two finds of one item apart. */
+  const [found, setFound] = useState<{ id?: string; n: number }>();
+  const count = {
+    unsold: items.filter(itemActive).length,
+    sold: items.filter((i) => i.sale).length,
+    scrapped: items.filter((i) => i.scrapped).length,
+  };
+  // Scrapped is a view only once something has been.
+  const tab = TABS.find((t) => t === asked && (t !== "scrapped" || count.scrapped > 0)) ?? "unsold";
 
   // Sales freeze against the latest snapshot; make sure it is not stale.
   useEffect(() => {
     refreshIfStale(league);
   }, [league]);
 
-  const craftName = useMemo(() => new Map((crafts ?? []).map((c) => [c.id, c.name])), [crafts]);
-  const variantName = useMemo(
-    () => new Map((variants ?? []).map((v) => [v.id, v.name])),
-    [variants],
-  );
-  const batchNumber = useMemo(
-    () => new Map((batches ?? []).map((b) => [b.id, b.number])),
-    [batches],
-  );
+  const context = useMemo(() => {
+    const craft = new Map((crafts ?? []).map((c) => [c.id, c.name]));
+    const variant = new Map((variants ?? []).map((v) => [v.id, v.name]));
+    const batch = new Map((batches ?? []).map((b) => [b.id, b.number]));
+    return (it: Item) =>
+      `${craft.get(it.craftId) ?? "?"} · ${variant.get(it.variantId) ?? "?"} · #${batch.get(it.batchId) ?? "?"}`;
+  }, [crafts, variants, batches]);
 
   // Paste a sold item's export → jump straight to it.
   const onPaste = useCallback(
     (text: string) => {
-      const parsed = parseItemText(text);
-      const hits = matchExactItem(parsed, items ?? []);
-      if (hits.length === 0) return toast.error("No tracked item matches that paste.");
+      const hits = matchExactItem(parseItemText(text), items);
       const hit = hits[0];
-      if (!hit) return;
-      setTab(hit.sale ? "sold" : hit.scrapped ? "scrapped" : "unsold");
-      setQ("");
-      setFilters(NO_FILTERS);
-      setHighlight(hit.id);
-      setReveal(hit.id);
+      if (!hit) return toast.error("No tracked item matches that paste.");
+      navigate({
+        view: "inventory",
+        tab: hit.sale ? "sold" : hit.scrapped ? "scrapped" : "unsold",
+      });
+      setFound((f) => ({ id: hit.id, n: (f?.n ?? 0) + 1 }));
       rows.open(hit.id);
       if (hits.length > 1) toast.notify(`${hits.length} items match; showing the first.`);
     },
@@ -76,80 +73,10 @@ export function InventoryPage() {
   usePageItemPaste(onPaste);
   const imported = useSalesImport();
 
-  // The filters offer what this tab holds: a batch sold out isn't offered on Unsold.
-  const tabItems = useMemo(() => (items ?? []).filter((i) => onTab(tab, i)), [items, tab]);
-  const choices = useMemo(() => filterChoices(tabItems, filters), [tabItems, filters]);
-  const filtered = useMemo(
-    () =>
-      tabItems
-        .filter((i) => passes(i, filters) && textMatches(q, i))
-        .sort((a, b) =>
-          tab === "sold"
-            ? (b.sale?.soldAt ?? "").localeCompare(a.sale?.soldAt ?? "")
-            : b.updatedAt.localeCompare(a.updatedAt),
-        ),
-    [tabItems, tab, filters, q],
-  );
-
-  const unsoldCount = (items ?? []).filter(itemActive).length;
-  const soldCount = (items ?? []).filter((i) => i.sale).length;
-  const scrappedCount = (items ?? []).filter((i) => i.scrapped).length;
-  // The scrapped tab exists only once something has been scrapped.
-  useEffect(() => {
-    if (tab === "scrapped" && scrappedCount === 0) setTab("unsold");
-  }, [tab, scrappedCount]);
-
-  const context = (it: Item) =>
-    `${craftName.get(it.craftId) ?? "?"} · ${variantName.get(it.variantId) ?? "?"} · #${batchNumber.get(it.batchId) ?? "?"}`;
-  const onLeftStock = () => {
-    // Sold or scrapped: the next search starts clean.
-    setQ("");
-    setHighlight(undefined);
-  };
-  // One section per league under "All leagues"; otherwise the viewed league, unheaded.
-  const sections = useMemo(
-    () =>
-      all
-        ? [...itemsByLeague(filtered, batches ?? [])].filter(([, list]) => list.length > 0)
-        : viewing
-          ? [[viewing, filtered] as [string, Item[]]]
-          : [],
-    [all, viewing, filtered, batches],
-  );
-
   return (
     <>
       <PageTitle right={<PriceStrip />}>Inventory &amp; sales</PageTitle>
       <Panel flourish>
-        <div className="row mb">
-          <span className="row grow" style={{ position: "relative" }}>
-            <IconSearch style={{ position: "absolute", left: 9, color: "var(--text-dim)" }} />
-            <input
-              className="input grow"
-              style={{ paddingLeft: 30 }}
-              placeholder="Search names and modifiers… or paste an item from your sales history"
-              value={q}
-              onChange={(e) => {
-                setQ(e.target.value);
-                setHighlight(undefined);
-              }}
-              onKeyDown={(e) => {
-                // Tab skips the filter selects and lands in the first row's exalt cell.
-                if (e.key === "Tab" && !e.shiftKey && tab === "unsold" && focusFirstSaleCell())
-                  e.preventDefault();
-              }}
-            />
-          </span>
-          <InventoryFilterBar
-            filters={filters}
-            onChange={setFilters}
-            choices={choices}
-            crafts={crafts ?? []}
-            variants={variants ?? []}
-            batches={batches ?? []}
-            allLeagues={all}
-          />
-        </div>
         <div className="sales-import__line">
           <button
             type="button"
@@ -159,100 +86,36 @@ export function InventoryPage() {
           >
             Import sales
           </button>
-          <Tabs<Tab>
+          <Tabs<StockTab>
             value={tab}
-            onChange={setTab}
+            onChange={(t) => {
+              setFound((f) => f && { n: f.n });
+              navigate({ view: "inventory", tab: t });
+            }}
             tabs={[
-              { id: "unsold", label: "Unsold", count: unsoldCount },
-              { id: "sold", label: "Sold", count: soldCount },
-              ...(scrappedCount > 0
-                ? [{ id: "scrapped" as const, label: "Scrapped", count: scrappedCount }]
+              { id: "unsold", label: "Unsold", count: count.unsold },
+              { id: "sold", label: "Sold", count: count.sold },
+              ...(count.scrapped > 0
+                ? [{ id: "scrapped" as const, label: "Scrapped", count: count.scrapped }]
                 : []),
             ]}
           />
         </div>
         {imported.current && <SalesImportPanel current={imported.current} context={context} />}
-        {filtered.length === 0 && (
-          <Empty
-            title={
-              tab === "unsold"
-                ? "Nothing waiting to sell"
-                : tab === "sold"
-                  ? "No sales yet"
-                  : "Nothing scrapped"
-            }
-          />
-        )}
-        {sections.map(([sectionLeague, list]) => (
-          <LeagueSection
-            key={sectionLeague}
-            league={sectionLeague}
-            heading={all}
-            items={list}
-            tab={tab}
-            highlight={highlight}
-            reveal={reveal}
-            onRevealed={() => setReveal(undefined)}
-            rows={rows}
-            context={context}
-            onLeftStock={onLeftStock}
-          />
-        ))}
+        <StockTable
+          key={found?.n}
+          tab={tab}
+          items={items}
+          batches={batches ?? []}
+          crafts={crafts ?? []}
+          variants={variants ?? []}
+          viewing={viewing}
+          all={all}
+          rows={rows}
+          context={context}
+          found={found?.id}
+        />
       </Panel>
     </>
-  );
-}
-
-const itemKey = (it: Item) => it.id;
-
-/** One league's rows. Its sale-time snapshot is that league's latest, never another's. */
-function LeagueSection({
-  league,
-  heading,
-  items,
-  tab,
-  highlight,
-  reveal,
-  onRevealed,
-  rows,
-  context,
-  onLeftStock,
-}: {
-  league: string;
-  heading: boolean;
-  items: Item[];
-  tab: Tab;
-  highlight: string | undefined;
-  reveal: string | undefined;
-  onRevealed: () => void;
-  rows: ReturnType<typeof useOpenRows>;
-  context: (it: Item) => string;
-  onLeftStock: () => void;
-}) {
-  const snapshot = useLatestSnapshot(league);
-  return (
-    <div>
-      {heading && <LeagueHeading league={league} />}
-      {tab === "unsold" && items.length > 0 && <SaleColumnsHeader />}
-      <VirtualList
-        items={items}
-        getKey={itemKey}
-        estimateSize={44}
-        gap={4}
-        reveal={reveal}
-        onRevealed={onRevealed}
-        renderItem={(it) => (
-          <InventoryRow
-            item={it}
-            snapshot={snapshot}
-            highlighted={it.id === highlight}
-            open={rows.isOpen(it.id)}
-            onToggle={() => rows.toggle(it.id)}
-            context={context(it)}
-            onLeftStock={onLeftStock}
-          />
-        )}
-      />
-    </div>
   );
 }

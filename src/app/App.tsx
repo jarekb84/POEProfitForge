@@ -59,7 +59,7 @@ function Page({ route }: { route: Route }) {
     case "batches":
       return <BatchesPage tab={route.tab} />;
     case "inventory":
-      return <InventoryPage />;
+      return <InventoryPage tab={route.tab} />;
     case "summary":
       return <SummaryPage tab={route.tab} />;
     case "exchange":
