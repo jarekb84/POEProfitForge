@@ -48,7 +48,7 @@ const batch = (days: number, o: Partial<Batch> = {}): Batch => ({
   ...o,
 });
 const ret = (items: Item[], days = 1, o: Partial<Batch> = {}, hours = 1) =>
-  batchReturn(batch(days, o), items, hours * HOUR, HALF);
+  batchReturn(batch(days, o), items, [{ at: ago(days), phase: "craft", ms: hours * HOUR }], HALF);
 
 describe("what a batch makes", () => {
   it("counts a sale in full, stock at its low end, an unpriced item as cost", () => {

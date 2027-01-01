@@ -11,6 +11,7 @@ import { useSort } from "@/ui/sort";
 import { clockText } from "@/ui/time";
 import { useRemembered } from "@/ui/useRemembered";
 import { useOpenRows, VirtualList } from "@/ui/VirtualList";
+import { OverallPanel } from "./OverallPanel";
 import {
   type LabelledReturns,
   RETURNS_SORTERS,
@@ -65,36 +66,39 @@ export function ReturnsPanel({
   const next = by === "variant";
 
   return (
-    <Panel flourish title="Returns" right={controls}>
-      <Tabs<By> value={by} onChange={setBy} tabs={TABS} />
-      {rows.length === 0 ? (
-        <Empty title="Nothing to compare yet">
-          A batch counts from its first asking price or sale.
-        </Empty>
-      ) : (
-        <ReturnsHeader
-          name={TABS.find((t) => t.id === by)?.label ?? ""}
-          next={next}
-          sort={sort}
-          onSort={toggle}
-        />
-      )}
-      <VirtualList
-        items={sorted}
-        getKey={keyOfRow}
-        estimateSize={42}
-        gap={4}
-        renderItem={(r) => (
-          <ListRow
-            open={open.isOpen(`${by}:${r.row.key}`)}
-            onToggle={() => open.toggle(`${by}:${r.row.key}`)}
-            detail={<ReturnsDetail r={r} by={by} names={names} />}
-          >
-            <ReturnsCells r={r} next={next} />
-          </ListRow>
+    <>
+      <OverallPanel returns={returns} controls={controls} />
+      <Panel flourish title="Returns by">
+        <Tabs<By> value={by} onChange={setBy} tabs={TABS} />
+        {rows.length === 0 ? (
+          <Empty title="Nothing to compare yet">
+            A batch counts from its first asking price or sale.
+          </Empty>
+        ) : (
+          <ReturnsHeader
+            name={TABS.find((t) => t.id === by)?.label ?? ""}
+            next={next}
+            sort={sort}
+            onSort={toggle}
+          />
         )}
-      />
-    </Panel>
+        <VirtualList
+          items={sorted}
+          getKey={keyOfRow}
+          estimateSize={42}
+          gap={4}
+          renderItem={(r) => (
+            <ListRow
+              open={open.isOpen(`${by}:${r.row.key}`)}
+              onToggle={() => open.toggle(`${by}:${r.row.key}`)}
+              detail={<ReturnsDetail r={r} by={by} names={names} />}
+            >
+              <ReturnsCells r={r} next={next} />
+            </ListRow>
+          )}
+        />
+      </Panel>
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
-// The summary's profit per group (day, batch, craft, variant, week) as columns from a zero line.
-import { useState } from "react";
+// Profit as columns from a zero line: the summary's groups, or a rate over time with its trend drawn through.
+import { type ReactNode, useState } from "react";
 import { MoneyText } from "@/ui/money";
 
 export interface ChartBar {
@@ -7,7 +7,14 @@ export interface ChartBar {
   label: string;
   /** Axis text under the bar; defaults to a shortened `label`. */
   tick?: string;
-  value: number;
+  /** Absent: nothing to show there, a gap in time. */
+  value: number | undefined;
+  /** A line through the columns, where it has a value: the same figure over a longer stretch. */
+  trend?: number;
+  /** Drawn fainter: an estimate that will still move. */
+  soft?: boolean;
+  /** More for the tooltip. */
+  note?: ReactNode;
 }
 
 /**
@@ -26,8 +33,9 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
   const pad = { top: 22, bottom: 38, left: 8, right: 8 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
-  const max = Math.max(0, ...bars.map((b) => b.value));
-  const min = Math.min(0, ...bars.map((b) => b.value));
+  const values = bars.flatMap((b) => [b.value ?? 0, b.trend ?? 0]);
+  const max = Math.max(0, ...values);
+  const min = Math.min(0, ...values);
   const span = max - min || 1;
   const zeroY = pad.top + (max / span) * innerH;
   const band = innerW / bars.length;
@@ -35,19 +43,34 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
   const y = (v: number) => pad.top + ((max - v) / span) * innerH;
 
   const iMax = bars.reduce(
-    (best, b, i) => (b.value > (bars[best]?.value ?? -Infinity) ? i : best),
+    (best, b, i) => ((b.value ?? -Infinity) > (bars[best]?.value ?? -Infinity) ? i : best),
     0,
   );
   const iMin = bars.reduce(
-    (best, b, i) => (b.value < (bars[best]?.value ?? Infinity) ? i : best),
+    (best, b, i) => ((b.value ?? Infinity) < (bars[best]?.value ?? Infinity) ? i : best),
     0,
   );
   const labelAll = band >= LABEL_BAND - 4;
   const labeled = (i: number) => labelAll || i === iMax || i === iMin || i === hover;
   const r = 4;
 
+  const middle = (i: number) => pad.left + band * i + band / 2;
+  const trend = bars.flatMap((b, i) =>
+    b.trend === undefined ? [] : [`${middle(i).toFixed(1)},${y(b.trend).toFixed(1)}`],
+  );
+  const hovered = hover === undefined ? undefined : bars[hover];
+
   return (
-    <div style={{ position: "relative", overflowX: "auto" }}>
+    <div
+      className="profit-chart"
+      // Short of room, the newest (or best) end shows first.
+      ref={(el) => {
+        if (el && el.dataset.at !== String(width)) {
+          el.dataset.at = String(width);
+          el.scrollLeft = el.scrollWidth;
+        }
+      }}
+    >
       <svg width={width} height={height} role="img" aria-label="Profit per group">
         <title>Profit per group</title>
         <line
@@ -60,9 +83,11 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
         />
         {bars.map((b, i) => {
           const x = pad.left + band * i + (band - barW) / 2;
-          const top = Math.min(y(b.value), zeroY);
-          const h = Math.max(1, Math.abs(y(b.value) - zeroY));
-          const gain = b.value >= 0;
+          const value = b.value ?? 0;
+          const top = Math.min(y(value), zeroY);
+          const h = Math.max(1, Math.abs(y(value) - zeroY));
+          const gain = value >= 0;
+          const shown = (hover === undefined || hover === i ? 1 : 0.55) * (b.soft ? 0.5 : 1);
           const fill = gain ? "var(--gain)" : "var(--loss)";
           // Rounded at the data end, square at the baseline.
           const path = gain
@@ -81,12 +106,12 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
                 height={innerH}
                 fill="transparent"
               />
-              <path
-                d={h <= r ? undefined : path}
-                fill={fill}
-                opacity={hover === undefined || hover === i ? 1 : 0.55}
-              />
-              {h <= r && <rect x={x} y={top} width={barW} height={h} fill={fill} />}
+              {b.value !== undefined &&
+                (h > r ? (
+                  <path d={path} fill={fill} opacity={shown} />
+                ) : (
+                  <rect x={x} y={top} width={barW} height={h} fill={fill} opacity={shown} />
+                ))}
               <text
                 x={x + barW / 2}
                 y={height - 8}
@@ -99,9 +124,19 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
             </g>
           );
         })}
+        {trend.length > 1 && (
+          <polyline
+            points={trend.join(" ")}
+            fill="none"
+            stroke="var(--gold-bright)"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            pointerEvents="none"
+          />
+        )}
       </svg>
       {bars.map((b, i) => {
-        if (!labeled(i)) return null;
+        if (!labeled(i) || b.value === undefined) return null;
         const gain = b.value >= 0;
         const h = Math.max(1, Math.abs(y(b.value) - zeroY));
         return (
@@ -109,7 +144,7 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
             key={b.key}
             className="profit-chart__label"
             style={{
-              left: pad.left + band * i + band / 2,
+              left: middle(i),
               top: gain ? Math.min(y(b.value), zeroY) - 3 : zeroY + h + 3,
               transform: `translate(-50%, ${gain ? "-100%" : "0"})`,
             }}
@@ -124,7 +159,7 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
           </div>
         );
       })}
-      {hover !== undefined && bars[hover] && (
+      {hover !== undefined && hovered && (
         <div
           className="popover"
           style={{
@@ -134,8 +169,13 @@ export function ProfitChart({ bars, height = 172 }: { bars: ChartBar[]; height?:
             minWidth: 0,
           }}
         >
-          <div className="label">{bars[hover].label}</div>
-          <MoneyText divine={bars[hover].value} signed tone="auto" />
+          <div className="label">{hovered.label}</div>
+          {hovered.value === undefined ? (
+            <span className="dim">nothing to go by</span>
+          ) : (
+            <MoneyText divine={hovered.value} signed tone="auto" />
+          )}
+          {hovered.note}
         </div>
       )}
     </div>

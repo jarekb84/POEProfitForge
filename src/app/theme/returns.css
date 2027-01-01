@@ -156,3 +156,43 @@
     grid-area: 2 / 1;
   }
 }
+
+/* The whole of it: a figure per measure, each a button that plots it over time. */
+.overall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.overall__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-0);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+.overall__figure:hover {
+  border-color: var(--line-strong);
+}
+.overall__figure--on {
+  border-color: var(--gold);
+}
+.overall__figure .label {
+  white-space: nowrap;
+}
+.overall__key {
+  display: inline-block;
+  width: 16px;
+  height: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+  background: var(--gold-bright);
+}

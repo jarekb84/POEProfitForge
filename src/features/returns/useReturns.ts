@@ -15,8 +15,7 @@ export function useBatchReturns(items: Item[], batches: Map<string, Batch>): Bat
       [...bucketBy(items, (i) => i.batchId)].flatMap(([id, list]) => {
         const batch = batches.get(id);
         if (!batch) return [];
-        const ms = batchTime(batch, list).spans.reduce((n, s) => n + s.ms, 0);
-        return [batchReturn(batch, list, ms, lowEnd)];
+        return [batchReturn(batch, list, batchTime(batch, list).spans, lowEnd)];
       }),
     [items, batches, lowEnd],
   );

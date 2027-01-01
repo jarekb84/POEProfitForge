@@ -15,6 +15,7 @@ import { median, quantile } from "@/domain/stats";
 import { currentExpected } from "@/features/items/expected";
 import type { PriceNow } from "@/features/repricing/slide";
 import { daysToSell, itemAgeDays } from "@/features/summary/profit";
+import type { Span } from "@/features/timing/phases";
 
 /** Sales it takes before a craft's figures say more than luck. */
 export const ENOUGH_SALES = 5;
@@ -24,7 +25,7 @@ const IN_HAND_DAYS = [0.5, 1, 3, 7] as const;
 const ENOUGH_LISTED = 5;
 
 /** What an item makes: its sale, or the low end of its price now, less its cost. No price yet: the cost alone. */
-function itemMakes(item: Item, lowEnd: PriceNow): number {
+export function itemMakes(item: Item, lowEnd: PriceNow): number {
   return itemProfit(item) ?? (lowEnd(item) ?? 0) - itemTotalCost(item);
 }
 
@@ -34,8 +35,9 @@ export interface BatchReturn {
   items: Item[];
   cost: number;
   makes: number;
-  /** Worked time (`timing/phases.ts`). */
+  /** Worked time (`timing/phases.ts`), in all and as it was spent. */
   ms: number;
+  spans: readonly Span[];
   /** An item is priced or sold: it counts. Before that it has only cost, and says nothing. */
   counts: boolean;
 }
@@ -43,13 +45,14 @@ export interface BatchReturn {
 export function batchReturn(
   batch: Batch,
   items: Item[],
-  ms: number,
+  spans: readonly Span[],
   lowEnd: PriceNow,
 ): BatchReturn {
   return {
     batch,
     items,
-    ms,
+    ms: spans.reduce((n, s) => n + s.ms, 0),
+    spans,
     cost: items.reduce((n, i) => n + itemTotalCost(i), 0),
     makes: items.reduce((n, i) => n + itemMakes(i, lowEnd), 0),
     counts: items.some((i) => i.sale || currentExpected(i)),

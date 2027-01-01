@@ -164,6 +164,12 @@ test("the summary: what just happened worth a second look, and what to restock",
 
   // Returns: 4 of 6 sold, and what an item makes over all of them: 640 ex ÷ 6.
   await page.getByRole("link", { name: "Returns" }).click();
+  // Overall: the same figure for everything, and any of them over time.
+  const overall = page.locator(".overall__figure", { hasText: "An item" });
+  await expect(overall).toContainText("0.27");
+  await overall.click();
+  await expect(overall).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".profit-chart path").first()).toBeVisible();
   const row = page.locator(".lrow__main", { hasText: "Rings · Life" });
   await expect(row).toContainText("4/6");
   await expect(row).toContainText("0.27");

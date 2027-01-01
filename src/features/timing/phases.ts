@@ -21,7 +21,7 @@ export const PHASES: readonly Phase[] = ["acquire", "craft", "price"];
 export const IDLE_MS = 20 * 60_000;
 
 /** Time spent ending at `at`, on `phase`. */
-interface Span {
+export interface Span {
   at: string;
   phase: Phase;
   ms: number;

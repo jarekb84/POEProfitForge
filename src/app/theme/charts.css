@@ -72,4 +72,12 @@
   position: absolute;
   pointer-events: none;
   color: var(--text);
+  /* Readable where the trend runs through it. */
+  text-shadow:
+    0 0 3px var(--bg-0),
+    0 0 3px var(--bg-0);
+}
+.profit-chart {
+  position: relative;
+  overflow-x: auto;
 }
