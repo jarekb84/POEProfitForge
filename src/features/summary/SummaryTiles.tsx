@@ -62,10 +62,10 @@ export function SummaryTiles({
 
 /**
  * What the stock still for sale makes once sold, as a range: the low end
- * if the priced items fetch the set share of their asking prices
- * (Settings → Projections), the high end if they fetch all of it, a
- * ceiling. Under it, a small table says where it comes from: asked, sunk,
- * and how many items have no price yet. The hovers spell each one out.
+ * if the priced items fetch the set share of what they would go for now
+ * (Settings → Projections), the high end if they fetch all of it. Under it,
+ * a small table says where it comes from: what was asked as it stands by
+ * now, sunk, and how many items have no price yet. The hovers spell each one out.
  */
 function ProjectionTile({ p }: { p: ProfitLine }) {
   const floor = useProjectionFloor();
@@ -80,11 +80,12 @@ function ProjectionTile({ p }: { p: ProfitLine }) {
     <Tile
       label="Projected"
       title={[
-        `Profit on the unsold stock that has an asking price, once sold: from ${pct}% of the asking prices (low) up to all of them (high). The high end is a ceiling: prices slide the longer stock waits.`,
+        `Profit on the unsold stock that has an asking price, once sold: from ${pct}% of what it would go for now (low) up to all of it (high).`,
         `asked: the asking prices of those ${items(p.priced)}, ${div(p.asking)}`,
+        `now: what they would go for by now, ${div(p.askingNow)}. Prices slide the longer stock waits.`,
         `sunk: what they cost, ${div(p.pricedCost)}`,
         unpriced > 0 ? `unpriced: ${unpricedTitle}` : "",
-        "The low end's share is in Settings → Projections.",
+        "How prices slide, and the low end, are in Settings → Projections.",
       ]
         .filter(Boolean)
         .join("\n")}
@@ -102,7 +103,9 @@ function ProjectionTile({ p }: { p: ProfitLine }) {
         <table className="tile__table">
           <thead>
             <tr>
-              <th title={`The asking prices of ${items(p.priced)} unsold`}>asked</th>
+              <th title="What they would go for by now: prices slide the longer stock waits">
+                now
+              </th>
               <th title="What those items cost">sunk</th>
               {unpriced > 0 && <th title={unpricedTitle}>unpriced</th>}
             </tr>
@@ -110,7 +113,7 @@ function ProjectionTile({ p }: { p: ProfitLine }) {
           <tbody>
             <tr>
               <td>
-                <MoneyText divine={p.asking} />
+                <MoneyText divine={p.askingNow} />
               </td>
               <td>
                 <MoneyText divine={p.pricedCost} />

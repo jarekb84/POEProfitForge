@@ -1,4 +1,4 @@
-// Settings → Projections: the low end of every projected range, as a share of the asking price.
+// Settings → Projections: how asking prices slide with the wait, and the low end of every projected range.
 import { useMemo } from "react";
 import { useAllItems } from "@/features/items/item.repo";
 import { askingRecord } from "@/features/summary/expectations";
@@ -9,9 +9,10 @@ import {
 } from "@/features/summary/projectionFloor";
 import { NumberField } from "@/ui/inputs";
 import { Panel } from "@/ui/primitives";
+import { PriceScheduleTable } from "./PriceScheduleTable";
 
 /**
- * One number. Beside it, what the sales so far actually fetched against
+ * The schedule, then one number. Beside it, what the sales so far actually fetched against
  * their first asking price, the figure to tune it by.
  */
 export function ProjectionsPanel() {
@@ -21,6 +22,7 @@ export function ProjectionsPanel() {
   return (
     <Panel title="Projections">
       <div className="stack">
+        <PriceScheduleTable />
         <span className="row" style={{ gap: 8 }}>
           Low end at
           <NumberField
@@ -32,12 +34,12 @@ export function ProjectionsPanel() {
             title="0 to 100; empty restores 50"
             onCommit={(v) => void setProjectionFloorPct(v ?? DEFAULT_FLOOR_PCT)}
           />
-          of the asking price
+          of the price by then
         </span>
         <p className="subtle" style={{ margin: 0, fontSize: 12.5 }}>
           A projected profit (the summary's Projected tile, a batch's pill and header) is a range:
-          the low end if items sell at this share of their asking price, the high end if they sell
-          at it. What the items cost counts in full at both ends.
+          the high end if items sell at what the table leaves of their asking price by now, the low
+          end if they sell at this share of that. What the items cost counts in full at both ends.
           {record && (
             <>
               {" "}

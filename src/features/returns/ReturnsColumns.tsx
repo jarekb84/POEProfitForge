@@ -96,7 +96,7 @@ export function ReturnsHeader({
           <SortHeader
             label="An item"
             column="perItem"
-            title="Average profit per item. Sold items at their sale; stock for sale at the low end of its asking price (Settings → Projections); scrapped and unpriced ones as their cost"
+            title="Average profit per item. Sold items at their sale; stock for sale at the low end of what it would go for now (Settings → Projections); scrapped and unpriced ones as their cost"
             {...head}
           />
         </span>

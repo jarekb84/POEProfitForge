@@ -1,8 +1,10 @@
 // What a sales import did and came to, in a line, and the sales it wasn't sure about, each with the items it may have been.
+
 import type { Item } from "@/domain/batch";
 import type { TradeSale } from "@/domain/item-text/trade-history";
 import type { Money } from "@/domain/money";
 import { currentExpected } from "@/features/items/expected";
+import { atAsking } from "@/features/repricing/slide";
 import { summarize } from "@/features/summary/profit";
 import { IconX } from "@/ui/icons";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
@@ -83,7 +85,7 @@ export function SalesImportPanel({
 
 /** What the new sales came to, against everything those items cost. */
 function Totals({ items }: { items: Item[] }) {
-  const { revenue, cost, profit, multiple } = summarize(items);
+  const { revenue, cost, profit, multiple } = summarize(items, atAsking);
   return (
     <>
       <span>

@@ -21,8 +21,10 @@ export const SETTING_KEYS = {
   toolboxFolded: "toolboxFolded",
   /** The toolbox's display: names shown or not and their size, the converter row. */
   toolboxDisplay: "toolboxDisplay",
-  /** The low end of projected ranges, a percent of the asking price (`features/summary/projectionFloor.ts`). */
+  /** The low end of projected ranges, a percent of the price now (`features/summary/projectionFloor.ts`). */
   projectionFloor: "projectionFloor",
+  /** How asking prices slide while stock waits (`features/repricing/schedule.ts`). */
+  priceSchedule: "priceSchedule",
   /** The Variants tab lists the most-used variants first (`features/variants/VariantsTab.tsx`). */
   variantsByBatches: "variantsByBatches",
   /** Who a modifier helps, where the guess was corrected (`features/worth/uses.ts`). */

@@ -1,6 +1,8 @@
 // The summary's first view: one league's tiles, and its profit by day, batch, craft, variant or week.
+
 import { type ReactNode, useMemo } from "react";
 import type { Item } from "@/domain/batch";
+import { usePriceNow } from "@/features/repricing/useSlide";
 import { Empty, Panel, Tabs } from "@/ui/primitives";
 import { useSort } from "@/ui/sort";
 import { useRemembered } from "@/ui/useRemembered";
@@ -28,7 +30,8 @@ export function ProfitView({
   next?: ReactNode;
 }) {
   const [grouping, setGrouping] = useRemembered<Grouping>("summary.grouping", "day");
-  const total = useMemo(() => summarize(scoped), [scoped]);
+  const priceNow = usePriceNow();
+  const total = useMemo(() => summarize(scoped, priceNow), [scoped, priceNow]);
   const rows = useOpenRows();
 
   // Default order: calendar for day and week, batch number, else most profit first.
@@ -40,7 +43,7 @@ export function ProfitView({
         return {
           key,
           items,
-          line: summarize(items),
+          line: summarize(items, priceNow),
           label,
           name:
             grouping === "day" || grouping === "week"
@@ -55,7 +58,7 @@ export function ProfitView({
     else if (grouping === "batch") rows.sort((a, b) => (number(b.key) ?? 0) - (number(a.key) ?? 0));
     else rows.sort((a, b) => b.line.profit - a.line.profit);
     return rows;
-  }, [scoped, grouping, names]);
+  }, [scoped, grouping, names, priceNow]);
 
   const losses = groups.filter((g) => g.line.profit < 0).length;
   const { sorted, sort, toggle } = useSort(groups, GROUP_SORTERS);

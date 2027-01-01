@@ -2,11 +2,12 @@
 import type { Item } from "@/domain/batch";
 import { itemProfit, itemTotalCost } from "@/domain/item";
 import { columnAmountText } from "@/domain/money";
+import { usePriceNow } from "@/features/repricing/useSlide";
 import { daysSinceReprice, daysToSell, projectRange } from "@/features/summary/profit";
 import { useProjectionFloor } from "@/features/summary/projectionFloor";
 import { MoneyAsPaid, MoneyText } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
-import { durationText } from "@/ui/time";
+import { durationText, relativeTime } from "@/ui/time";
 import { currentExpected } from "./expected";
 
 /** ", in 45m": how long a sale took, the first thing that says whether the price was right. `alone`: on its own line, no comma. */
@@ -26,8 +27,8 @@ export function TimeToSell({ item, alone }: { item: Item; alone?: boolean }) {
 
 /**
  * Sold: the sale as paid and the profit, green or red. Unsold with an asking
- * price: that price, plain, since it's a hope and not money; the hover says
- * what it would make. Otherwise nothing. `timed={false}` leaves how long the
+ * price: that price, or what it has slid to by now, plain, since it's a hope
+ * and not money; the hover says what it would make. Otherwise nothing. `timed={false}` leaves how long the
  * sale took to the caller.
  */
 export function OutcomePill({
@@ -41,6 +42,7 @@ export function OutcomePill({
   headed?: boolean;
 }) {
   const floor = useProjectionFloor();
+  const priceNow = usePriceNow();
   const profit = itemProfit(item);
   if (item.sale && profit !== undefined) {
     return (
@@ -57,15 +59,22 @@ export function OutcomePill({
   }
   const ask = item.scrapped ? undefined : currentExpected(item);
   if (!ask) return null;
-  const range = projectRange(-itemTotalCost(item), ask.price.divine, floor);
+  const now = priceNow(item) ?? ask.price.divine;
+  const slid = now < ask.price.divine * 0.995;
+  const range = projectRange(-itemTotalCost(item), now, floor);
+  const asked = `${ask.price.amount} ${ask.price.currency}`;
   const div = (n: number) => `${n >= 0 ? "+" : "−"}${columnAmountText(Math.abs(n))} div`;
   return (
     <Pill
       tone="muted"
-      title={`Projected sale price (the asking price), not earned yet. Sold at it, this item would make ${div(range.high)}; at ${Math.round(floor * 100)}% of it, ${div(range.low)}.`}
+      title={`Projected sale price, not earned yet: ${slid ? `asked ${asked} ${relativeTime(ask.at)}, and by now items like it go for about this (Settings → Projections)` : "the asking price"}. Sold at it, this item would make ${div(range.high)}; at ${Math.round(floor * 100)}% of it, ${div(range.low)}.`}
     >
       {!headed && "proj "}
-      <MoneyAsPaid money={ask.price} />
+      {slid ? (
+        <MoneyText divine={now} at={ask.price.snapshotId} />
+      ) : (
+        <MoneyAsPaid money={ask.price} />
+      )}
     </Pill>
   );
 }

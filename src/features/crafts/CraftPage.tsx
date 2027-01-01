@@ -1,4 +1,5 @@
 // One craft: its heading, links and notes, over the tabs that hold the rest.
+
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";
@@ -14,6 +15,8 @@ import { useLeagueView } from "@/features/league/lens";
 import { craftSections, planQuantities } from "@/features/prices/conversion";
 import { PriceStrip } from "@/features/prices/PriceStrip";
 import { useToolboxPage } from "@/features/prices/toolboxPage";
+import { atAsking } from "@/features/repricing/slide";
+import { usePriceNow } from "@/features/repricing/useSlide";
 
 import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
 import { VariantsTab } from "@/features/variants/VariantsTab";
@@ -57,7 +60,11 @@ export function CraftPage({
     () => (allItems && batches ? itemsInBatches(allItems, batches) : undefined),
     [allItems, batches],
   );
-  const byBatch = useMemo(() => groupBy(items ?? [], (i) => i.batchId), [items]);
+  const priceNow = usePriceNow();
+  const byBatch = useMemo(
+    () => groupBy(items ?? [], (i) => i.batchId, priceNow),
+    [items, priceNow],
+  );
   const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
   // The toolbox lists what this craft's variants use, while the page is open.
   const toolbox = useMemo(() => {
@@ -239,5 +246,5 @@ function lastLeagueLine(
   const first = [...batchesByLeague(batches)][0];
   if (!first) return undefined;
   const [league, bs] = first;
-  return { league, line: summarize(itemsInBatches(items, bs)) };
+  return { league, line: summarize(itemsInBatches(items, bs), atAsking) };
 }

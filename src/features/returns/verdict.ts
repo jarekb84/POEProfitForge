@@ -8,7 +8,7 @@
  * No score: every verdict carries the figures it rests on. Pure.
  */
 import { itemActive, itemTotalCost } from "@/domain/item";
-import { currentExpected } from "@/features/items/expected";
+import type { PriceNow } from "@/features/repricing/slide";
 import { itemAgeDays } from "@/features/summary/profit";
 import { type BatchReturn, ENOUGH_SALES, type ReturnsRow, returnsRow } from "./returns";
 
@@ -51,7 +51,7 @@ export interface Verdict {
 /** `batches`: every one of the variant's, in one league. */
 export function verdictOf(
   batches: readonly BatchReturn[],
-  floor: number,
+  lowEnd: PriceNow,
   now = Date.now(),
 ): Verdict {
   const newest = [...batches]
@@ -65,8 +65,8 @@ export function verdictOf(
   const waiting = counted.flatMap((b) => b.items).filter(itemActive);
   const fresh = waiting.filter((i) => itemAgeDays(i, now) <= OLD_STOCK_DAYS);
   const toCome = fresh.reduce((n, i) => {
-    const ask = currentExpected(i);
-    return ask ? n + ask.price.divine * floor - itemTotalCost(i) : n;
+    const fetches = lowEnd(i);
+    return fetches === undefined ? n : n + fetches - itemTotalCost(i);
   }, 0);
 
   const best = Math.max(0, recent?.stats?.best ?? 0);

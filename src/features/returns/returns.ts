@@ -2,17 +2,18 @@
  * What a craft gives back: per item, per hour of work, and how soon. A sum
  * over whole batches, each with all its cost and work, so a rate never
  * takes the good half of one. Stock still for sale counts at the low end
- * of its asking price (Settings → Projections): with only its cost counted
- * a young batch reads as a loss, and left out, the slow half of a batch
- * flatters the rest. Checked on the 14 batches of December 2026 that had sold out:
- * a day after listing, half the asking price came within 0.5 div an item of
- * the end result and leaned neither way; cost alone sat 0.7 too low, sold
- * items alone 0.3 too high. Every figure is frozen divines. Pure.
+ * (Settings → Projections) of what it would go for now (`useLowEnd`): with
+ * only its cost counted a young batch reads as a loss, and left out, the
+ * slow half of a batch flatters the rest. Checked on the 12 priced batches of
+ * December 2026 that had sold out: a day after the last listing it came
+ * within 0.21 div an item of the end result and leaned neither way; half the
+ * price first asked, used before, sat 0.27 too high. Pure.
  */
 import type { Batch, Item } from "@/domain/batch";
 import { itemActive, itemProfit, itemTotalCost } from "@/domain/item";
 import { median, quantile } from "@/domain/stats";
 import { currentExpected } from "@/features/items/expected";
+import type { PriceNow } from "@/features/repricing/slide";
 import { daysToSell, itemAgeDays } from "@/features/summary/profit";
 
 /** Sales it takes before a craft's figures say more than luck. */
@@ -22,11 +23,9 @@ const IN_HAND_DAYS = [0.5, 1, 3, 7] as const;
 /** Items that must have been up that long before the reading says anything. */
 const ENOUGH_LISTED = 5;
 
-/** What an item makes: its sale, or the low end of what is asked, less its cost. No price yet: the cost alone. */
-function itemMakes(item: Item, floor: number): number {
-  return (
-    itemProfit(item) ?? (currentExpected(item)?.price.divine ?? 0) * floor - itemTotalCost(item)
-  );
+/** What an item makes: its sale, or the low end of its price now, less its cost. No price yet: the cost alone. */
+function itemMakes(item: Item, lowEnd: PriceNow): number {
+  return itemProfit(item) ?? (lowEnd(item) ?? 0) - itemTotalCost(item);
 }
 
 /** One batch: what went in, what it makes, how long it took. */
@@ -41,13 +40,18 @@ export interface BatchReturn {
   counts: boolean;
 }
 
-export function batchReturn(batch: Batch, items: Item[], ms: number, floor: number): BatchReturn {
+export function batchReturn(
+  batch: Batch,
+  items: Item[],
+  ms: number,
+  lowEnd: PriceNow,
+): BatchReturn {
   return {
     batch,
     items,
     ms,
     cost: items.reduce((n, i) => n + itemTotalCost(i), 0),
-    makes: items.reduce((n, i) => n + itemMakes(i, floor), 0),
+    makes: items.reduce((n, i) => n + itemMakes(i, lowEnd), 0),
     counts: items.some((i) => i.sale || currentExpected(i)),
   };
 }

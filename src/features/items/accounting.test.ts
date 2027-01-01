@@ -1,5 +1,6 @@
 // The two-snapshot rule end to end through the repos: what is stored when a base is
 // bought, crafted on and sold across moving rates, and that nothing moves afterwards.
+
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/schema";
 import type { Item } from "@/domain/batch";
@@ -7,6 +8,7 @@ import { basesPaid, itemBaseCost, itemCraftCost, itemProfit } from "@/domain/ite
 import { parseItemText } from "@/domain/item-text/parse";
 import { CHAOS, DIVINE, EXALTED } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
+import { atAsking } from "@/features/repricing/slide";
 import { summarize } from "@/features/summary/profit";
 import { addBaseItem, applyMaterial, setBasePrice } from "./item.repo";
 import { recordSale } from "./sale.repo";
@@ -58,7 +60,7 @@ describe("an item's money across moving rates", () => {
     expect(itemCraftCost(stored)).toBeCloseTo(2 * 0.03);
     const expected = 1 - (4 / 40 + 2 * 0.03);
     expect(itemProfit(stored)).toBeCloseTo(expected);
-    expect(summarize([stored]).profit).toBeCloseTo(expected);
+    expect(summarize([stored], atAsking).profit).toBeCloseTo(expected);
   });
 
   it("re-entering a price re-freezes it at the snapshot it was entered against", async () => {

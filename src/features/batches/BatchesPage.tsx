@@ -1,10 +1,12 @@
 // Every batch in the viewed league, whatever its craft: the open ones a click from the rail, closed on a tab.
+
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch } from "@/domain/batch";
 import { useCrafts } from "@/features/crafts/craft.repo";
 import { useViewedData } from "@/features/league/lens";
 import { PriceStrip } from "@/features/prices/PriceStrip";
+import { usePriceNow } from "@/features/repricing/useSlide";
 import { groupBy } from "@/features/summary/profit";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { Empty, PageTitle, Panel, Tabs } from "@/ui/primitives";
@@ -23,7 +25,11 @@ export function BatchesPage({ tab = "open" }: { tab?: BatchesTab }) {
   const variants = useAllVariants();
   const craftById = useMemo(() => new Map((crafts ?? []).map((c) => [c.id, c])), [crafts]);
   const variantById = useMemo(() => new Map((variants ?? []).map((v) => [v.id, v])), [variants]);
-  const byBatch = useMemo(() => groupBy(items ?? [], (i) => i.batchId), [items]);
+  const priceNow = usePriceNow();
+  const byBatch = useMemo(
+    () => groupBy(items ?? [], (i) => i.batchId, priceNow),
+    [items, priceNow],
+  );
   const { open, closed } = useMemo(() => {
     const newest = [...(batches ?? [])].sort(byNewest);
     return {

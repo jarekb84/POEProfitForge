@@ -1,4 +1,5 @@
 // One batch: its header (stage, variant, cost, sales, profit, projection), notes, and the stage at hand.
+
 import { useMemo } from "react";
 import { href, navigate } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";
@@ -10,6 +11,7 @@ import { useLeagueView } from "@/features/league/lens";
 import { batchSections, planQuantities } from "@/features/prices/conversion";
 import { type ToolboxPage, useToolboxPage } from "@/features/prices/toolboxPage";
 import { PricingStage } from "@/features/pricing/panels/PricingStage";
+import { usePriceNow } from "@/features/repricing/useSlide";
 import { summarize } from "@/features/summary/profit";
 import { useAllVariants, useVariant } from "@/features/variants/variant.repo";
 import { IconTrash } from "@/ui/icons";
@@ -92,7 +94,8 @@ function Header({
   variant: Variant;
   items: Item[];
 }) {
-  const totals = useMemo(() => summarize(items), [items]);
+  const priceNow = usePriceNow();
+  const totals = useMemo(() => summarize(items, priceNow), [items, priceNow]);
   // All paid in one currency: their exact sum, as paid.
   const paid = useMemo(() => basesPaid(items), [items]);
   const view = useLeagueView();

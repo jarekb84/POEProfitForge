@@ -7,6 +7,7 @@ import type { Item } from "@/domain/batch";
 import { itemBaseCost, itemCraftCost, itemRevenue } from "@/domain/item";
 import { ratio } from "@/domain/money";
 import { currentExpected, firstExpected } from "@/features/items/expected";
+import type { PriceNow } from "@/features/repricing/slide";
 
 export interface ProfitLine {
   items: number;
@@ -34,6 +35,8 @@ export interface ProfitLine {
   /** Unsold items with an asking price, those prices' sum, and what those items cost. */
   priced: number;
   asking: number;
+  /** What those items would go for now: the asking prices, slid by how long each has waited (`features/repricing/`). */
+  askingNow: number;
   pricedCost: number;
   /** What the unsold items without an asking price cost: left out of the projection. */
   unpricedCost: number;
@@ -41,33 +44,37 @@ export interface ProfitLine {
 
 /** A projection's two ends, in divines. */
 export interface ProjectedRange {
-  /** Every priced item sells at `floor` of its asking price. */
+  /** Every priced item sells at `floor` of its price now. */
   low: number;
-  /** Every priced item sells at its asking price: the ceiling. */
+  /** Every priced item sells at its price now: the ceiling. */
   high: number;
 }
 
 /**
- * `base` plus the asking prices, once at `floor` of them (0.5: half) and
- * once in full. Only the asking prices scale: what was paid is spent either
+ * `base` plus the prices now, once at `floor` of them (0.5: half) and
+ * once in full. Only the prices scale: what was paid is spent either
  * way, so the low end is never "half the profit" but half the sales.
  */
-export function projectRange(base: number, asking: number, floor: number): ProjectedRange {
-  return { low: base + asking * floor, high: base + asking };
+export function projectRange(base: number, askingNow: number, floor: number): ProjectedRange {
+  return { low: base + askingNow * floor, high: base + askingNow };
 }
 
 /**
- * What the priced unsold items still make once sold: their asking prices,
- * from `floor` of them up to all of them, less what those items cost. Sold
+ * What the priced unsold items still make once sold: what they would go for
+ * now, from `floor` of it up to all of it, less what those items cost. Sold
  * items are history and stay out; so do unpriced ones, until they have a
  * price. Undefined while none is priced.
  */
 export function projectedProfit(line: ProfitLine, floor: number): ProjectedRange | undefined {
-  return line.priced > 0 ? projectRange(-line.pricedCost, line.asking, floor) : undefined;
+  return line.priced > 0 ? projectRange(-line.pricedCost, line.askingNow, floor) : undefined;
 }
 
-/** `now` only ages the unsold stock; every money figure is frozen. */
-export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
+/**
+ * Every figure of what happened is frozen. `priceNow` says what the unsold
+ * stock would go for (`usePriceNow`; `atAsking` where no projection shows),
+ * and `now` ages it.
+ */
+export function summarize(items: Iterable<Item>, priceNow: PriceNow, now = Date.now()): ProfitLine {
   const line: ProfitLine = {
     items: 0,
     sold: 0,
@@ -85,6 +92,7 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
     avgUnsoldAgeDays: undefined,
     priced: 0,
     asking: 0,
+    askingNow: 0,
     pricedCost: 0,
     unpricedCost: 0,
   };
@@ -114,6 +122,7 @@ export function summarize(items: Iterable<Item>, now = Date.now()): ProfitLine {
       if (ask) {
         line.priced++;
         line.asking += ask.price.divine;
+        line.askingNow += priceNow(it) ?? 0;
         line.pricedCost += baseCost + craftCost;
       } else {
         line.unpricedCost += baseCost + craftCost;
@@ -176,9 +185,13 @@ export function bucketBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, 
   return buckets;
 }
 
-export function groupBy<K>(items: Iterable<Item>, key: (i: Item) => K): Map<K, ProfitLine> {
+export function groupBy<K>(
+  items: Iterable<Item>,
+  key: (i: Item) => K,
+  priceNow: PriceNow,
+): Map<K, ProfitLine> {
   const out = new Map<K, ProfitLine>();
-  for (const [k, arr] of bucketBy(items, key)) out.set(k, summarize(arr));
+  for (const [k, arr] of bucketBy(items, key)) out.set(k, summarize(arr, priceNow));
   return out;
 }
 

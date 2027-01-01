@@ -5,9 +5,9 @@ import { MoneyRange } from "@/ui/money";
 import { Pill } from "@/ui/primitives";
 
 /**
- * What the batch's priced unsold items still make once sold: their asking
- * prices, from the low end's share of them (Settings → Projections) up to
- * all of them, less what those items cost. Sold items are already in the
+ * What the batch's priced unsold items still make once sold: what they would
+ * go for now, from the low end's share of it (Settings → Projections) up to
+ * all of it, less what those items cost. Sold items are already in the
  * profit; unpriced ones wait for a price.
  * `bare` drops the word, where a column heading already says it.
  */
@@ -21,10 +21,10 @@ export function ProjectedPill({ line, bare }: { line: ProfitLine; bare?: boolean
     <Pill
       tone="muted"
       title={[
-        `Profit still to make on the ${items(line.priced)} with an asking price, less what they cost: selling at ${Math.round(floor * 100)}% of it (low) up to all of it (high, a ceiling: prices slide the longer stock waits).`,
+        `Profit still to make on the ${items(line.priced)} with an asking price, less what they cost: from ${Math.round(floor * 100)}% of what they would go for now (low) up to all of it (high). Prices slide the longer stock waits; fresh stock counts at its asking price.`,
         "Sold items are already in the profit.",
         unpriced > 0 ? `The ${items(unpriced)} without one are left out until priced.` : "",
-        "Projected profit; the low end's share is in Settings → Projections.",
+        "How prices slide, and the low end, are in Settings → Projections.",
       ]
         .filter(Boolean)
         .join("\n")}

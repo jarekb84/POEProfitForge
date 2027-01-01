@@ -124,6 +124,8 @@ export interface Item {
    * cost and profit. Optional and additive.
    */
   expected?: ExpectedPrice[];
+  /** When its price was last looked at and left as it was: no cut is suggested for a while. Optional and additive. */
+  priceKeptAt?: Timestamp;
   /**
    * What a listing must have to compete with it, once changed by hand
    * (pricing/mustHaves.ts): by build, the same for each since 1.25. Absent:

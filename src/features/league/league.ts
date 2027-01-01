@@ -5,7 +5,9 @@
  * league without ever adding money across leagues (a Forbidden Rites divine
  * and a Standard divine are different units).
  */
+
 import type { Batch, Item } from "@/domain/batch";
+import { atAsking } from "@/features/repricing/slide";
 import { groupBy, type ProfitLine, summarize } from "@/features/summary/profit";
 
 /** Lens value meaning "every league, grouped". Never a real league name. */
@@ -72,9 +74,9 @@ export function craftStatsByLeague(
   const all = [...items];
   const out = new Map<string, Map<string, ProfitLine>>();
   for (const [league, bs] of byLeague) {
-    const lines = groupBy(itemsInBatches(all, bs), (i) => i.craftId);
+    const lines = groupBy(itemsInBatches(all, bs), (i) => i.craftId, atAsking);
     for (const b of bs) {
-      if (!lines.has(b.craftId)) lines.set(b.craftId, summarize([]));
+      if (!lines.has(b.craftId)) lines.set(b.craftId, summarize([], atAsking));
     }
     out.set(league, lines);
   }

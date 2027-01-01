@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Batch, Item } from "@/domain/batch";
 import { DIVINE } from "@/domain/money";
+import { atAsking, type PriceNow } from "@/features/repricing/slide";
 import { batchReturn, inHand, returnsRow, returnsRows, salesStats } from "./returns";
 import { verdictOf } from "./verdict";
 
@@ -32,6 +33,8 @@ function item(o: { listed?: number; ask?: number; sold?: number; after?: number 
     updatedAt: ago(listed),
   };
 }
+/** Half the asking price, whatever its age: how prices slide is the repricing feature's to test. */
+const HALF: PriceNow = (i) => (atAsking(i) ?? 0) / 2;
 const many = (count: number, o: Parameters<typeof item>[0]) =>
   Array.from({ length: count }, () => item(o));
 const batch = (days: number, o: Partial<Batch> = {}): Batch => ({
@@ -45,10 +48,10 @@ const batch = (days: number, o: Partial<Batch> = {}): Batch => ({
   ...o,
 });
 const ret = (items: Item[], days = 1, o: Partial<Batch> = {}, hours = 1) =>
-  batchReturn(batch(days, o), items, hours * HOUR, 0.5);
+  batchReturn(batch(days, o), items, hours * HOUR, HALF);
 
 describe("what a batch makes", () => {
-  it("counts a sale in full, stock at the low end of its asking price, an unpriced item as cost", () => {
+  it("counts a sale in full, stock at its low end, an unpriced item as cost", () => {
     // 5 − 1, 4 × 0.5 − 1, −1.
     const b = ret([item({ sold: 5 }), item(), item({ ask: 0 })]);
     expect(b.makes).toBeCloseTo(4);
@@ -95,7 +98,7 @@ describe("in hand after so many days", () => {
 });
 
 describe("verdictOf", () => {
-  const verdict = (batches: ReturnType<typeof ret>[]) => verdictOf(batches, 0.5, NOW);
+  const verdict = (batches: ReturnType<typeof ret>[]) => verdictOf(batches, HALF, NOW);
 
   it("waits while the stock would still make half a batch, and is ready once it wouldn't", () => {
     const sold = (k: number) => many(k, { sold: 5 });

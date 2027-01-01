@@ -122,7 +122,7 @@ function ReturnsDetail({ r, by, names }: { r: LabelledReturns; by: By; names: Na
       <WaitLine row={row} />
       {row.forSale > 0 && (
         <div className="subtle">
-          {row.forSale} for sale, counted at the low end of their asking prices
+          {row.forSale} for sale, counted at the low end of what they would go for now
           {row.unpriced > 0 && <>; {row.unpriced} of them have no price yet and count as cost</>}
         </div>
       )}

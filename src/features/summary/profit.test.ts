@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/batch";
 import { parseItemText } from "@/domain/item-text/parse";
+import { atAsking } from "@/features/repricing/slide";
 import { dayKey, groupBy, itemWhen, projectedProfit, summarize, weekKey } from "./profit";
 
 const base = parseItemText(
@@ -65,7 +66,7 @@ function item(
 
 describe("summarize — two-snapshot profit", () => {
   it("uses frozen craft-time cost and frozen sale-time revenue", () => {
-    const line = summarize([item({ baseDiv: 0.5, craftDiv: 1, soldDiv: 4 })]);
+    const line = summarize([item({ baseDiv: 0.5, craftDiv: 1, soldDiv: 4 })], atAsking);
     expect(line.baseCost).toBeCloseTo(0.5);
     expect(line.craftCost).toBeCloseTo(1);
     expect(line.cost).toBeCloseTo(1.5);
@@ -76,10 +77,10 @@ describe("summarize — two-snapshot profit", () => {
   });
 
   it("counts unsold items as cost with no revenue, so losses show up", () => {
-    const line = summarize([
-      item({ baseDiv: 1, craftDiv: 1, soldDiv: 1 }),
-      item({ baseDiv: 1, craftDiv: 1 }),
-    ]);
+    const line = summarize(
+      [item({ baseDiv: 1, craftDiv: 1, soldDiv: 1 }), item({ baseDiv: 1, craftDiv: 1 })],
+      atAsking,
+    );
     expect(line.items).toBe(2);
     expect(line.sold).toBe(1);
     expect(line.unsold).toBe(1);
@@ -97,18 +98,22 @@ describe("summarize — two-snapshot profit", () => {
         item({ baseDiv: 1, acquiredAt: "2026-09-10T00:00:00Z" }), // base only: 2 days
         item({ baseDiv: 1, scrapped: { at: "2026-09-03T00:00:00Z" } }), // gone: not aged
       ],
+      atAsking,
       now,
     );
     expect(line.avgUnsoldAgeDays).toBeCloseTo(6);
     expect(line.avgDaysToSell).toBeCloseTo(4);
-    expect(summarize([item({ soldDiv: 1 })], now).avgUnsoldAgeDays).toBeUndefined();
+    expect(summarize([item({ soldDiv: 1 })], atAsking, now).avgUnsoldAgeDays).toBeUndefined();
   });
 
   it("keeps a scrapped item's cost as a loss and does not count it as waiting to sell", () => {
-    const line = summarize([
-      item({ baseDiv: 1, craftDiv: 1, soldDiv: 5 }),
-      item({ baseDiv: 1, craftDiv: 0.5, scrapped: { at: "2026-09-03T00:00:00Z" } }),
-    ]);
+    const line = summarize(
+      [
+        item({ baseDiv: 1, craftDiv: 1, soldDiv: 5 }),
+        item({ baseDiv: 1, craftDiv: 0.5, scrapped: { at: "2026-09-03T00:00:00Z" } }),
+      ],
+      atAsking,
+    );
     expect(line.scrapped).toBe(1);
     expect(line.scrappedCost).toBeCloseTo(1.5);
     expect(line.unsold).toBe(0);
@@ -117,8 +122,8 @@ describe("summarize — two-snapshot profit", () => {
   });
 
   it("has no multiple when nothing cost anything", () => {
-    expect(summarize([item({ soldDiv: 2 })]).multiple).toBeUndefined();
-    expect(summarize([]).profit).toBe(0);
+    expect(summarize([item({ soldDiv: 2 })], atAsking).multiple).toBeUndefined();
+    expect(summarize([], atAsking).profit).toBe(0);
   });
 });
 
@@ -130,6 +135,7 @@ describe("groupBy", () => {
         item({ variantId: "B", baseDiv: 1, soldDiv: 0.5 }),
       ],
       (i) => i.variantId,
+      atAsking,
     );
     expect(g.get("A")?.profit).toBeCloseTo(2);
     expect(g.get("B")?.profit).toBeCloseTo(-0.5);
@@ -169,14 +175,17 @@ describe("projectedProfit", () => {
   ];
 
   it("counts only the priced unsold items: their asking prices less their own cost", () => {
-    const line = summarize([
-      item({ baseDiv: 1, craftDiv: 1, soldDiv: 3 }), // sold: +1 is history
-      item({ baseDiv: 1, craftDiv: 1, expected: asking(5) }), // cost 2, asks 5
-      item({ baseDiv: 2, expected: asking(4) }), // cost 2, asks 4
-      item({ baseDiv: 1, craftDiv: 1 }), // no price: left out
-      item({ baseDiv: 1, soldDiv: 2, expected: asking(9) }), // sold: its asking price is history
-      item({ baseDiv: 1, expected: asking(7), scrapped: { at: "2026-09-04T00:00:00Z" } }),
-    ]);
+    const line = summarize(
+      [
+        item({ baseDiv: 1, craftDiv: 1, soldDiv: 3 }), // sold: +1 is history
+        item({ baseDiv: 1, craftDiv: 1, expected: asking(5) }), // cost 2, asks 5
+        item({ baseDiv: 2, expected: asking(4) }), // cost 2, asks 4
+        item({ baseDiv: 1, craftDiv: 1 }), // no price: left out
+        item({ baseDiv: 1, soldDiv: 2, expected: asking(9) }), // sold: its asking price is history
+        item({ baseDiv: 1, expected: asking(7), scrapped: { at: "2026-09-04T00:00:00Z" } }),
+      ],
+      atAsking,
+    );
     expect(line.priced).toBe(2);
     expect(line.asking).toBe(9);
     expect(line.pricedCost).toBeCloseTo(4);
@@ -189,14 +198,22 @@ describe("projectedProfit", () => {
 
   it("goes below zero when the asking prices don't cover the items' cost", () => {
     const range = projectedProfit(
-      summarize([item({ baseDiv: 6, expected: asking(2) })]), // cost 6, asks 2
+      summarize([item({ baseDiv: 6, expected: asking(2) })], atAsking), // cost 6, asks 2
       0.5,
     );
     expect(range?.high).toBeCloseTo(-4);
     expect(range?.low).toBeCloseTo(-5);
   });
 
+  it("counts what the stock would go for now, not what was asked: both ends slide with it", () => {
+    const line = summarize([item({ baseDiv: 1, expected: asking(10) })], () => 6);
+    expect(line).toMatchObject({ asking: 10, askingNow: 6 });
+    expect(projectedProfit(line, 0.5)).toEqual({ low: 2, high: 5 });
+  });
+
   it("is absent while nothing unsold has a price", () => {
-    expect(projectedProfit(summarize([item({ baseDiv: 1, soldDiv: 2 })]), 0.5)).toBeUndefined();
+    expect(
+      projectedProfit(summarize([item({ baseDiv: 1, soldDiv: 2 })], atAsking), 0.5),
+    ).toBeUndefined();
   });
 });

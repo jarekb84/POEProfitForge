@@ -47,7 +47,7 @@ export const GROUP_SORTERS: Sorters<SummaryGroup, GroupColumn> = {
   return: (g) => g.line.multiple,
   perSale: (g) => g.line.perSale,
   // By the ceiling, which the low end's setting doesn't move.
-  projected: (g) => (g.line.priced > 0 ? g.line.asking - g.line.pricedCost : undefined),
+  projected: (g) => (g.line.priced > 0 ? g.line.askingNow - g.line.pricedCost : undefined),
 };
 
 /** Column heads, aligned with `SummaryCells` through the shared `.sumgrid` template. */
@@ -126,7 +126,7 @@ export function SummaryHeader({
           <SortHeader
             label="Projected"
             column="projected"
-            title="Profit still to make on the unsold items with an asking price, less what they cost: from the low end's share of the asking prices up to all of them"
+            title="Profit still to make on the unsold items with an asking price, less what they cost: from the low end's share of what they would go for now up to all of it"
             {...head}
           />
         </span>

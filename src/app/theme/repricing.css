@@ -1,0 +1,164 @@
+/* ---------------------------------------------------------------------------
+ * Repricing: the price schedule (Settings) and the shelf of unsold items.
+ * ------------------------------------------------------------------------- */
+
+.schedule {
+  overflow-x: auto;
+}
+.schedule__table {
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.schedule__table th {
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  color: var(--text-muted);
+}
+.schedule__table td {
+  padding: 6px;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+.schedule__table .r {
+  text-align: right;
+}
+.schedule__sold {
+  margin-top: 2px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.schedule__who {
+  gap: 4px;
+  color: var(--text-muted);
+}
+.schedule__who b {
+  min-width: 42px;
+  color: var(--text-strong);
+}
+
+/* The shelf: sections as merchant tabs, columns by price, a small tile per item. */
+.shelf__section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin-top: 8px;
+}
+.shelf__section .heading {
+  margin: 0;
+}
+.shelf__line {
+  display: grid;
+}
+.shelf__heads {
+  padding-top: 4px;
+}
+.shelf__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px 3px;
+  font-size: 12.5px;
+  color: var(--gold);
+  border-bottom: 1px solid var(--gold-faint);
+}
+.shelf__unpriced {
+  margin-top: 8px;
+}
+.tile-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 7px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.tile-item--due {
+  background: var(--bg-0);
+  border-color: var(--line-strong);
+}
+.tile-item--done {
+  border-color: color-mix(in srgb, var(--gain) 45%, transparent);
+}
+.tile-item--found {
+  outline: 2px solid var(--gold);
+}
+.tile-item button:not(.btn) {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tile-item__name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.tile-item--due .tile-item__name {
+  color: var(--rarity-rare);
+}
+.tile-item__name:hover {
+  text-decoration: underline;
+}
+.tile-item__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tile-item__line:last-child {
+  min-height: 26px;
+  font-size: 13px;
+}
+.tile-item__base {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+.tile-item__price {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--text-muted);
+}
+.tile-item__price:hover {
+  color: var(--text-strong);
+}
+.tile-item__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tile-item__cut {
+  border-color: var(--gold-dim);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gold-bright);
+}
+.tile-item__hold,
+.tile-item__quiet {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.tile-item__quiet:hover {
+  color: var(--gold-bright);
+}
+.tile-item__keep {
+  opacity: 0;
+}
+.tile-item:hover .tile-item__keep,
+.tile-item__keep:focus-visible {
+  opacity: 1;
+}
