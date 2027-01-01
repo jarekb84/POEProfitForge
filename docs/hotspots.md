@@ -23,6 +23,7 @@ size (`-- --last 80 --top 20` to widen it).
 | `ui/primitives.tsx` (306, 10 commits) | Small shared components. Date helpers moved to `ui/time.ts`. | A new primitive over ~50 lines. | That primitive in its own file in `ui/`. |
 | `features/items/ModLine.tsx` (156), `ItemDetail.tsx` (191), `ItemDossier.tsx` (302), `CaptureHistory.tsx` (331) | The item in full, a column for each thing known of a modifier (grade, weight, must-have); the opened item around it: story left, result and price right. Names and pills are `ItemView.tsx` (112) since 2026-12-29. | Another column on a modifier (there are four), or the dossier takes on another job. | Columns as a list (heading, cell, total) that `ModLine` and the sums both read; the dossier's outcome line in a file of its own. |
 | `features/variants/VariantCard.tsx` (229, 15 commits), `VariantDetail.tsx` (121) | The card and the opened variant; small, but each round edits them. Cost and odds are one component (`VariantCost.tsx`), plans another, the base-search bar a third (`VariantBaseSearches.tsx`, 2026-12-19). | It gains another editable block. | One component per block, the card only laying them out. |
+| `features/repricing/RepriceView.tsx` (213) | The shelf, its sections' headings and the writes of a pass. What is due, the layout and the tile are apart. | Another action on a whole section, or a filter. | The section's heading, with its actions, in a file of its own. |
 | `features/summary/SummaryPage.tsx` (180), `ProfitView.tsx` (120), `grouping.ts` (86) | The page picks the view, the craft and the league; each view is a component (`ProfitView`, `features/returns/`, `ReviewPanel`, `features/restock/`), time spent (`features/timing/`) under the returns. Grouping, labels, review lists and speed are pure beside them. | A fifth view, or a view with a third panel. | Views as a list that carries its component, so the page only looks one up. |
 | `features/batches/CraftingStage.tsx` (329) | Filters, bulk apply, the paste box and its four states (idle, armed result, armed new base, unmatched), the rows. The craft-time panel moved to `CraftTimePrices.tsx`, the rows' shared columns are `CraftColumns.tsx` (2026-12-29). | Another paste-box state or another bulk action. | The paste box and its messages in `BatchPasteBox.tsx` beside `useResultPaste`; the stage only lays out. |
 | `ui/money.tsx` (334) | Every money renderer (`MoneyText`, `MoneyAsPaid`), the currency picker and `MoneyInput`. | 400 lines, or another renderer. | The picker and `MoneyInput` in `ui/moneyInput.tsx`; `money.tsx` keeps the renderers. |
@@ -30,6 +31,9 @@ size (`-- --last 80 --top 20` to widen it).
 | `features/pricing/` (35 files, tests included; `panels/` 16) | Reading pages, scoring, suggesting, and the panels showing them. What modifiers are worth is its own feature, `features/worth/` (2026-12-23). | A second market source. | The reading of pages (`readPage`, `coverage`, `offers`, `marketView`) in a folder of its own. |
 
 ## History
+
+- **2027-01-01, repricing.** `InventoryPage.tsx` was about to gain a view: its table left for `StockTable.tsx` first, and its tabs
+  became addresses. `summarize()` takes what stock would go for now, so a projection can't be shown by mistake at the full price.
 
 - **2026-12-31, returns.** The summary's sign (a new panel) appeared: its page became four views first, `ProfitView.tsx` out of it.
   The median, written three times, is `domain/stats.ts`.

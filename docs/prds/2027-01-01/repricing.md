@@ -1,0 +1,86 @@
+---
+title: Prices that slide, a repricing shelf, and returns over time
+created: 2027-01-01 15:50 CST
+status: implemented (1.27.0)
+source: a long voice note; the backup of 2027-01-01 21:14; a design sub-agent's three mockups
+builds-on: docs/prds/2026-12-31/returns-and-craft-next.md, docs/prds/2026-12-15/projected-ranges-and-toolbox-quantities.md
+---
+
+# Prices that slide, a repricing shelf, and returns over time
+
+## What was asked, what was built
+
+| Asked | Built |
+|---|---|
+| My rate of return across everything, by the Returns page's dimensions | **Overall**, on top of Returns: one row of the same eight figures |
+| How it changes, a timeline per day, several things to plot | Each figure is a button that plots it, by day or week, with the last seven days drawn through |
+| A projection that drops with time on the market, not a fixed 50 to 100% | A price schedule, at three paces. Every projection uses it: tiles, batches, rows, returns, Craft next |
+| Rules from the sales data, slower for dear and well graded items, faster for misses | See below. Price decides the pace; grade lifts a cheap item out of the fast one |
+| Inventory as a repricing page, laid out like the merchant tabs; keep the table and Import sales | **Reprice**, the inventory's first tab. The table is Unsold; Import sales is on every tab |
+| Name, base, time for sale, time since the last reprice, the new price or "too early"; one click | The tile. Also: type another price, keep it, set a whole section at once, undo |
+| Item class as a grouping | A section each, from the item's own text. Nothing to enter |
+
+## What the sales say
+
+320 sales with an asking price, 14 to 31 December. What the middle one fetched of its first asking price:
+
+| Sold after | 0–4h | 4–8h | 8–12h | 12–24h | 24–36h | 36–48h | 2–3d | over 3d |
+|---|---|---|---|---|---|---|---|---|
+| All | 100% (70) | 100% (35) | 91% (37) | 69% (58) | 44% (37) | 30% (25) | 24% (26) | 6% (32) |
+
+What tells a fast item from a slow one? The error in guessing a sale's share from its age, on sales left out of the fit (five folds,
+eight shuffles), in all and weighted by price:
+
+| Curves | Error | By price |
+|---|---|---|
+| One for all | 0.118 | 0.139 |
+| By grade, in thirds of its variant | 0.118 | 0.135 |
+| By price first asked: under 2, 2 to 20, 20 div up | 0.111 | 0.111 |
+| The same, a cheap item graded in the top third at the middle pace | 0.111 | 0.111 |
+
+So grade alone added nothing that one curve didn't have; price did. The last one is used: as good, and it keeps a good item that was
+priced low from being dumped. The curves are rounded to 5%.
+
+**Backtest of the projection.** Every 12 hours from 15 to 30 December, the priced stock then unsold, against what it went on to fetch:
+
+| | Outcome in the range | Low end's average miss |
+|---|---|---|
+| 50 to 100% of the asking price | 7 of 30 | 39 div |
+| 50 to 100% of the price by then | 15 of 30 | 19 div |
+| The same, only stock since 20 December | 9 of 22 (3 before) | 18 div (44 before) |
+
+The curves were drawn from the same sales, so this flatters them a little: fitted on sales before 20 December and tried on items listed after, a curve's
+error was 0.15, against 0.38 for the full price. Most misses are old leftovers that fetched a few divines more than said.
+
+For Returns: a day after a batch's last listing it came within 0.21 div an item of the end (0.38 before), leaning neither way.
+
+## The rules
+
+- **Pace**, by the price first asked: cheap under 2 div (unless graded in the top third of its variant, or craft while the variant has
+  under 10), dear from 20, the rest between.
+- **Now**: the asking price times the schedule's share now over its share when that price was set. A cut made as suggested changes
+  nothing, a price held higher slides on from higher, and one put up starts the clock again.
+- **A cut is due** four hours or more after the last change, once the price by then rounds to a lower one. Steps: 25 from 200 div, 10
+  from 100, 5 from 30, else 1; under 3 div in chaos (5 from 20, else 1), then exalts.
+- **Just done** lasts ten minutes, as a correction does: the tile stays in its column with Undo.
+- **An hour** in Overall: what the batches worked on that day make, each shared over its days by time spent. Not that day's sales over that
+  day's work, which would be endless on a day without work.
+
+## Decisions
+
+- **Suggested prices follow the sales, not the schedule sketched in the note** (half after two days for most items, two or three for the
+  best). Sales past a day went for less. Every figure can be typed over in Settings, beside what sales fetched.
+- **The shelf, of three layouts.** A table grouped by price was calmer but one long list; tiles for due items only split each column into two
+  alphabets.
+- **Nothing is written by itself.** The asking price stays as typed; what it has slid to is worked out when shown.
+
+## To watch
+
+- Once prices are cut as suggested, shares sold repeat the schedule: it can't prove itself. What will tell is how many sell within hours
+  of a cut, now that cuts are recorded (one in 320 was before). That is the data for tuning steps.
+- 42 dear sales set the slow pace, 12 of them from 50 div up.
+
+## Not built
+
+- Tiles at the exact place in the stash: it would mean placing each by hand. Kind, price column and name come from what is known.
+- A price for the night, lower since nobody will be there to cut it for eight hours. Worth it if mornings keep showing a long list.
