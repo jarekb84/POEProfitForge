@@ -5,14 +5,17 @@ import { displayName } from "@/domain/item-text/types";
 import { CHAOS, currencyAbbrev, DIVINE, EXALTED, type Money } from "@/domain/money";
 import { slideStart } from "@/features/repricing/slide";
 import { CurrencyIcon } from "@/ui/primitives";
-import { durationText } from "@/ui/time";
+import { clockTime, durationText } from "@/ui/time";
 import type { Planned } from "./plan";
+import type { Cut } from "./rounds";
 
 const DAY_MS = 86_400_000;
 
 export interface TileActions {
-  /** A price set in the game: the suggested one, or one typed. */
-  onPrice: (item: Item, price: Money, typed?: boolean) => void;
+  /** The suggested price, set in the game. */
+  onCut: (cut: Cut) => void;
+  /** Another one, typed. */
+  onPrice: (item: Item, price: Money) => void;
   onKeep: (item: Item) => void;
   onUndo: (item: Item, done: "cut" | "kept") => void;
   /** The item in full, on the Unsold tab. */
@@ -20,7 +23,7 @@ export interface TileActions {
 }
 
 export function ShelfTile({
-  planned: { item, price, next, done },
+  planned: { item, price, cut, next, done },
   kind,
   now,
   found,
@@ -36,10 +39,12 @@ export function ShelfTile({
 }) {
   const [typing, setTyping] = useState(false);
   const shown = item.result ?? item.base;
-  const state = done ? "done" : next?.kind === "cut" ? "due" : "hold";
+  const state = done ? "done" : cut ? "due" : "hold";
   const start = slideStart(item);
   const last = item.expected?.at(-1);
   const since = (at: string) => durationText(Math.max(0, now - Date.parse(at)) / DAY_MS);
+  /** Percent off what was first asked. */
+  const off = start && last ? Math.round((1 - last.price.divine / start.price.divine) * 100) : 0;
   const base = shown.baseType ?? "";
   const short = base.replace(new RegExp(`\\s*${kind.replace(/s$/, "")}$`), "") || base;
 
@@ -60,17 +65,17 @@ export function ShelfTile({
         {start && last && (
           <span
             className="dim tile-item__ages"
-            title={`For sale ${since(start.at)}${last === start ? ", at its first price" : `; priced ${since(last.at)} ago`}`}
+            title={`For sale ${since(start.at)}${last === start ? ", at its first price" : `. Asked ${said(start.price)} at first; ${said(last.price)} for ${since(last.at)}`}`}
           >
             {since(start.at)}
-            {last !== start && ` · cut ${since(last.at)}`}
+            {off > 0 && ` · −${off}%`}
           </span>
         )}
         {state === "due" && (
           <button
             type="button"
             className="tile-item__quiet tile-item__keep"
-            title="Leave it at its price and ask again in 4 hours"
+            title="Leave it at its price: a later round asks again"
             onClick={() => actions.onKeep(item)}
           >
             keep
@@ -83,7 +88,7 @@ export function ShelfTile({
             price={price}
             onDone={(p) => {
               setTyping(false);
-              if (p) actions.onPrice(item, p, true);
+              if (p) actions.onPrice(item, p);
             }}
           />
         ) : (
@@ -105,20 +110,25 @@ export function ShelfTile({
           >
             Undo
           </button>
-        ) : next?.kind === "cut" ? (
+        ) : cut ? (
           <button
             type="button"
             className="btn btn--sm tile-item__cut"
-            title={`Set ${next.to.amount} ${next.to.currency} in the game, then click: it is recorded here`}
-            onClick={() => actions.onPrice(item, next.to)}
+            title={`Set ${said(cut.to)} in the game, then click: it is recorded here`}
+            onClick={() => actions.onCut(cut)}
           >
-            <Amount money={next.to} />
+            <Amount money={cut.to} />
           </button>
         ) : (
-          <span className="tile-item__hold" title={holdTitle(next?.until, now)}>
-            {next?.until === undefined
-              ? "hold"
-              : `hold ${durationText((next.until - now) / DAY_MS)}`}
+          <span
+            className="tile-item__hold"
+            title={
+              next
+                ? `The next cut is for the ${clockTime(next)} round`
+                : "No cut in the rounds up to tomorrow morning"
+            }
+          >
+            {next ? clockTime(next) : "hold"}
           </span>
         )}
       </div>
@@ -126,10 +136,7 @@ export function ShelfTile({
   );
 }
 
-const holdTitle = (until: number | undefined, now: number) =>
-  until === undefined
-    ? "No lower price to suggest"
-    : `Too early to cut: the next one is due in ${durationText((until - now) / DAY_MS)}`;
+const said = (m: Money) => `${m.amount} ${currencyAbbrev(m.currency)}`;
 
 function Amount({ money }: { money: Money }) {
   return (

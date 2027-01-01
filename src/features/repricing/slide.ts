@@ -1,8 +1,8 @@
 /**
  * Where an unsold item's price stands by now. Its pace comes from what was
  * first asked and how it graded among its kind, its share from the schedule
- * (schedule.ts). A price set since carries on from there: cut it as the
- * schedule says and nothing changes, hold it higher and it keeps sliding
+ * (schedule.ts). A price set since carries on from there: cut it as
+ * suggested and nothing changes, hold it higher and it keeps sliding
  * from higher. A price put up again starts the clock again. Nothing here is
  * stored: the asking price stays as it was typed. Pure.
  */
@@ -36,11 +36,14 @@ export function slideStart(item: Item): ExpectedPrice | undefined {
 
 const hoursSince = (at: string, now: number) => Math.max(0, now - Date.parse(at)) / HOUR_MS;
 
-/** One reading of the schedule over all items: each item's pace, and what is left of its price. */
+/** One reading of the schedule over all items: each item's pace, and its price along the way. */
 export interface Slide {
   paceOf: (item: Item) => Pace | undefined;
-  /** What is left of its current asking price at `now` (1: all of it). */
-  left: (item: Item, now: number) => number;
+  /**
+   * Its price at any moment, in divines, to the fraction. Right after a cut
+   * made ahead of its time it is above what is asked. Undefined without a price.
+   */
+  track: (item: Item) => ((at: number) => number) | undefined;
 }
 
 export function slideOf(items: Item[], batches: Batch[], schedule: PriceSchedule): Slide {
@@ -53,23 +56,26 @@ export function slideOf(items: Item[], batches: Batch[], schedule: PriceSchedule
   };
   return {
     paceOf,
-    left: (item, now) => {
+    track: (item) => {
       const start = slideStart(item);
       const last = currentExpected(item);
       const pace = paceOf(item);
-      if (!start || !last || !pace) return 1;
-      const shares = schedule.shares[pace];
-      const then = shareAt(shares, hoursSince(start.at, Date.parse(last.at)));
-      return shareAt(shares, hoursSince(start.at, now)) / then;
+      if (!start || !last || !pace) return undefined;
+      const share = (at: number) => shareAt(schedule.shares[pace], hoursSince(start.at, at));
+      const from = last.slid ?? { divine: last.price.divine, at: last.at };
+      const whole = from.divine / share(Date.parse(from.at));
+      return (at) => whole * share(at);
     },
   };
 }
 
+/** Never above what is asked. */
 export const priceNowOf =
   (slide: Slide, now: number): PriceNow =>
   (item) => {
     const ask = currentExpected(item);
-    return ask && ask.price.divine * slide.left(item, now);
+    const track = slide.track(item);
+    return ask && track && Math.min(ask.price.divine, track(now));
   };
 
 /** Whether an item grades in the top third of its variant in its league; of its craft while the variant is new. */

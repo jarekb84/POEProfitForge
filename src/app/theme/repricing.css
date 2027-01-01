@@ -232,3 +232,43 @@
 .tile-item__keep:focus-visible {
   opacity: 1;
 }
+
+/* When to go over the prices: the line over the shelf, and the toolbox's tab. */
+.round {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 12px;
+}
+.round strong {
+  color: var(--gold-bright);
+}
+.unpriced + .round {
+  margin-top: 14px;
+}
+.rounds__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rounds__figure {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--gold-bright);
+}
+.rounds__list td {
+  padding: 3px 14px 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+.imported {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}

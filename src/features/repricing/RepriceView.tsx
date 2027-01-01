@@ -16,12 +16,13 @@ import { useRemembered } from "@/ui/useRemembered";
 import { useWidth } from "@/ui/useWidth";
 import { VirtualList } from "@/ui/VirtualList";
 import { KindTabs } from "./KindTabs";
-import { cutsDue, repricePlan } from "./plan";
+import { NextRound } from "./NextRound";
+import { planOf } from "./plan";
 import { keepPrice, repriceAll, undoPass } from "./reprice.repo";
 import { ShelfTile, type TileActions } from "./ShelfTile";
 import { kindOf, type ShelfRow, shelfColumns, shelfRows } from "./shelf";
 import { Unpriced } from "./Unpriced";
-import { useSlide } from "./useSlide";
+import { useRounds } from "./useRounds";
 
 /** The narrowest a tile may be, and the space between two: what decides how many columns fit. */
 const TILE = 146;
@@ -75,7 +76,9 @@ function Shelf({
 }) {
   const snapshot = useLatestSnapshot(league);
   const now = useNow();
-  const plan = repricePlan(items, useSlide(), snapshot?.rates, now);
+  const rounds = useRounds(league);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: of the rounds, only what they cut and when
+  const plan = useMemo(() => planOf(items, rounds, now), [items, rounds.now, now]);
   const box = useRef<HTMLDivElement>(null);
   const tracks = Math.max(1, Math.floor((useWidth(box) + GAP) / (TILE + GAP)));
   const kinds = useMemo(() => {
@@ -106,17 +109,25 @@ function Shelf({
   const toast = useToast();
   const guarded = useGuarded();
   const check = usePriceCheck();
+  const noPrices = () => toast.error("No price snapshot: refresh prices first.");
+  /** Writes what a click says, as part of the round in hand. */
+  const act = (write: () => unknown) => {
+    rounds.touch();
+    void guarded(write);
+  };
   const actions: TileActions = {
-    onPrice: (item, price, typed) => {
-      if (!snapshot) return toast.error("No price snapshot: refresh prices first.");
-      void guarded(() => setExpectedPrice(item.id, price, snapshot));
-      if (typed) check(item, price, snapshot.rates);
+    onCut: (cut) => (snapshot ? act(() => repriceAll([cut], snapshot)) : noPrices()),
+    onPrice: (item, price) => {
+      if (!snapshot) return noPrices();
+      act(() => setExpectedPrice(item.id, price, snapshot));
+      check(item, price, snapshot.rates);
     },
-    onKeep: (item) => void guarded(() => keepPrice(item.id)),
-    onUndo: (item, done) => void guarded(() => undoPass([{ id: item.id, done }])),
+    onKeep: (item) => act(() => keepPrice(item.id)),
+    onUndo: (item, done) => act(() => undoPass([{ id: item.id, done }])),
     onOpen,
   };
-  const cuts = cutsDue(plan, open);
+  const cutsOf = (list: readonly Item[]) => list.flatMap((i) => plan.get(i.id)?.cut ?? []);
+  const cuts = cutsOf(open);
   const done = open.flatMap((i) => {
     const d = plan.get(i.id)?.done;
     return d ? [{ id: i.id, done: d }] : [];
@@ -159,11 +170,12 @@ function Shelf({
   return (
     <>
       <Unpriced items={items.filter((i) => !currentExpected(i))} batches={batches} />
+      {kinds.length > 0 && <NextRound rounds={rounds} />}
       {kinds.length > 0 && (
         <KindTabs
           kinds={kinds.map(([name, list]) => ({
             name,
-            due: cutsDue(plan, list).length,
+            due: cutsOf(list).length,
             items: list.length,
           }))}
           open={kind}
@@ -178,7 +190,7 @@ function Shelf({
                   className="btn btn--ghost btn--sm"
                   confirmText={`Undo ${done.length}?`}
                   title="Take back every price changed or kept here in the last ten minutes"
-                  onConfirm={() => guarded(() => undoPass(done))}
+                  onConfirm={() => act(() => undoPass(done))}
                 >
                   Undo {done.length}
                 </ConfirmButton>
@@ -188,7 +200,7 @@ function Shelf({
                   type="button"
                   className="btn btn--sm"
                   title="You set every suggested price in the game: record them all here at once"
-                  onClick={() => void guarded(() => repriceAll(cuts, snapshot))}
+                  onClick={() => act(() => repriceAll(cuts, snapshot))}
                 >
                   Set all {cuts.length}
                 </button>

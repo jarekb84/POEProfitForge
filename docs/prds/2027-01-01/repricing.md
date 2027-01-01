@@ -1,7 +1,7 @@
 ---
 title: Prices that slide, a repricing shelf, and returns over time
 created: 2027-01-01 15:50 CST
-status: implemented (1.27.0; after a first pass 1.28.0)
+status: implemented (1.27.0; after use 1.28.0 and 1.29.0)
 source: a long voice note; the backup of 2027-01-01 21:14; a design sub-agent's three mockups
 builds-on: docs/prds/2026-12-31/returns-and-craft-next.md, docs/prds/2026-12-15/projected-ranges-and-toolbox-quantities.md
 ---
@@ -92,7 +92,29 @@ For Returns: a day after a batch's last listing it came within 0.21 div an item 
 First evidence: a Mnemonic Ring up for 2.8 days, first asked 90 and lately about 50 in the game, sold within ten minutes of the suggested
 cut to 29. It says 29 was not too high, not what it would have fetched the day before.
 
+## Rounds (1.29.0)
+
+| Asked | Built |
+|---|---|
+| Ten in a column is still too many: five, more at one price, up to twelve columns, then six, seven | So. The 50 to 100 column of ten is 50–65 and 65–100; the seven at 45 are one column, "45" |
+| How far a price has dropped, without the noise | "−10%" after the age, where "cut 29m" was; the hover has both prices and since when |
+| A suggested time for the next round, grouping what is due about then, never at 4 in the morning | Planned rounds up to bedtime and the morning's. Each tile says which one takes it, not how many hours to hold |
+| "I'm doing one now": what makes sense to price? | **Reprice now**: whatever is due sooner than halfway to the next round |
+| One, two or three more today | Rounds until bed, 1 to 4; unasked, one for about every four hours left |
+| In the toolbox, on a tab, on every page, with Import sales | Both. Pasting copied sales works on every page too |
+
+**The rule.** A round sets the price that is right for the middle of the wait until the next one. What comes due in the first half of that wait is
+taken along, the rest waits. Before bed at 11, with the morning's at 9, that is whatever comes due by 4. No price is touched twice within two hours.
+
+**The times** are those at which the listed prices stray least from the schedule until morning, on the half hour, bedtime fixed. For the shelf as it
+stood at 4:25 in the afternoon: 7 PM (20 prices) and 11 PM (24). With one round, 11 PM; with three, 6:30, 9 and 11.
+
+**A fault found on the way.** Each suggested price is a rounded one, and the slide went on from it. Cut at every chance, a 90 div ring came to
+18 after three days where the schedule says 27. A cut now keeps the figure it was rounded from and the moment that was read for
+(`ExpectedPrice.slid`, optional), and the slide goes on from there. Cuts made before this go on from their rounded price.
+
+**Not settled:** whether a cut before bed sells more overnight. Each sale's time and the cuts before it are recorded; compare after a week or two.
+
 ## Not built
 
 - Tiles at the exact place in the stash: it would mean placing each by hand. Kind, price column and name come from what is known.
-- A price for the night, lower since nobody will be there to cut it for eight hours. Worth it if mornings keep showing a long list.

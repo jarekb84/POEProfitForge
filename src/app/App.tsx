@@ -7,6 +7,7 @@ import { CraftPage } from "@/features/crafts/CraftPage";
 import { CraftsPage } from "@/features/crafts/CraftsPage";
 import { ExchangePage } from "@/features/exchange/ExchangePage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
+import { SalesImportProvider } from "@/features/inventory/useSalesImport";
 import { refreshLeagueCatalogue } from "@/features/league/catalogue.repo";
 import { LeagueLensControl } from "@/features/league/LeagueLens";
 import { refreshIfStale } from "@/features/prices/market";
@@ -33,17 +34,19 @@ export function App() {
   useBootstrap();
   return (
     <ToastProvider>
-      <div className="app">
-        <Rail route={route} />
-        <main className="content" data-scroll-root>
-          <div className="with-toolbox">
-            <div className="page">
-              <Page route={route} />
+      <SalesImportProvider>
+        <div className="app">
+          <Rail route={route} />
+          <main className="content" data-scroll-root>
+            <div className="with-toolbox">
+              <div className="page">
+                <Page route={route} />
+              </div>
+              <PriceToolbox page={route.view} />
             </div>
-            <PriceToolbox page={route.view} />
-          </div>
-        </main>
-      </div>
+          </main>
+        </div>
+      </SalesImportProvider>
     </ToastProvider>
   );
 }

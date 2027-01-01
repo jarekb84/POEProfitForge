@@ -173,3 +173,8 @@ select.input,
 .mb {
   margin-bottom: 12px;
 }
+
+/* The browser's clock on a time field, light on dark. */
+input[type="time"] {
+  color-scheme: dark;
+}

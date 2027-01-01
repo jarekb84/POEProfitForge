@@ -15,6 +15,8 @@ export const SETTING_KEYS = {
   priceToolbox: "priceToolbox",
   /** The price toolbox open or folded, per page (`features/prices/PriceToolbox.tsx`). */
   toolboxOpen: "toolboxOpen",
+  /** Which tab it is on, per page. */
+  toolboxPane: "toolboxPane",
   /** The toolbox's favorite materials, in the order they were added. */
   toolboxFavorites: "toolboxFavorites",
   /** Titles of the toolbox sections folded away (while a page adds its own). */
@@ -25,6 +27,8 @@ export const SETTING_KEYS = {
   projectionFloor: "projectionFloor",
   /** How asking prices slide while stock waits (`features/repricing/schedule.ts`). */
   priceSchedule: "priceSchedule",
+  /** When the last repricing before bed is, and the first of the morning (`features/repricing/day.ts`). */
+  repricingDay: "repricingDay",
   /** The Variants tab lists the most-used variants first (`features/variants/VariantsTab.tsx`). */
   variantsByBatches: "variantsByBatches",
   /** Who a modifier helps, where the guess was corrected (`features/worth/uses.ts`). */

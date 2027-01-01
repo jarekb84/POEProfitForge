@@ -5,7 +5,8 @@ import { mockPrices, pasteItem } from "./support";
  * A repricing pass over the shelf: what is due and what isn't, one click for
  * the suggested price, a price typed in another currency, one kept, a whole
  * tab at once, and the way back from each; an item nobody priced is named
- * and priced on the spot. Nothing leaves its tile in a narrow window.
+ * and priced on the spot. Nothing leaves its tile in a narrow window. And
+ * the rounds: what is due now, when the next ones are, from any page.
  */
 
 const RATES = { "Exalted Orb": 1 / 400, "Chaos Orb": 1 / 20 };
@@ -97,6 +98,10 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await mockPrices(page, RATES);
+  // An afternoon: rounds are planned around the time of day.
+  const now = new Date();
+  now.setHours(16, 25, 0, 0);
+  await page.clock.setFixedTime(now);
   await page.goto("/");
   await expect(page.locator("body")).toContainText("400");
   await seed(page);
@@ -109,7 +114,7 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
   await expect(count).toHaveText("4");
   // A tab per kind, the fullest open; its columns cheap to dear, names in order.
   await expect(page.locator(".kinds__tab")).toHaveText(["Rings 3 of 4", "Gloves 1 of 1"]);
-  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50–100"]);
+  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50"]);
   await expect(page.locator(".tile-item__name")).toHaveText([
     "Brood Coil",
     "Apocalypse Whorl",
@@ -117,18 +122,18 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
     "Doom Loop",
   ]);
 
-  // A day on: 50 goes for about 40, 10 for 6. An hour old isn't due.
-  await expect(cut("Doom Loop")).toHaveText("40");
-  await expect(cut("Brood Coil")).toHaveText("6");
-  await expect(tile("Apocalypse Whorl")).toContainText("hold 7h");
+  // A day on, by the middle of the wait until 11: 50 goes for 35.3, 10 for 5.4. An hour old isn't due.
+  await expect(cut("Doom Loop")).toHaveText("35");
+  await expect(cut("Brood Coil")).toHaveText("5");
+  await expect(tile("Apocalypse Whorl")).toContainText("11 PM");
 
   // One click records it; the tile stays where it was, with the way back on it.
   await cut("Doom Loop").click();
-  await expect(price("Doom Loop")).toContainText("40");
+  await expect(price("Doom Loop")).toContainText("35");
   await expect(count).toHaveText("3");
-  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50–100"]);
+  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50"]);
   await tile("Doom Loop").getByRole("button", { name: "Undo" }).click();
-  await expect(cut("Doom Loop")).toHaveText("40");
+  await expect(cut("Doom Loop")).toHaveText("35");
 
   // Another price than suggested, in chaos, by its letter.
   await price("Brood Coil").click();
@@ -146,13 +151,22 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
 
   // What is left of the rings, in one click, and all of the pass back in two.
   await page.getByRole("button", { name: "Set all 2" }).click();
-  await expect(price("Doom Loop")).toContainText("40");
-  await expect(price("Gale Turn")).toContainText("9");
+  await expect(price("Doom Loop")).toContainText("35");
+  await expect(price("Gale Turn")).toContainText("8");
   await expect(count).toHaveText("1");
   await page.getByRole("button", { name: "Undo 3" }).click();
   await page.getByRole("button", { name: "Undo 3?" }).click();
   await expect(count).toHaveText("4");
   await expect(price("Brood Coil")).toContainText("10");
+
+  // On any page the toolbox says so: the first of two rounds is now, its prices to last until bed.
+  await page.goto("/#/summary");
+  await page.getByRole("button", { name: "Reprice", exact: true }).click();
+  const toolbox = page.locator(".toolbox");
+  await expect(toolbox).toContainText("4 prices, to last until 11 PM");
+  await expect(toolbox.locator(".rounds__list tr").first()).toContainText("before bed");
+  await toolbox.getByRole("link", { name: "Go to them" }).click();
+  await expect(page.locator(".round")).toContainText("Reprice now 4 prices");
 
   // Without a price it can't be on the shelf: it is named above, and priced there.
   const unpriced = page.locator(".unpriced");
@@ -168,7 +182,7 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
 
   // Beside the toolbox in a narrow window every control stays in its tile.
   await page.setViewportSize({ width: 1060, height: 900 });
-  await page.locator(".toolbox-tab").click();
+  await page.getByRole("button", { name: "Prices", exact: true }).click();
   await expect(page.locator(".toolbox")).toBeVisible();
   const sticksOut = () =>
     page.locator(".tile-item button").evaluateAll(
@@ -179,6 +193,15 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
         }).length,
     );
   await expect.poll(sticksOut).toBe(0);
+
+  // All of it cut: nothing is left for now, and the next round says when.
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await cut("Skull Grip").click();
+  await page.locator(".kinds__tab", { hasText: "Rings" }).click();
+  await page.getByRole("button", { name: "Set all 3" }).click();
+  await expect(count).toHaveCount(0);
+  await expect(page.locator(".round")).toContainText("Next round 11 PM");
+  await expect(tile("Doom Loop")).toContainText("−30%");
 
   // The name opens the item in full.
   await page.locator(".kinds__tab", { hasText: "Rings" }).click();

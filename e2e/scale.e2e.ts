@@ -136,7 +136,7 @@ test("400 items: lists stay virtual, a paste still reaches the bottom row", asyn
           return e.getBoundingClientRect().right > row.getBoundingClientRect().right;
         }).length,
     );
-  await page.locator(".toolbox-tab").click();
+  await page.getByRole("button", { name: "Prices", exact: true }).click();
   await expect(page.locator(".toolbox")).toBeVisible();
   await expect.poll(sticksOut).toBe(0);
   await page.setViewportSize({ width: 1400, height: 1000 });

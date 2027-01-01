@@ -3,18 +3,20 @@
  * kind of item, in it columns by price, cheapest on the left, names in
  * order within a column. Hovering an item in the game says about which
  * column, so a name is found among a few, not all. The columns follow the
- * stock: none holds more than ten, and where prices crowd together they are
- * cut finer. Pure; RepriceView.tsx draws it.
+ * stock: where prices crowd together they are cut finer, down to five items
+ * each as long as the shelf stays within a tab's twelve columns. Items at
+ * one and the same price stay together. Pure; RepriceView.tsx draws it.
  */
 import type { Item } from "@/domain/batch";
 import { displayName } from "@/domain/item-text/types";
 import { CHAOS, type CurrencyName, DIVINE, EXALTED, type Money } from "@/domain/money";
 
-/** The most items in a column: what a glance can take in. */
-const MOST = 10;
-/** A shelf spreads over at least this many columns, as long as one with over `FEW` items is left to cut. */
-const SPREAD = 6;
+/** The most items in a column, as long as that takes no more than `WIDE` columns; then one more, and so on. */
 const FEW = 5;
+/** Columns in a merchant tab. */
+const WIDE = 12;
+/** What a column holds when all its items ask the same: past it they go on by name. */
+const SAME = 10;
 
 /** Where columns start out, per currency, before the stock is looked at. */
 const EDGES: ReadonlyArray<readonly [CurrencyName, readonly number[]]> = [
@@ -66,21 +68,18 @@ export function shelfColumns(items: readonly Item[], priceOf: (i: Item) => Money
     });
   }).filter((r) => r.list.length > 0);
 
-  for (;;) {
-    // The fullest one that can be cut, while it is too full or the shelf too bunched up.
-    const [at, cut] = ranges.reduce<[number, Range[] | undefined]>(
-      (best, r, n) => {
-        const over = ranges.length < SPREAD ? FEW : MOST;
-        if (r.list.length <= Math.max(over, ranges[best[0]]?.list.length ?? 0)) return best;
-        const halves = halved(r);
-        return halves ? [n, halves] : best;
-      },
-      [-1, undefined],
-    );
-    if (!cut) break;
-    ranges.splice(at, 1, ...cut);
+  for (let most = FEW; ; most++) {
+    const cut = ranges.flatMap((r) => cutDown(r, most));
+    const columns = cut.flatMap(columnsOf);
+    // Once a column may hold everything, nothing is left to cut less fine.
+    if (columns.length <= WIDE || most >= items.length) return columns;
   }
-  return ranges.flatMap(columnsOf);
+}
+
+/** A range in halves, and those again, until none holds over `most` or asks more than one price. */
+function cutDown(r: Range, most: number): Range[] {
+  const halves = r.list.length > most ? halved(r) : undefined;
+  return halves ? halves.flatMap((h) => cutDown(h, most)) : [r];
 }
 
 /** A price one thinks in makes the better edge: it may split the items this much less evenly. */
@@ -100,12 +99,21 @@ function halved(r: Range): [Range, Range] | undefined {
   ];
 }
 
-/** A range as its column; as several, by name, when more ask one price than a column holds. */
+/** A range as its column, named for its price when all ask the same; as several, by name, when that is too many. */
 function columnsOf({ from, to, currency, list }: Range): Column[] {
   const items = list.map((p) => p.item).sort(byName);
-  const price =
-    from === 0 ? (to === undefined ? "any" : `under ${to}`) : to ? `${from}–${to}` : `${from} up`;
-  const count = Math.ceil(items.length / MOST);
+  const [one, other] = new Set(list.map((p) => p.amount));
+  const same = one !== undefined && other === undefined && list.length > 1;
+  const price = same
+    ? String(one)
+    : from === 0
+      ? to === undefined
+        ? "any"
+        : `under ${to}`
+      : to
+        ? `${from}–${to}`
+        : `${from} up`;
+  const count = same ? Math.ceil(items.length / SAME) : 1;
   const each = Math.ceil(items.length / count);
   return Array.from({ length: count }, (_, n) => {
     const part = items.slice(n * each, (n + 1) * each);

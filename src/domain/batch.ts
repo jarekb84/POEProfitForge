@@ -65,6 +65,12 @@ export type ItemStatus = "base" | "crafted" | "sold" | "scrapped";
 export interface ExpectedPrice {
   price: FrozenMoney;
   at: Timestamp;
+  /**
+   * A suggested cut: what the schedule said to the fraction, in divines, and
+   * the moment it was read for. The price is that, rounded; the slide goes on
+   * from here, so roundings don't add up. Absent on a price of one's own.
+   */
+  slid?: { divine: number; at: Timestamp };
   /** What the app suggested at the time, and why. Absent = it had nothing to go on. */
   basis?: PriceBasis;
 }

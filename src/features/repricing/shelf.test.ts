@@ -1,7 +1,7 @@
-// The shelf's layout: cheap to dear, names in order, no column past ten items, and what doesn't fit beside goes under.
+// The shelf's layout: cheap to dear, names in order, about five items to a column, and what doesn't fit beside goes under.
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/batch";
-import { CHAOS, DIVINE, type Money } from "@/domain/money";
+import { CHAOS, DIVINE, EXALTED, type Money } from "@/domain/money";
 import { type Column, shelfColumns, shelfRows } from "./shelf";
 
 const prices = new Map<string, Money>();
@@ -24,28 +24,32 @@ describe("shelfColumns", () => {
     expect(shelf[1]?.items.map((i) => i.id)).toEqual(["Ash", "Zeal"]);
   });
 
-  it("cuts a crowded range about in half, at a round price", () => {
-    // The rings for sale on 2027-01-01, when one column held nineteen.
+  it("holds five to a column, more only at one price", () => {
+    // The rings for sale on 2027-01-01 after the first pass, when 50–100 held ten.
     const rings = [
-      ...[item(40, CHAOS), item(50, CHAOS)],
-      ...at(4, 30, 30, 30, 35, 45, 50, 50, 50, 50, 50, 50, 50, 55, 55, 60, 60, 65, 70, 70, 70),
-      ...at(80, 85, 90, 90, 125, 225, 250),
+      ...[item(1, EXALTED), item(4, CHAOS), item(8, CHAOS), item(50, CHAOS)],
+      ...at(6, 7, 27, 29, 27, 27, 45, 45, 45, 45, 45, 45, 45, 35),
+      ...at(65, 50, 80, 70, 60, 50, 70, 55, 60, 70, 125, 250, 200),
     ];
     expect(columns(rings).map(said)).toEqual([
-      "20–50 c: 1",
+      "any d: 1",
+      "under 10 c: 2",
       "50 up c: 1",
-      "under 10 d: 1",
-      "30–50 d: 5",
-      "50–60 d: 9",
-      "60–100 d: 10",
+      "under 10 d: 2",
+      "10–30 d: 4",
+      "30–45 d: 1",
+      "45 d: 7",
+      "50–65 d: 5",
+      "65–100 d: 5",
       "100 up d: 3",
     ]);
   });
 
-  it("never puts more than ten in a column, whatever they ask", () => {
+  it("lets columns grow once the shelf would be wider than a merchant tab", () => {
     const many = Array.from({ length: 90 }, (_, i) => item(1 + ((i * 37) % 240)));
     const shelf = columns(many);
-    expect(Math.max(...shelf.map((c) => c.items.length))).toBeLessThanOrEqual(10);
+    expect(shelf.length).toBeLessThanOrEqual(12);
+    expect(shelf.length).toBeGreaterThan(8);
     expect(shelf.flatMap((c) => c.items)).toHaveLength(90);
   });
 
@@ -64,14 +68,7 @@ describe("shelfColumns", () => {
       "Knot",
     ];
     const shelf = columns(same.map((name) => item(50, DIVINE, name)));
-    expect(shelf.map(said)).toEqual(["50–100 · As–Fe d: 6", "50–100 · Ga–Kn d: 5"]);
-  });
-
-  it("spreads a bunched shelf out to six columns, but doesn't pick a few items apart", () => {
-    const bunched = at(31, 32, 33, 34, 35, 36, 37, 51, 52, 53, 54, 55, 56, 57, 58, 11, 12, 13);
-    expect(columns(bunched).length).toBe(5);
-    expect(Math.max(...columns(bunched).map((c) => c.items.length))).toBeLessThanOrEqual(5);
-    expect(columns(at(31, 33, 35, 37, 39)).map(said)).toEqual(["30–50 d: 5"]);
+    expect(shelf.map(said)).toEqual(["50 · As–Fe d: 6", "50 · Ga–Kn d: 5"]);
   });
 });
 

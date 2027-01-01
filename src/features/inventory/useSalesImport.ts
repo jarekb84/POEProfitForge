@@ -1,5 +1,5 @@
-// The trade site's sales history landing on the inventory: what is certain is written at once, the rest waits to be asked.
-import { useMemo, useState } from "react";
+// The trade site's sales history, pasted or copied in on any page: what is certain is written at once, the rest waits to be asked.
+import { createContext, createElement, type ReactNode, useContext, useMemo, useState } from "react";
 import type { Item } from "@/domain/batch";
 import {
   looksLikeTradeHistory,
@@ -37,7 +37,20 @@ export interface SalesImport extends Import {
 
 const written = (m: SaleMatch) => ({ itemId: m.item.id, ...m.sale });
 
-export function useSalesImport(): { current?: SalesImport; fromClipboard: () => Promise<void> } {
+interface Importing {
+  current?: SalesImport;
+  fromClipboard: () => Promise<void>;
+}
+
+const Ctx = createContext<Importing>({ fromClipboard: async () => {} });
+
+/** One import for the whole app: started from the toolbox on any page, its questions are on the inventory. */
+export const SalesImportProvider = ({ children }: { children: ReactNode }) =>
+  createElement(Ctx.Provider, { value: useImporting() }, children);
+
+export const useSalesImport = (): Importing => useContext(Ctx);
+
+function useImporting(): Importing {
   const items = useAllItems();
   const batches = useAllBatches();
   const selected = useLeague();

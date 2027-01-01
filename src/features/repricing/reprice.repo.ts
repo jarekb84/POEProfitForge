@@ -4,19 +4,23 @@ import { db } from "@/db/schema";
 import { freeze } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
 import { withExpected } from "@/features/items/expected";
-import type { Cut } from "./plan";
+import type { Cut } from "./rounds";
 
-/** Every cut in one go, each an asking price like one typed by hand, frozen against `snapshot`. */
+/** The cuts in one go, each an asking price frozen against `snapshot`, with what it was rounded from. */
 export async function repriceAll(cuts: readonly Cut[], snapshot: PriceSnapshot): Promise<void> {
   const at = now();
   await db.transaction("rw", db.items, async () => {
-    for (const { item, to } of cuts) {
-      const price = freeze(to, snapshot.rates, snapshot.id);
+    for (const { item, to, slid } of cuts) {
+      const next = {
+        price: freeze(to, snapshot.rates, snapshot.id),
+        at,
+        slid: { divine: slid.divine, at: new Date(slid.at).toISOString() },
+      };
       await db.items
         .where("id")
         .equals(item.id)
         .modify((i) => {
-          i.expected = withExpected(i.expected, { price, at });
+          i.expected = withExpected(i.expected, next);
           i.updatedAt = at;
         });
     }

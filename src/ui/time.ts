@@ -47,6 +47,11 @@ export function shortDate(iso: string | undefined): string {
   return SHORT_DATE.format(new Date(iso));
 }
 
+const CLOCK = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
+/** "8 PM", "8:30 PM": a time of day, the minutes only when there are any. */
+export const clockTime = (at: number): string => CLOCK.format(at).replace(/:00(?=\D|$)/, "");
+
 const SHORT_MOMENT = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",

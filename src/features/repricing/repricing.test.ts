@@ -1,8 +1,8 @@
-// How prices slide with time, and what the app says to type next: pace, share, tidy steps, and when to leave a price alone.
+// How prices slide with time, and the price one would type for it: pace, share, tidy steps. When to type it is rounds.test.ts.
 import { describe, expect, it } from "vitest";
 import type { Batch, Item } from "@/domain/batch";
 import { CHAOS, DIVINE, EXALTED, type Money } from "@/domain/money";
-import { nextPrice, tidyPrice } from "./nextPrice";
+import { cutTo, tidyPrice } from "./nextPrice";
 import { soldByAge } from "./record";
 import { DEFAULT_SCHEDULE, shareAt, toSchedule } from "./schedule";
 import { atAsking, priceNowOf, slideOf } from "./slide";
@@ -43,7 +43,6 @@ const div = (amount: number): Money => ({ amount, currency: DIVINE });
 const chaos = (amount: number): Money => ({ amount, currency: CHAOS });
 const batches = [{ id: "b", league: "L" }] as Batch[];
 const slide = (items: Item[] = []) => slideOf(items, batches, DEFAULT_SCHEDULE);
-const next = (i: Item) => nextPrice(i, slide([i]), RATES, NOW);
 
 describe("the schedule", () => {
   it("asks full price for the first hours, then runs straight between its figures and stays at the last", () => {
@@ -100,6 +99,15 @@ describe("what an item would go for now", () => {
     ).toBeCloseTo(6);
   });
 
+  it("goes on from what a suggested cut was rounded from, and never above what is asked", () => {
+    const cut = item([[div(50), 36]]);
+    // Read at 8 hours for the 12th: 45 exactly, listed at 45.
+    const slid = { divine: 45, at: ago(24) };
+    cut.expected = [...(cut.expected ?? []), { price: price(45), at: ago(28), slid }];
+    expect(priceNowOf(slide([cut]), NOW - 27 * HOUR)(cut)).toBe(45);
+    expect(now(cut)).toBeCloseTo(25);
+  });
+
   it("starts again from a price put up", () => {
     expect(
       now(
@@ -128,45 +136,11 @@ describe("the price to type", () => {
     expect(tidy(4.1, CHAOS)).toEqual(chaos(80));
   });
 
-  it("leaves a fresh price alone and says when it is due", () => {
-    const hold = next(item([[div(50), 1]]));
-    expect(hold).toMatchObject({ kind: "hold" });
-    // 47.5 is the first that rounds down to 45: at 8 hours, 7 from now.
-    const until = hold?.kind === "hold" ? (hold.until ?? 0) : 0;
-    expect((until - NOW) / HOUR).toBeCloseTo(7, 1);
-  });
-
-  it("cuts to where the schedule has it, and not again within four hours", () => {
-    expect(next(item([[div(50), 12.1]]))).toEqual({ kind: "cut", to: div(45) });
-    expect(next(item([[div(10), 24]]))).toEqual({ kind: "cut", to: div(6) });
-    expect(next(item([[chaos(20), 24]]))).toEqual({ kind: "cut", to: chaos(9) });
-    expect(
-      next(
-        item([
-          [div(10), 27],
-          [div(6), 3],
-        ]),
-      ),
-    ).toMatchObject({ kind: "hold" });
-    expect(
-      next(
-        item([
-          [div(10), 29],
-          [div(6), 5],
-        ]),
-      ),
-    ).toEqual({ kind: "cut", to: div(5) });
-  });
-
-  it("asks again four hours after a price was looked at and kept", () => {
-    const keptAt = (hours: number) => next(item([[div(10), 24]], { priceKeptAt: ago(hours) }));
-    const hold = keptAt(1);
-    expect(hold?.kind === "hold" && ((hold.until ?? 0) - NOW) / HOUR).toBeCloseTo(3);
-    expect(keptAt(5)).toMatchObject({ kind: "cut" });
-  });
-
-  it("has nothing lower to say than one exalt", () => {
-    expect(next(item([[{ amount: 1, currency: EXALTED }, 200]]))).toEqual({ kind: "hold" });
+  it("is only a cut when it comes to less than what is asked, down to one exalt", () => {
+    expect(cutTo(div(50), 47.6, RATES)).toBeUndefined();
+    expect(cutTo(div(50), 47.4, RATES)).toEqual(div(45));
+    expect(cutTo(chaos(20), 0.45, RATES)).toEqual(chaos(9));
+    expect(cutTo({ amount: 1, currency: EXALTED }, 0.0001, RATES)).toBeUndefined();
   });
 });
 

@@ -10,16 +10,14 @@ import { matchExactItem } from "@/features/items/match";
 import { useViewedData } from "@/features/league/lens";
 import { refreshIfStale } from "@/features/prices/market";
 import { PriceStrip } from "@/features/prices/PriceStrip";
-import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
-import { cutsDue, repricePlan } from "@/features/repricing/plan";
 import { RepriceView } from "@/features/repricing/RepriceView";
-import { useSlide } from "@/features/repricing/useSlide";
+import { useRounds } from "@/features/repricing/useRounds";
 import { useAllVariants } from "@/features/variants/variant.repo";
 import { usePageItemPaste } from "@/ui/paste";
 import { PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
-import { useNow } from "@/ui/useNow";
 import { useOpenRows } from "@/ui/VirtualList";
+import { ImportSalesButton } from "./ImportSales";
 import type { StockTab } from "./inventoryFilters";
 import { SalesImportPanel } from "./SalesImportPanel";
 import { StockTable } from "./StockTable";
@@ -49,8 +47,7 @@ export function InventoryPage({ tab: asked }: { tab?: string }) {
   // Scrapped is a view only once something has been.
   const tab =
     TABS.find((t) => t === asked && (t !== "scrapped" || count.scrapped > 0)) ?? "reprice";
-  const snapshot = useLatestSnapshot(all ? undefined : viewing);
-  const due = cutsDue(repricePlan(items, useSlide(), snapshot?.rates, useNow()), items).length;
+  const due = useRounds((all ? league : viewing) ?? "").now?.cuts.length;
 
   // Sales freeze against the latest snapshot; make sure it is not stale.
   useEffect(() => {
@@ -93,14 +90,7 @@ export function InventoryPage({ tab: asked }: { tab?: string }) {
       <PageTitle right={<PriceStrip />}>Inventory &amp; sales</PageTitle>
       <Panel flourish>
         <div className="sales-import__line">
-          <button
-            type="button"
-            className="btn btn--sm sales-import__button"
-            title="Records the sales the trade site lists, at their exact times, and corrects the times of those already here. Copy them on its Merchant History with the Profit Forge button (Settings, Scripts), then click here or press Ctrl+V."
-            onClick={imported.fromClipboard}
-          >
-            Import sales
-          </button>
+          <ImportSalesButton className="sales-import__button" />
           <Tabs<Tab>
             value={tab}
             onChange={(t) => {
@@ -108,7 +98,7 @@ export function InventoryPage({ tab: asked }: { tab?: string }) {
               navigate({ view: "inventory", tab: t === "reprice" ? undefined : t });
             }}
             tabs={[
-              { id: "reprice", label: "Reprice", count: due > 0 ? due : undefined },
+              { id: "reprice", label: "Reprice", count: due },
               { id: "unsold", label: "Unsold", count: count.unsold },
               { id: "sold", label: "Sold", count: count.sold },
               ...(count.scrapped > 0
