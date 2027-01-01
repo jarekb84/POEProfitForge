@@ -53,6 +53,16 @@ describe("an item's score", () => {
     expect(score("10% reduced Attack Speed")).toBe(-48);
   });
 
+  it("takes a roll under a catalyst as the game shows it, without a tail of decimals", () => {
+    const own = item([
+      '{ Prefix Modifier "Zaffre" (Tier: 1) — Mana — 20% Increased }',
+      "+179(165-179) to maximum Mana",
+      '{ Fractured Suffix Modifier "of Consumption" (Tier: 2) — Mana, Physical, Attack — 20% Increased }',
+      "Leech 5.38(5-5.9)% of Physical Attack Damage as Mana",
+    ]);
+    expect(statLines(own).map((l) => l.value)).toEqual([214, 6.45]);
+  });
+
   it("explains itself", () => {
     const own = page.listings.find((l) => l.name === "Fate Talons");
     const s = scoreItem(item((own?.modifiers ?? []).map((m) => m.text)), { weights });

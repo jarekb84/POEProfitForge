@@ -129,19 +129,27 @@ export function displayName(item: ParsedItem): string {
 }
 
 /**
+ * A roll as the game shows it once catalyst quality applies. The game cuts
+ * off, it doesn't round: 179 at 20% is 214.8 and shows 214, a leech of 5.38
+ * shows 6.45. Of 261 copied trade pages' mana rings at 20%, 86 had 213 and
+ * one 215 (2026-12-31). Whole rolls stay whole, others keep two decimals.
+ */
+export function scaleRoll(roll: number, pct: number): number {
+  // Counted in whole steps, so a decimal never drags a tail of nines along.
+  const steps = Number.isInteger(roll) ? 1 : 100;
+  return Math.trunc((Math.round(roll * steps) * (100 + pct)) / 100) / steps;
+}
+
+/**
  * The numbers a stat line shows in-game once catalyst quality applies —
  * "+170" at 20% → "+204" — keeping each number's sign and unit so it can be
  * read next to the raw line. Several numbers ("Adds 12 to 22") join with " / ".
- * The game rounds to whole numbers; a decimal roll keeps one decimal.
  */
 export function scaledValuesText(line: ModifierLine, pct: number): string {
   const tokens: string[] = [];
-  const factor = 1 + pct / 100;
   for (const m of line.text.matchAll(/([+-]?)(\d+(?:\.\d+)?)(%?)/g)) {
     const [, sign = "", num = "", unit = ""] = m;
-    const scaled = Number(num) * factor;
-    const rounded = num.includes(".") ? Math.round(scaled * 10) / 10 : Math.round(scaled);
-    tokens.push(`${sign}${rounded}${unit}`);
+    tokens.push(`${sign}${scaleRoll(Number(num), pct)}${unit}`);
   }
   return tokens.join(" / ");
 }

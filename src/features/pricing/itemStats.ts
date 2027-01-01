@@ -4,7 +4,12 @@
  * and crafted lines together; implicits, runes and enchants stay out; flat
  * damage is the average of its two numbers. Pure; needs the modifier data.
  */
-import type { ModifierKind, ParsedItem, ParsedModifier } from "@/domain/item-text/types";
+import {
+  type ModifierKind,
+  type ParsedItem,
+  type ParsedModifier,
+  scaleRoll,
+} from "@/domain/item-text/types";
 import { knowledge } from "@/knowledge";
 
 export interface StatLine {
@@ -42,13 +47,7 @@ function lineValue(template: string, values: number[], increasedPct = 0): number
   // A line with no number ("Cannot be Frozen") counts as having it.
   if (values.length === 0) return 1;
   // Catalyst quality: the paste keeps the raw roll, the game and the site show it scaled.
-  const scaled = increasedPct
-    ? values.map((v) =>
-        Number.isInteger(v)
-          ? Math.round(v * (1 + increasedPct / 100))
-          : v * (1 + increasedPct / 100),
-      )
-    : values;
+  const scaled = increasedPct ? values.map((v) => scaleRoll(v, increasedPct)) : values;
   const mean = scaled.reduce((a, b) => a + b, 0) / scaled.length;
   return knowledge.isNegated(template) ? -mean : mean;
 }
@@ -124,5 +123,6 @@ export function refValue(lines: StatLine[], ref: string): number {
 }
 
 function sum(lines: StatLine[], times: (l: StatLine) => number): number {
-  return lines.reduce((n, l) => n + l.value * times(l), 0);
+  // Two decimals are all a modifier has: what adding them leaves past that isn't on the item.
+  return Math.round(lines.reduce((n, l) => n + l.value * times(l), 0) * 100) / 100;
 }

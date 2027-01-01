@@ -285,7 +285,7 @@ describe("parseItemText — catalyst quality", () => {
     expect(item.listedPrice).toEqual({ amount: 15, tag: "divine" });
   });
 
-  it("shows the in-game (scaled) numbers next to the raw line, as the game rounds them", () => {
+  it("shows the in-game (scaled) numbers next to the raw line, cut off as the game does", () => {
     const scaled = (i: number) => scaledValuesText(item.modifiers[i]?.lines[0] as never, 20);
     expect(scaled(0)).toBe("+204"); // +170 to maximum Mana
     expect(scaled(2)).toBe("7%"); // 6% increased maximum Mana
@@ -293,5 +293,13 @@ describe("parseItemText — catalyst quality", () => {
     expect(scaledValuesText(parseModifierLine("Adds 12(11-16) to 22(19-24) Fire Damage"), 20)).toBe(
       "14 / 26",
     );
+    // Both read off one ring in-game: 214.8 and 6.456.
+    expect(scaledValuesText(parseModifierLine("+179(165-179) to maximum Mana"), 20)).toBe("+214");
+    expect(
+      scaledValuesText(
+        parseModifierLine("Leech 5.38(5-5.9)% of Physical Attack Damage as Mana"),
+        20,
+      ),
+    ).toBe("6.45%");
   });
 });
