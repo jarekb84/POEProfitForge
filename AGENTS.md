@@ -32,7 +32,7 @@ must be nearly free. Testable budget (PRD §7):
 - No dropdown that searches a large catalogue for something used every time.
   Frequently-used things are pre-scoped by the variant.
 - Reprice the stock: set the price in the game, **one click on the item's tile**
-  (or one for a whole section); finding the tile takes a glance, never a search.
+  (or one for a whole tab); finding the tile takes a glance, never a search.
 - Price a finished item: **Enter** when a fresh reading covers its score;
   otherwise Check, then one paste of the results page (Ctrl+V or the button)
   — every step on the item's own row.
@@ -158,7 +158,7 @@ no control sticks out of its row beside the toolbox.
 search saved in an old league opening in the selected one;
 `e2e/builds.e2e.ts` covers a build's own variant (the spread splitting) and wish list, a variant
 from a base search, and a base search added on a variant; `e2e/odds.e2e.ts` a hit estimate and its Craft of Exile simulation round trip;
-`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/pricing.e2e.ts` weights from a link and the pricing step (suggest, accept, reuse a reading, paste a copied page, the page script on a real listing's markup). `e2e/pairs.e2e.ts` a ring priced only against rings with its pair, a search narrowed on the site, a weight typed on a line; `e2e/searches.e2e.ts` one item for two builds: shared must-haves, a page finding its build, going back to an earlier search; `e2e/worth.e2e.ts` other sites' data and own weights changing every score; `e2e/sales.e2e.ts` sales copied from the trade site, recorded and undone; `e2e/reprice.e2e.ts` a repricing pass over the shelf (suggested, typed, kept, a section at once, undone). `e2e/summary.e2e.ts` the summary's views: what to craft next, a craft's returns, the second look by recency and the restock list over a mocked price history. Shared
+`e2e/exchange.e2e.ts` the exchange drawer from a toolbox row (cheapest currency, whole-lot orders, a nearby ratio). `e2e/pricing.e2e.ts` weights from a link and the pricing step (suggest, accept, reuse a reading, paste a copied page, the page script on a real listing's markup). `e2e/pairs.e2e.ts` a ring priced only against rings with its pair, a search narrowed on the site, a weight typed on a line; `e2e/searches.e2e.ts` one item for two builds: shared must-haves, a page finding its build, going back to an earlier search; `e2e/worth.e2e.ts` other sites' data and own weights changing every score; `e2e/sales.e2e.ts` sales copied from the trade site, recorded and undone; `e2e/reprice.e2e.ts` a repricing pass over the shelf (suggested, typed, kept, a tab at once, undone, an unpriced item priced). `e2e/summary.e2e.ts` the summary's views: what to craft next, a craft's returns, the second look by recency and the restock list over a mocked price history. Shared
 helpers (mocked prices, an in-game paste) are in `e2e/support.ts`. Run them after any change to a page, a paste
 flow or a repo. If a change alters the golden path, change the test in the
 same commit. First-time setup: `npx playwright install chromium`.

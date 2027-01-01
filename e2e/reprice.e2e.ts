@@ -4,8 +4,8 @@ import { mockPrices, pasteItem } from "./support";
 /**
  * A repricing pass over the shelf: what is due and what isn't, one click for
  * the suggested price, a price typed in another currency, one kept, a whole
- * section at once, and the way back from each. Nothing leaves its tile in a
- * narrow window.
+ * tab at once, and the way back from each; an item nobody priced is named
+ * and priced on the spot. Nothing leaves its tile in a narrow window.
  */
 
 const RATES = { "Exalted Orb": 1 / 400, "Chaos Orb": 1 / 20 };
@@ -107,16 +107,14 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
   const cut = (name: string) => tile(name).locator(".tile-item__cut");
   const price = (name: string) => tile(name).locator(".tile-item__price");
   await expect(count).toHaveText("4");
-  await expect(page.locator(".shelf__unpriced")).toContainText("1 in Batch #7");
-  // A section per kind, columns cheap to dear, names in order.
-  await expect(page.locator(".shelf__section h3")).toHaveText(["Rings", "Gloves"]);
-  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50–100", "10–30"]);
+  // A tab per kind, the fullest open; its columns cheap to dear, names in order.
+  await expect(page.locator(".kinds__tab")).toHaveText(["Rings 3 of 4", "Gloves 1 of 1"]);
+  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50–100"]);
   await expect(page.locator(".tile-item__name")).toHaveText([
     "Brood Coil",
     "Apocalypse Whorl",
     "Gale Turn",
     "Doom Loop",
-    "Skull Grip",
   ]);
 
   // A day on: 50 goes for about 40, 10 for 6. An hour old isn't due.
@@ -128,7 +126,7 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
   await cut("Doom Loop").click();
   await expect(price("Doom Loop")).toContainText("40");
   await expect(count).toHaveText("3");
-  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50–100", "10–30"]);
+  await expect(page.locator(".shelf__head")).toHaveText(["10–30", "50–100"]);
   await tile("Doom Loop").getByRole("button", { name: "Undo" }).click();
   await expect(cut("Doom Loop")).toHaveText("40");
 
@@ -156,7 +154,15 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
   await expect(count).toHaveText("4");
   await expect(price("Brood Coil")).toContainText("10");
 
-  // Copied in the game and pasted: its tile, marked.
+  // Without a price it can't be on the shelf: it is named above, and priced there.
+  const unpriced = page.locator(".unpriced");
+  await expect(unpriced).toContainText("1 finished item without a price");
+  await unpriced.locator("[data-projected-cell='Divine Orb']").fill("50");
+  await page.keyboard.press("Enter");
+  await expect(price("Storm Hold")).toContainText("50");
+  await expect(unpriced).toHaveCount(0);
+
+  // Copied in the game and pasted: its tab opens, its tile marked.
   await pasteItem(page, ring("Skull Grip", "Gloves", "Ornate Gauntlets"));
   await expect(tile("Skull Grip")).toHaveClass(/tile-item--found/);
 
@@ -175,6 +181,7 @@ test("a repricing pass: suggested, typed, kept, all at once, and undone", async 
   await expect.poll(sticksOut).toBe(0);
 
   // The name opens the item in full.
+  await page.locator(".kinds__tab", { hasText: "Rings" }).click();
   await page.locator(".tile-item__name", { hasText: "Doom Loop" }).click();
   await expect(page).toHaveURL(/#\/inventory\/unsold$/);
   await expect(page.locator(".lrow", { hasText: "Doom Loop" })).toHaveClass(/lrow--open/);

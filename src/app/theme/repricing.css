@@ -1,5 +1,6 @@
 /* ---------------------------------------------------------------------------
- * Repricing: the price schedule (Settings) and the shelf of unsold items.
+ * Repricing: the price schedule (Settings), the unsold items on their shelves,
+ * and the ones still without a price.
  * ------------------------------------------------------------------------- */
 
 .schedule {
@@ -41,16 +42,83 @@
   color: var(--text-strong);
 }
 
-/* The shelf: sections as merchant tabs, columns by price, a small tile per item. */
-.shelf__section {
+/* Kinds of item as a folder's tabs: the open one and the shelf under it are one outline. */
+.kinds {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: 14px;
+}
+.kinds__tab {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--bg-1);
+  font-size: 13.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.kinds__tab b {
+  color: var(--gold-bright);
+}
+.kinds__tab:hover {
+  color: var(--text-strong);
+}
+.kinds__tab--open {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+  padding-bottom: 7px;
+  border-color: var(--gold-dim);
+  background: var(--bg-0);
+  box-shadow: inset 0 2px 0 var(--gold);
+  color: var(--text-strong);
+}
+.kinds__actions {
+  display: flex;
+  gap: 8px;
+  min-height: 32px;
+  margin-left: auto;
+  padding-bottom: 5px;
+}
+/* The shelf: columns by price, a small tile per item. */
+.shelf {
+  padding: 10px 8px;
+  border: 1px solid var(--gold-dim);
+  border-radius: 0 var(--radius) var(--radius) var(--radius);
+  background: var(--bg-0);
+}
+/* Finished items without a price: nothing else here can say they are missing. */
+.unpriced {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+}
+.unpriced strong {
+  color: var(--warn);
+}
+.unpriced__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr));
+  gap: 6px 24px;
+}
+.unpriced__item {
+  display: grid;
+  grid-template-columns: minmax(0, 245px) auto;
+  justify-content: start;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
-  margin-top: 8px;
 }
-.shelf__section .heading {
-  margin: 0;
+/* The heading says what the cells are. */
+.unpriced .expect .label {
+  display: none;
 }
 .shelf__line {
   display: grid;
@@ -67,9 +135,6 @@
   color: var(--gold);
   border-bottom: 1px solid var(--gold-faint);
 }
-.shelf__unpriced {
-  margin-top: 8px;
-}
 .tile-item {
   display: flex;
   flex-direction: column;
@@ -80,7 +145,7 @@
   border-radius: var(--radius);
 }
 .tile-item--due {
-  background: var(--bg-0);
+  background: var(--bg-3);
   border-color: var(--line-strong);
 }
 .tile-item--done {
@@ -136,11 +201,6 @@
 .tile-item__price:hover {
   color: var(--text-strong);
 }
-.tile-item__next {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .tile-item__cut {
   border-color: var(--gold-dim);
   font-size: 14px;
@@ -155,8 +215,18 @@
 .tile-item__quiet:hover {
   color: var(--gold-bright);
 }
+/* Over the ages while the tile is pointed at, so it takes no room from the prices. */
+.tile-item__line {
+  position: relative;
+}
 .tile-item__keep {
+  position: absolute;
+  right: 0;
   opacity: 0;
+}
+.tile-item--due:hover .tile-item__ages,
+.tile-item--due:has(.tile-item__keep:focus-visible) .tile-item__ages {
+  visibility: hidden;
 }
 .tile-item:hover .tile-item__keep,
 .tile-item__keep:focus-visible {

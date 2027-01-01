@@ -27,7 +27,7 @@ export function ShelfTile({
   actions,
 }: {
   planned: Planned;
-  /** The section's name ("Rings"): a base needn't repeat it. */
+  /** The tab's name ("Rings"): a base needn't repeat it. */
   kind: string;
   now: number;
   /** A paste landed on it. */
@@ -59,12 +59,22 @@ export function ShelfTile({
         </span>
         {start && last && (
           <span
-            className="dim"
+            className="dim tile-item__ages"
             title={`For sale ${since(start.at)}${last === start ? ", at its first price" : `; priced ${since(last.at)} ago`}`}
           >
             {since(start.at)}
             {last !== start && ` · cut ${since(last.at)}`}
           </span>
+        )}
+        {state === "due" && (
+          <button
+            type="button"
+            className="tile-item__quiet tile-item__keep"
+            title="Leave it at its price and ask again in 4 hours"
+            onClick={() => actions.onKeep(item)}
+          >
+            keep
+          </button>
         )}
       </div>
       <div className="tile-item__line">
@@ -96,24 +106,14 @@ export function ShelfTile({
             Undo
           </button>
         ) : next?.kind === "cut" ? (
-          <span className="tile-item__next">
-            <button
-              type="button"
-              className="tile-item__quiet tile-item__keep"
-              title="Leave it at its price and ask again in 4 hours"
-              onClick={() => actions.onKeep(item)}
-            >
-              keep
-            </button>
-            <button
-              type="button"
-              className="btn btn--sm tile-item__cut"
-              title={`Set ${next.to.amount} ${next.to.currency} in the game, then click: it is recorded here`}
-              onClick={() => actions.onPrice(item, next.to)}
-            >
-              <Amount money={next.to} />
-            </button>
-          </span>
+          <button
+            type="button"
+            className="btn btn--sm tile-item__cut"
+            title={`Set ${next.to.amount} ${next.to.currency} in the game, then click: it is recorded here`}
+            onClick={() => actions.onPrice(item, next.to)}
+          >
+            <Amount money={next.to} />
+          </button>
         ) : (
           <span className="tile-item__hold" title={holdTitle(next?.until, now)}>
             {next?.until === undefined

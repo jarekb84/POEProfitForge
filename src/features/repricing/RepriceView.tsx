@@ -1,6 +1,5 @@
-// The repricing pass: the unsold stock laid out like the merchant tabs, each item with the price to type next or a hold.
+// The repricing pass: the unsold stock laid out like the merchant tabs, a shelf per kind, each item with the price to type next or a hold.
 import { useMemo, useRef, useState } from "react";
-import { href } from "@/app/router";
 import type { Batch, Item } from "@/domain/batch";
 import { itemActive } from "@/domain/item";
 import { currentExpected } from "@/features/items/expected";
@@ -8,21 +7,26 @@ import { setExpectedPrice } from "@/features/items/item.repo";
 import { usePriceCheck } from "@/features/items/usePriceCheck";
 import { itemsByLeague } from "@/features/league/league";
 import { useLatestSnapshot } from "@/features/prices/snapshot.repo";
+import { bucketBy } from "@/features/summary/profit";
 import { ConfirmButton } from "@/ui/inputs";
 import { CurrencyIcon, Empty, LeagueHeading } from "@/ui/primitives";
 import { useGuarded, useToast } from "@/ui/toast";
 import { useNow } from "@/ui/useNow";
+import { useRemembered } from "@/ui/useRemembered";
 import { useWidth } from "@/ui/useWidth";
 import { VirtualList } from "@/ui/VirtualList";
+import { KindTabs } from "./KindTabs";
 import { cutsDue, repricePlan } from "./plan";
 import { keepPrice, repriceAll, undoPass } from "./reprice.repo";
 import { ShelfTile, type TileActions } from "./ShelfTile";
-import { type ShelfRow, shelfRows } from "./shelf";
+import { kindOf, type ShelfRow, shelfColumns, shelfRows } from "./shelf";
+import { Unpriced } from "./Unpriced";
 import { useSlide } from "./useSlide";
 
 /** The narrowest a tile may be, and the space between two: what decides how many columns fit. */
-const TILE = 148;
+const TILE = 146;
 const GAP = 8;
+const NO_ITEMS: Item[] = [];
 
 export function RepriceView({
   items,
@@ -74,10 +78,27 @@ function Shelf({
   const plan = repricePlan(items, useSlide(), snapshot?.rates, now);
   const box = useRef<HTMLDivElement>(null);
   const tracks = Math.max(1, Math.floor((useWidth(box) + GAP) / (TILE + GAP)));
-  const rows = useMemo(() => {
-    const priced = [...plan.values()].map((p) => p.item);
-    return shelfRows(priced, tracks, (i) => plan.get(i.id)?.filed ?? { amount: 0, currency: "" });
-  }, [plan, tracks]);
+  const kinds = useMemo(() => {
+    const byKind = bucketBy(
+      [...plan.values()].map((p) => p.item),
+      kindOf,
+    );
+    // The fullest first, as that tab is opened first; by name among equals, so none trade places.
+    return [...byKind].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
+  }, [plan]);
+  const [picked, setPicked] = useRemembered(`reprice.kind ${league}`, "");
+  // A paste opens the tab its item is on, until another is clicked.
+  const [pasted, setPasted] = useState(() => items.find((i) => i.id === found));
+  const wanted = pasted ? kindOf(pasted) : picked;
+  const [kind, open] = kinds.find(([name]) => name === wanted) ?? kinds[0] ?? ["", NO_ITEMS];
+  const rows = useMemo(
+    () =>
+      shelfRows(
+        shelfColumns(open, (i) => plan.get(i.id)?.filed ?? { amount: 0, currency: "" }),
+        tracks,
+      ),
+    [open, plan, tracks],
+  );
   // The row a pasted item's tile is in, until it has been scrolled to.
   const [seen, setSeen] = useState<string>();
   const reveal = rows.find((r) => r.kind === "tiles" && r.tiles.some((t) => t?.id === found))?.key;
@@ -95,56 +116,19 @@ function Shelf({
     onUndo: (item, done) => void guarded(() => undoPass([{ id: item.id, done }])),
     onOpen,
   };
-  const kindOf = useMemo(() => {
-    const kinds = new Map<string, string>();
-    for (const r of rows)
-      if (r.kind === "section") for (const i of r.items) kinds.set(i.id, r.name);
-    return kinds;
-  }, [rows]);
+  const cuts = cutsDue(plan, open);
+  const done = open.flatMap((i) => {
+    const d = plan.get(i.id)?.done;
+    return d ? [{ id: i.id, done: d }] : [];
+  });
 
   const row = (r: ShelfRow) => {
-    if (r.kind === "section") {
-      const cuts = cutsDue(plan, r.items);
-      const done = r.items.flatMap((i) => {
-        const d = plan.get(i.id)?.done;
-        return d ? [{ id: i.id, done: d }] : [];
-      });
-      return (
-        <div className="shelf__section">
-          <h3 className="heading">{r.name}</h3>
-          <span className="subtle grow">
-            {cuts.length > 0 ? `${cuts.length} to reprice` : "nothing to reprice"}{" "}
-            <span className="dim">of {r.items.length}</span>
-          </span>
-          {done.length > 1 && (
-            <ConfirmButton
-              className="btn btn--ghost btn--sm"
-              confirmText={`Undo ${done.length}?`}
-              title="Take back every price changed or kept in the last ten minutes"
-              onConfirm={() => guarded(() => undoPass(done))}
-            >
-              Undo {done.length}
-            </ConfirmButton>
-          )}
-          {cuts.length > 1 && snapshot && (
-            <button
-              type="button"
-              className="btn btn--sm"
-              title="You set every suggested price in the game: record them all here at once"
-              onClick={() => void guarded(() => repriceAll(cuts, snapshot))}
-            >
-              Set all {cuts.length}
-            </button>
-          )}
-        </div>
-      );
-    }
     const grid = { gridTemplateColumns: `repeat(${tracks}, minmax(0, 1fr))`, columnGap: GAP };
     if (r.kind === "heads")
       return (
         <div className="shelf__line shelf__heads" style={grid}>
           {r.heads.map((h) => (
-            <span key={h.key} className="shelf__head" style={{ gridColumn: `span ${h.span}` }}>
+            <span key={h.key} className="shelf__head">
               {h.label} <CurrencyIcon currency={h.currency} size={16} />
             </span>
           ))}
@@ -158,7 +142,7 @@ function Shelf({
             <ShelfTile
               key={item.id}
               planned={planned}
-              kind={kindOf.get(item.id) ?? ""}
+              kind={kind}
               now={now}
               found={item.id === found}
               actions={actions}
@@ -173,41 +157,61 @@ function Shelf({
   };
 
   return (
-    <div className="shelf" ref={box}>
-      <Unpriced items={items} batches={batches} />
-      <VirtualList
-        items={rows}
-        getKey={rowKey}
-        estimateSize={73}
-        gap={4}
-        reveal={found === seen ? undefined : reveal}
-        onRevealed={() => setSeen(found)}
-        renderItem={row}
-      />
-    </div>
+    <>
+      <Unpriced items={items.filter((i) => !currentExpected(i))} batches={batches} />
+      {kinds.length > 0 && (
+        <KindTabs
+          kinds={kinds.map(([name, list]) => ({
+            name,
+            due: cutsDue(plan, list).length,
+            items: list.length,
+          }))}
+          open={kind}
+          onOpen={(name) => {
+            setPasted(undefined);
+            setPicked(name);
+          }}
+          actions={
+            <>
+              {done.length > 1 && (
+                <ConfirmButton
+                  className="btn btn--ghost btn--sm"
+                  confirmText={`Undo ${done.length}?`}
+                  title="Take back every price changed or kept here in the last ten minutes"
+                  onConfirm={() => guarded(() => undoPass(done))}
+                >
+                  Undo {done.length}
+                </ConfirmButton>
+              )}
+              {cuts.length > 1 && snapshot && (
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  title="You set every suggested price in the game: record them all here at once"
+                  onClick={() => void guarded(() => repriceAll(cuts, snapshot))}
+                >
+                  Set all {cuts.length}
+                </button>
+              )}
+            </>
+          }
+        />
+      )}
+      <div className="shelf" hidden={kinds.length === 0}>
+        <div ref={box}>
+          <VirtualList
+            items={rows}
+            getKey={rowKey}
+            estimateSize={73}
+            gap={4}
+            reveal={found === seen ? undefined : reveal}
+            onRevealed={() => setSeen(found)}
+            renderItem={row}
+          />
+        </div>
+      </div>
+    </>
   );
 }
 
 const rowKey = (r: ShelfRow) => `${r.kind} ${r.key}`;
-
-/** Finished items nobody priced yet: not on the shelf, a click from where they get their price. */
-function Unpriced({ items, batches }: { items: Item[]; batches: Batch[] }) {
-  const waiting = new Map<string, number>();
-  for (const i of items)
-    if (!currentExpected(i)) waiting.set(i.batchId, (waiting.get(i.batchId) ?? 0) + 1);
-  if (waiting.size === 0) return null;
-  return (
-    <div className="subtle shelf__unpriced">
-      No price yet:{" "}
-      {[...waiting].map(([id, n], i) => (
-        <span key={id}>
-          {i > 0 && ", "}
-          {n} in{" "}
-          <a href={href({ view: "batch", batchId: id })}>
-            Batch #{batches.find((b) => b.id === id)?.number ?? "?"}
-          </a>
-        </span>
-      ))}
-    </div>
-  );
-}

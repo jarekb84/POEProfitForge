@@ -1,7 +1,7 @@
 ---
 title: Prices that slide, a repricing shelf, and returns over time
 created: 2027-01-01 15:50 CST
-status: implemented (1.27.0)
+status: implemented (1.27.0; after a first pass 1.28.0)
 source: a long voice note; the backup of 2027-01-01 21:14; a design sub-agent's three mockups
 builds-on: docs/prds/2026-12-31/returns-and-craft-next.md, docs/prds/2026-12-15/projected-ranges-and-toolbox-quantities.md
 ---
@@ -79,6 +79,18 @@ For Returns: a day after a batch's last listing it came within 0.21 div an item 
 - Once prices are cut as suggested, shares sold repeat the schedule: it can't prove itself. What will tell is how many sell within hours
   of a cut, now that cuts are recorded (one in 320 was before). That is the data for tuning steps.
 - 42 dear sales set the slow pace, 12 of them from 50 div up.
+
+## After the first pass (1.28.0)
+
+| Asked | Built |
+|---|---|
+| Two rings were missing from Reprice; they had no price. A reminder, shown only then | A block over the shelf names them, each with the cells to price it. The line that said so before went unnoticed |
+| At most 10 items in a column, a full one broken about in half; about six columns or more | Columns follow the stock: over 10 is cut at the round price nearest the middle. Under six columns, one over five items is cut too. Over 10 at a single price go on by name. The 19 rings in 50–100 are 9 in 50–60 and 10 in 60–100 |
+| Rings and gloves as tabs of their own inside Reprice, visibly connected | A folder's tabs: the open one and its shelf share an outline. Of two mockups; the other put them down the side and cost a column |
+| The card was far longer than its content | A list that got shorter kept its old height, everywhere in the app. Fixed in `ui/VirtualList.tsx`, held by `e2e/scale.e2e.ts` |
+
+First evidence: a Mnemonic Ring up for 2.8 days, first asked 90 and lately about 50 in the game, sold within ten minutes of the suggested
+cut to 29. It says 29 was not too high, not what it would have fetched the day before.
 
 ## Not built
 
