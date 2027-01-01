@@ -199,6 +199,9 @@
   padding: 18px 22px 40px;
 }
 
+.with-toolbox--wide {
+  --page-max: var(--page-max-wide);
+}
 /* What is on it fits the room the page has: the price toolbox decides that as much as the window. */
 .page {
   container: page / inline-size;

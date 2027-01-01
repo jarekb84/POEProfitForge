@@ -1,4 +1,5 @@
 // The currency exchange page: the exchange tool with room for its charts, and a way back to where the user was.
+import { ImportSalesButton } from "@/features/inventory/ImportSalesButton";
 import { useLeague } from "@/features/settings/settings.repo";
 import { Empty } from "@/ui/primitives";
 import { ExchangeTool } from "./ExchangeTool";
@@ -17,11 +18,14 @@ export function ExchangePage() {
           <h1 className="heading heading--xl">Currency exchange</h1>
           {league && <span className="dim">{league}</span>}
         </span>
-        {window.history.length > 1 && (
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => history.back()}>
-            ← Back
-          </button>
-        )}
+        <span className="row">
+          <ImportSalesButton />
+          {window.history.length > 1 && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => history.back()}>
+              ← Back
+            </button>
+          )}
+        </span>
       </div>
       {league ? (
         <ExchangeTool league={league} />

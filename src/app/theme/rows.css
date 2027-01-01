@@ -107,13 +107,8 @@
 }
 
 /* The sales import: its button shares the tabs' line, its questions line up in columns. */
-.sales-import__line {
-  position: relative;
-}
-.sales-import__button {
-  position: absolute;
-  top: 0;
-  right: 0;
+.import-sales {
+  color: var(--gold-bright);
 }
 .sales-import__ask {
   margin-top: 10px;

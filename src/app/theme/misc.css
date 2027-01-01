@@ -29,6 +29,9 @@
   color: var(--text-strong);
   max-width: 380px;
 }
+.toast__action {
+  margin-left: 12px;
+}
 .toast--error {
   border-color: var(--loss);
 }

@@ -20,13 +20,13 @@ import { NextRound } from "./NextRound";
 import { planOf } from "./plan";
 import { keepPrice, repriceAll, undoPass } from "./reprice.repo";
 import { ShelfTile, type TileActions } from "./ShelfTile";
-import { kindOf, type ShelfRow, shelfColumns, shelfRows } from "./shelf";
+import { kindOf, perLine, roomFor, type ShelfRow, shelfColumns, shelfRows } from "./shelf";
 import { Unpriced } from "./Unpriced";
 import { useRounds } from "./useRounds";
 
-/** The narrowest a tile may be, and the space between two: what decides how many columns fit. */
-const TILE = 146;
-const GAP = 8;
+/** The narrowest and widest a tile gets, and the space between two: what decides how many columns fit. */
+const TILE = { min: 126, max: 190 };
+const GAP = 6;
 const NO_ITEMS: Item[] = [];
 
 export function RepriceView({
@@ -80,7 +80,9 @@ function Shelf({
   // biome-ignore lint/correctness/useExhaustiveDependencies: of the rounds, only what they cut and when
   const plan = useMemo(() => planOf(items, rounds, now), [items, rounds.now, now]);
   const box = useRef<HTMLDivElement>(null);
-  const tracks = Math.max(1, Math.floor((useWidth(box) + GAP) / (TILE + GAP)));
+  const width = useWidth(box);
+  // None until the width is known: the shelf is laid out once.
+  const fit = width > 0 ? Math.max(1, Math.floor((width + GAP) / (TILE.min + GAP))) : 0;
   const kinds = useMemo(() => {
     const byKind = bucketBy(
       [...plan.values()].map((p) => p.item),
@@ -94,14 +96,18 @@ function Shelf({
   const [pasted, setPasted] = useState(() => items.find((i) => i.id === found));
   const wanted = pasted ? kindOf(pasted) : picked;
   const [kind, open] = kinds.find(([name]) => name === wanted) ?? kinds[0] ?? ["", NO_ITEMS];
-  const rows = useMemo(
+  const columns = useMemo(
     () =>
-      shelfRows(
-        shelfColumns(open, (i) => plan.get(i.id)?.filed ?? { amount: 0, currency: "" }),
-        tracks,
-      ),
-    [open, plan, tracks],
+      fit > 0
+        ? shelfColumns(
+            open,
+            (i) => plan.get(i.id)?.filed ?? { amount: 0, currency: "" },
+            roomFor(fit),
+          )
+        : [],
+    [open, plan, fit],
   );
+  const rows = useMemo(() => (fit > 0 ? shelfRows(columns, fit) : []), [columns, fit]);
   // The row a pasted item's tile is in, until it has been scrolled to.
   const [seen, setSeen] = useState<string>();
   const reveal = rows.find((r) => r.kind === "tiles" && r.tiles.some((t) => t?.id === found))?.key;
@@ -134,7 +140,10 @@ function Shelf({
   });
 
   const row = (r: ShelfRow) => {
-    const grid = { gridTemplateColumns: `repeat(${tracks}, minmax(0, 1fr))`, columnGap: GAP };
+    const grid = {
+      gridTemplateColumns: `repeat(${perLine(columns.length, fit)}, minmax(0, ${TILE.max}px))`,
+      columnGap: GAP,
+    };
     if (r.kind === "heads")
       return (
         <div className="shelf__line shelf__heads" style={grid}>

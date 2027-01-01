@@ -1,5 +1,15 @@
 // The trade site's sales history, pasted or copied in on any page: what is certain is written at once, the rest waits to be asked.
-import { createContext, createElement, type ReactNode, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { href, navigate } from "@/app/router";
 import type { Item } from "@/domain/batch";
 import {
   looksLikeTradeHistory,
@@ -7,11 +17,14 @@ import {
   type TradeHistory,
   type TradeSale,
 } from "@/domain/item-text/trade-history";
+import { columnAmountText } from "@/domain/money";
 import { useAllBatches } from "@/features/batches/batch.repo";
 import { useAllItems } from "@/features/items/item.repo";
 import { type ImportedSale, importSales, undoImport } from "@/features/items/sale.repo";
 import { batchesInLeague, itemsInBatches } from "@/features/league/league";
+import { atAsking } from "@/features/repricing/slide";
 import { useLeague } from "@/features/settings/settings.repo";
+import { summarize } from "@/features/summary/profit";
 import { usePagePaste } from "@/ui/paste";
 import { useGuarded, useToast } from "@/ui/toast";
 import { planSales, type SaleCheck, type SaleMatch, type SalePlan } from "./saleMatch";
@@ -44,7 +57,7 @@ interface Importing {
 
 const Ctx = createContext<Importing>({ fromClipboard: async () => {} });
 
-/** One import for the whole app: started from the toolbox on any page, its questions are on the inventory. */
+/** One import for the whole app: started on any page and told there in a toast; the inventory has it all, with the questions. */
 export const SalesImportProvider = ({ children }: { children: ReactNode }) =>
   createElement(Ctx.Provider, { value: useImporting() }, children);
 
@@ -100,10 +113,36 @@ function useImporting(): Importing {
     );
   };
 
+  const undo = async ({ done }: Import) => {
+    await undoImport(done);
+    setState(undefined);
+  };
+
   const recorded = useMemo(() => {
     const ids = new Set(state?.done.flatMap((d) => (d.before.sale ? [] : [d.itemId])));
     return (items ?? []).filter((i) => ids.has(i.id) && i.sale);
   }, [items, state]);
+
+  // Away from the inventory a toast tells what came of it, once the sales are among the items.
+  const told = useRef<Import>(undefined);
+  const expected = state?.done.filter((d) => !d.before.sale).length ?? 0;
+  useEffect(() => {
+    if (!state || told.current?.history === state.history || recorded.length < expected) return;
+    told.current = state;
+    if (window.location.hash.startsWith(href({ view: "inventory" }))) return;
+    const { profit } = summarize(recorded, atAsking);
+    const text = [
+      recorded.length > 0
+        ? `${recorded.length} sale${recorded.length === 1 ? "" : "s"} recorded, ${profit >= 0 ? "+" : ""}${columnAmountText(profit)} div`
+        : "No new sales",
+      ...(checks.length > 0 ? [`${checks.length} to check`] : []),
+    ].join(" · ");
+    if (checks.length > 0)
+      toast.notify(text, { label: "Check", run: () => navigate({ view: "inventory" }) });
+    else if (state.done.length > 0)
+      toast.notify(text, { label: "Undo", run: () => guarded(() => undo(state)) });
+    else toast.notify(text);
+  });
 
   const current = state && {
     ...state,
@@ -117,11 +156,7 @@ function useImporting(): Importing {
           toast.error("No rate for that currency: add one in the price toolbox first.");
       }),
     dismiss: (sale: TradeSale) => setDismissed((d) => new Set(d).add(sale)),
-    undo: () =>
-      guarded(async () => {
-        await undoImport(state.done);
-        setState(undefined);
-      }, "Import undone."),
+    undo: () => guarded(() => undo(state), "Import undone."),
     close: () => setState(undefined),
   };
   return { current, fromClipboard };

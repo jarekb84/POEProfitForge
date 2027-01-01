@@ -6,6 +6,7 @@ import type { Batch, Item } from "@/domain/batch";
 import type { Craft, Variant } from "@/domain/craft";
 import { basesPaid } from "@/domain/item";
 import { useCraft } from "@/features/crafts/craft.repo";
+import { ImportSalesButton } from "@/features/inventory/ImportSalesButton";
 import { useItemsInBatch } from "@/features/items/item.repo";
 import { useLeagueView } from "@/features/league/lens";
 import { batchSections, planQuantities } from "@/features/prices/conversion";
@@ -170,6 +171,7 @@ function Header({
           </Pill>
         )}
         <ProjectedPill line={totals} />
+        <ImportSalesButton />
         <ConfirmButton
           className="btn btn--ghost btn--sm btn--danger"
           title="Delete this batch and its items"

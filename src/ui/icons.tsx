@@ -140,6 +140,14 @@ export const IconDownload = (p: P) => (
   </svg>
 );
 
+/** A price tag with a check: sold. */
+export const IconSold = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h7.3L21 12.2 12.2 21 3 11.8z" />
+    <path d="M7.3 7.3h.01M9 12.6l2.4 2.4 4-4.4" />
+  </svg>
+);
+
 export const IconUpload = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 16V4M6 10l6-6 6 6M4 20h16" />

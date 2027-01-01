@@ -17,7 +17,6 @@ import { usePageItemPaste } from "@/ui/paste";
 import { PageTitle, Panel, Tabs } from "@/ui/primitives";
 import { useToast } from "@/ui/toast";
 import { useOpenRows } from "@/ui/VirtualList";
-import { ImportSalesButton } from "./ImportSales";
 import type { StockTab } from "./inventoryFilters";
 import { SalesImportPanel } from "./SalesImportPanel";
 import { StockTable } from "./StockTable";
@@ -89,24 +88,21 @@ export function InventoryPage({ tab: asked }: { tab?: string }) {
     <>
       <PageTitle right={<PriceStrip />}>Inventory &amp; sales</PageTitle>
       <Panel flourish>
-        <div className="sales-import__line">
-          <ImportSalesButton className="sales-import__button" />
-          <Tabs<Tab>
-            value={tab}
-            onChange={(t) => {
-              setFound((f) => f && { n: f.n });
-              navigate({ view: "inventory", tab: t === "reprice" ? undefined : t });
-            }}
-            tabs={[
-              { id: "reprice", label: "Reprice", count: due },
-              { id: "unsold", label: "Unsold", count: count.unsold },
-              { id: "sold", label: "Sold", count: count.sold },
-              ...(count.scrapped > 0
-                ? [{ id: "scrapped" as const, label: "Scrapped", count: count.scrapped }]
-                : []),
-            ]}
-          />
-        </div>
+        <Tabs<Tab>
+          value={tab}
+          onChange={(t) => {
+            setFound((f) => f && { n: f.n });
+            navigate({ view: "inventory", tab: t === "reprice" ? undefined : t });
+          }}
+          tabs={[
+            { id: "reprice", label: "Reprice", count: due },
+            { id: "unsold", label: "Unsold", count: count.unsold },
+            { id: "sold", label: "Sold", count: count.sold },
+            ...(count.scrapped > 0
+              ? [{ id: "scrapped" as const, label: "Scrapped", count: count.scrapped }]
+              : []),
+          ]}
+        />
         {imported.current && <SalesImportPanel current={imported.current} context={context} />}
         {tab === "reprice" ? (
           <RepriceView

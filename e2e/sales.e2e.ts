@@ -177,14 +177,12 @@ test("sales copied from the trade site: recorded, corrected, asked about, undone
     await page.screenshot({ path: `${shot}/2-sold.png` });
   }
 
-  // From another page it goes the same way, in a few words beside the toolbox's button.
+  // From another page it goes the same way, told in a toast with the way to what it asks.
   await page.goto("/#/summary");
-  await page.getByRole("button", { name: "Reprice", exact: true }).click();
   await page.evaluate((text) => navigator.clipboard.writeText(text), copied);
-  await page.locator(".toolbox").getByRole("button", { name: "Import sales" }).click();
-  const note = page.locator(".imported");
-  await expect(note).toContainText("0 sales recorded · 1 to check");
-  await note.getByRole("link").click();
+  await page.getByRole("button", { name: "Import sales" }).click();
+  const note = page.locator(".toast", { hasText: "No new sales · 1 to check" });
+  await note.getByRole("button", { name: "Check" }).click();
   await expect(checks).toHaveCount(1);
   await panel.getByRole("button", { name: "Close" }).click();
 

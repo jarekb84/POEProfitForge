@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/domain/batch";
 import { CHAOS, DIVINE, EXALTED, type Money } from "@/domain/money";
-import { type Column, shelfColumns, shelfRows } from "./shelf";
+import { type Column, perLine, roomFor, shelfColumns, shelfRows } from "./shelf";
 
 const prices = new Map<string, Money>();
 let n = 0;
@@ -11,8 +11,8 @@ function item(amount: number, currency = DIVINE, name = `N${String(n++).padStart
   const parsed = { name, itemClass: "Rings", baseType: "Gold Ring" };
   return { id: name, base: parsed, result: parsed } as unknown as Item;
 }
-const columns = (items: Item[]) =>
-  shelfColumns(items, (i) => prices.get(i.id) ?? { amount: 0, currency: DIVINE });
+const columns = (items: Item[], room?: number) =>
+  shelfColumns(items, (i) => prices.get(i.id) ?? { amount: 0, currency: DIVINE }, room);
 const said = (c: Column) => `${c.label} ${c.currency === CHAOS ? "c" : "d"}: ${c.items.length}`;
 const at = (...amounts: number[]) => amounts.map((a) => item(a));
 
@@ -53,6 +53,24 @@ describe("shelfColumns", () => {
     expect(shelf.flatMap((c) => c.items)).toHaveLength(90);
   });
 
+  it("joins the smallest neighbours first where there is less room, then lets columns grow", () => {
+    const items = at(5, 12, 13, 35, 36, 45, 52, 53, 54, 61, 62, 63, 64, 65, 120);
+    expect(columns(items).map(said)).toEqual([
+      "under 10 d: 1",
+      "10–30 d: 2",
+      "30–50 d: 3",
+      "50–62 d: 4",
+      "62–100 d: 4",
+      "100 up d: 1",
+    ]);
+    expect(columns(items, 5).map(said)[0]).toBe("under 30 d: 3");
+    const three = columns(items, 3);
+    expect(three).toHaveLength(3);
+    expect(three.flatMap((c) => c.items)).toHaveLength(items.length);
+    // Chaos and divines never share a column, however little room there is.
+    expect(columns([item(5, CHAOS), item(5)], 1)).toHaveLength(2);
+  });
+
   it("goes by name where more than ten ask the same", () => {
     const same = [
       "Ash",
@@ -73,6 +91,11 @@ describe("shelfColumns", () => {
 });
 
 describe("shelfRows", () => {
+  it("breaks into lines of one length, not a full one and a stray", () => {
+    expect([perLine(12, 12), perLine(9, 8), perLine(10, 4), perLine(3, 8)]).toEqual([12, 5, 4, 3]);
+    expect([14, 9, 8, 5].map(roomFor)).toEqual([12, 9, 8, 10]);
+  });
+
   it("lays the columns side by side as far as they fit, then under, still cheap to dear", () => {
     const shelf = columns([item(5), item(15), item(16), item(35)]);
     const rows = shelfRows(shelf, 2).map((r) =>

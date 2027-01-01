@@ -64,6 +64,9 @@
 .page-title {
   margin-bottom: 18px;
 }
+.page-title .heading {
+  white-space: nowrap;
+}
 .page-title__nav {
   margin-left: 14px;
 }

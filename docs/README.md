@@ -58,7 +58,7 @@
 | 2026-12-30 | [Idea: compare rivals by every modifier, not only the weighted ones](ideas/compare-rivals-by-a-full-score.md) | parked: no option clearly better |
 | 2026-12-31 | [Returns: profit per item, per hour and how soon; what to craft next](prds/2026-12-31/returns-and-craft-next.md) | implemented (1.26.0) |
 | 2027-01-01 | [Numbers and modifier colours as in-game](prds/2027-01-01/numbers-and-colours-as-in-game.md) | implemented (1.26.1, flavour text 1.26.2) |
-| 2027-01-01 | [Prices that slide, a repricing shelf, and returns over time](prds/2027-01-01/repricing.md) | implemented (1.27.0, after use 1.28.0 and 1.29.0) |
+| 2027-01-01 | [Prices that slide, a repricing shelf, and returns over time](prds/2027-01-01/repricing.md) | implemented (1.27.0, after use 1.28.0 to 1.30.0) |
 | 2026-12-22 | [Weighted pricing — build weights, a price ladder, a pricing step](prds/2026-12-22/weighted-pricing.md) | shipped (1.14.0) |
 | 2026-12-23 | [What beats an item — whole trade pages, a plot, each modifier's worth](prds/2026-12-23/competition-and-modifier-worth.md) | shipped (1.15.0) |
 

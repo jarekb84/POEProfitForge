@@ -4,17 +4,20 @@
  * order within a column. Hovering an item in the game says about which
  * column, so a name is found among a few, not all. The columns follow the
  * stock: where prices crowd together they are cut finer, down to five items
- * each as long as the shelf stays within a tab's twelve columns. Items at
- * one and the same price stay together. Pure; RepriceView.tsx draws it.
+ * each, as long as the shelf has room for that many columns; short of it,
+ * the smallest neighbours join first. Items at one and the same price stay
+ * together. Pure; RepriceView.tsx draws it.
  */
 import type { Item } from "@/domain/batch";
 import { displayName } from "@/domain/item-text/types";
 import { CHAOS, type CurrencyName, DIVINE, EXALTED, type Money } from "@/domain/money";
 
-/** The most items in a column, as long as that takes no more than `WIDE` columns; then one more, and so on. */
+/** The most items in a column, as long as there is room for the columns that takes; then one more, and so on. */
 const FEW = 5;
-/** Columns in a merchant tab. */
+/** Columns in a merchant tab: never more, however wide the window. */
 const WIDE = 12;
+/** As many side by side as this, and the shelf keeps to one line; fewer, and it takes two. */
+const ONE_LINE = 8;
 /** What a column holds when all its items ask the same: past it they go on by name. */
 const SAME = 10;
 
@@ -52,8 +55,15 @@ interface Range {
   list: Priced[];
 }
 
-/** The columns for one kind's items, cheap to dear. `priceOf` is the price an item is filed under. */
-export function shelfColumns(items: readonly Item[], priceOf: (i: Item) => Money): Column[] {
+/** How many columns a shelf may have where `fit` go side by side. */
+export const roomFor = (fit: number): number => Math.min(WIDE, fit >= ONE_LINE ? fit : fit * 2);
+
+/** The columns for one kind's items, cheap to dear, up to `room` of them if it can be done. `priceOf` is the price an item is filed under. */
+export function shelfColumns(
+  items: readonly Item[],
+  priceOf: (i: Item) => Money,
+  room = WIDE,
+): Column[] {
   const ranges = EDGES.flatMap(([currency, edges]): Range[] => {
     const list = items.flatMap((item) => {
       const price = priceOf(item);
@@ -70,10 +80,28 @@ export function shelfColumns(items: readonly Item[], priceOf: (i: Item) => Money
 
   for (let most = FEW; ; most++) {
     const cut = ranges.flatMap((r) => cutDown(r, most));
-    const columns = cut.flatMap(columnsOf);
-    // Once a column may hold everything, nothing is left to cut less fine.
-    if (columns.length <= WIDE || most >= items.length) return columns;
+    const columns = joined(cut, most, room).flatMap(columnsOf);
+    // Once a column may hold everything, nothing is left to join.
+    if (columns.length <= room || most >= items.length) return columns;
   }
+}
+
+/** Neighbours in one currency as one range, the smallest first, until there are `room` or none together hold `most`. */
+function joined(ranges: Range[], most: number, room: number): Range[] {
+  const left = [...ranges];
+  while (left.length > room) {
+    const size = (n: number) => {
+      const [a, b] = [left[n], left[n + 1]];
+      const both = (a?.list.length ?? 0) + (b?.list.length ?? 0);
+      return a?.currency === b?.currency && both <= most ? both : Infinity;
+    };
+    const pairs = left.slice(1).map((_, n) => n);
+    const n = pairs.reduce((best, p) => (size(p) < size(best) ? p : best), 0);
+    const [a, b] = [left[n], left[n + 1]];
+    if (!a || !b || size(n) === Infinity) break;
+    left.splice(n, 2, { ...a, to: b.to, list: [...a.list, ...b.list] });
+  }
+  return left;
 }
 
 /** A range in halves, and those again, until none holds over `most` or asks more than one price. */
@@ -126,9 +154,14 @@ const nameOf = (i: Item) => displayName(i.result ?? i.base);
 const initial = (i: Item | undefined) => (i ? nameOf(i).slice(0, 2) : "");
 const byName = (a: Item, b: Item) => nameOf(a).localeCompare(nameOf(b)) || a.id.localeCompare(b.id);
 
-/** The columns as lines of a list. `tracks` fit side by side; the rest go on under them, still cheap to dear. */
-export function shelfRows(columns: readonly Column[], tracks: number): ShelfRow[] {
+/** How many columns to put in a line where `fit` would go: lines of about one length, not a full one and a stray. */
+export const perLine = (columns: number, fit: number): number =>
+  Math.ceil(columns / Math.ceil(columns / fit)) || 1;
+
+/** The columns as lines of a list, `fit` at most side by side, cheap to dear. */
+export function shelfRows(columns: readonly Column[], fit: number): ShelfRow[] {
   const rows: ShelfRow[] = [];
+  const tracks = perLine(columns.length, fit);
   for (let n = 0; n < columns.length; n += tracks) {
     const heads = columns.slice(n, n + tracks);
     const key = heads[0]?.key ?? "";

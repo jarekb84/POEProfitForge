@@ -10,6 +10,7 @@ import {
   rateOf,
 } from "@/domain/money";
 import type { PriceSnapshot } from "@/domain/snapshot";
+import { ImportSalesButton } from "@/features/inventory/ImportSalesButton";
 import { useLeague } from "@/features/settings/settings.repo";
 import { IconRefresh } from "@/ui/icons";
 import { MoneyText } from "@/ui/money";
@@ -30,7 +31,8 @@ export function materialsOf(currencies: CurrencyName[]): CurrencyName[] {
 /**
  * The page-header price readout: the three anchors that locate any price
  * (`1 div = N ex`, `1 div = N c`, `1 c = N ex`), any `extra` materials as
- * per-unit prices, the league and age, and a refresh button. Clicking a pill
+ * per-unit prices, the league and age, and a refresh button; before them,
+ * importing sales, wanted from anywhere. Clicking a pill
  * opens the rate editor. Prices the selected league unless a `league` is
  * given (a batch page prices its batch's league, whatever is selected).
  */
@@ -57,6 +59,8 @@ export function PriceStrip({
 
   return (
     <div className="row row--wrap" style={{ gap: 10 }}>
+      {/* A batch has it in its own heading, whatever its stage. */}
+      {!leagueProp && <ImportSalesButton />}
       <AnchorPills snapshot={snap} onClick={edit} />
       {materials.map((c) => (
         <PriceChip key={c} currency={c} snapshot={snap} onClick={edit} />

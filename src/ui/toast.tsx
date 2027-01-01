@@ -1,33 +1,45 @@
-// Toasts: short notes in the corner that never block — done, failed, or worth a second look.
+// Toasts: short notes in the corner that never block — done, failed, or worth a second look — some with one thing to do about it.
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
 interface Toast {
   id: number;
   text: string;
   kind: "info" | "warn" | "error";
+  action?: ToastAction;
+}
+
+interface ToastAction {
+  label: string;
+  run: () => unknown;
 }
 
 interface ToastApi {
-  notify: (text: string) => void;
+  /** With an action it stays long enough to take it. */
+  notify: (text: string, action?: ToastAction) => void;
   /** Worth a second look, not a failure: stays a few seconds, then goes. */
   warn: (text: string) => void;
   error: (text: string) => void;
 }
 
 const SHOWN_MS: Record<Toast["kind"], number> = { info: 2600, warn: 5000, error: 6000 };
+const WITH_ACTION_MS = 12_000;
 
 const Ctx = createContext<ToastApi>({ notify: () => {}, warn: () => {}, error: () => {} });
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((text: string, kind: Toast["kind"]) => {
-    const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, text, kind }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), SHOWN_MS[kind]);
-  }, []);
+  const drop = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+  const push = useCallback(
+    (text: string, kind: Toast["kind"], action?: ToastAction) => {
+      const id = Date.now() + Math.random();
+      setToasts((t) => [...t, { id, text, kind, action }]);
+      setTimeout(() => drop(id), action ? WITH_ACTION_MS : SHOWN_MS[kind]);
+    },
+    [drop],
+  );
   const api = useMemo<ToastApi>(
     () => ({
-      notify: (t) => push(t, "info"),
+      notify: (t, action) => push(t, "info", action),
       warn: (t) => push(t, "warn"),
       error: (t) => push(t, "error"),
     }),
@@ -40,6 +52,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast--${t.kind}`}>
             {t.text}
+            {t.action && (
+              <button
+                type="button"
+                className="btn btn--sm toast__action"
+                onClick={() => {
+                  drop(t.id);
+                  void t.action?.run();
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

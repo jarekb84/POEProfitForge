@@ -1,7 +1,7 @@
 ---
 title: Prices that slide, a repricing shelf, and returns over time
 created: 2027-01-01 15:50 CST
-status: implemented (1.27.0; after use 1.28.0 and 1.29.0)
+status: implemented (1.27.0; after use 1.28.0 to 1.30.0)
 source: a long voice note; the backup of 2027-01-01 21:14; a design sub-agent's three mockups
 builds-on: docs/prds/2026-12-31/returns-and-craft-next.md, docs/prds/2026-12-15/projected-ranges-and-toolbox-quantities.md
 ---
@@ -114,6 +114,14 @@ stood at 4:25 in the afternoon: 7 PM (20 prices) and 11 PM (24). With one round,
 (`ExpectedPrice.slid`, optional), and the slide goes on from there. Cuts made before this go on from their rounded price.
 
 **Not settled:** whether a cut before bed sells more overnight. Each sale's time and the cuts before it are recorded; compare after a week or two.
+
+## One line, and sales from anywhere (1.30.0)
+
+| Asked | Built |
+|---|---|
+| The last two of twelve columns wrapped under the rest: fit them, at ten if need be; a wider page is fine | The inventory may be 1,680 px wide, the other pages still 1,280. Tiles narrow to 126 px before anything gives; then the smallest neighbouring columns join, then columns hold more. With the toolbox open, one line from about 1,700 px of window; under that, two of equal length |
+| Import sales always at hand, as an icon by the prices or the toolbox | An icon left of the prices in every page's heading, the one place for it now. A toast says what was recorded, with Undo, or Check when a sale needs an answer |
+| The two times in the toolbox broke over two rows, the evening first | Day starts, Bedtime: side by side, in the day's order, each under its label. The list no longer repeats the round in the headline |
 
 ## Not built
 

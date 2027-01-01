@@ -38,7 +38,9 @@ export function App() {
         <div className="app">
           <Rail route={route} />
           <main className="content" data-scroll-root>
-            <div className="with-toolbox">
+            <div
+              className={`with-toolbox ${route.view === "inventory" ? "with-toolbox--wide" : ""}`}
+            >
               <div className="page">
                 <Page route={route} />
               </div>
